@@ -616,6 +616,118 @@
           </div>
         </section>
 
+        <!-- ── PHILIPPINE HOLIDAYS MANAGEMENT (ADMIN ONLY) ─── -->
+        <section class="settings-panel-card ph-holidays-card" id="phHolidaysSection" aria-labelledby="phHolidaysTitle">
+          <div class="settings-panel-header system-jobs-header">
+            <div class="system-jobs-title-group">
+              <div class="settings-panel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                  <circle cx="12" cy="15" r="1.5" />
+                </svg>
+              </div>
+              <div class="settings-panel-title-wrap">
+                <h3 class="settings-panel-title" id="phHolidaysTitle">Philippine Holidays</h3>
+                <p class="settings-panel-desc">
+                  Sync official Philippine holidays from Nager.Date v4 into local MySQL (offline-first) and manage local city holidays or school suspensions.
+                </p>
+              </div>
+            </div>
+
+            <div class="system-jobs-meta-pills">
+              <span class="sys-meta-pill" id="phHolidaysSummaryPill">Cached Holidays: —</span>
+              <span class="sys-meta-pill" id="phHolidaysYearsPill">Synced Years: —</span>
+              <span class="sys-meta-pill" id="phHolidaysLastSyncPill">Last Sync: —</span>
+            </div>
+          </div>
+
+          <!-- Sync Official PH Holidays Bar -->
+          <div class="retention-config-bar">
+            <div class="retention-config-info">
+              <span class="retention-config-title">Sync Official Philippine Holidays (Nager.Date v4)</span>
+              <p class="retention-config-desc">
+                Pulls official PH holidays for the current and next year so December–January leave spans calculate accurately. Manual school holidays are never overwritten.
+              </p>
+            </div>
+            <div class="retention-config-controls">
+              <select id="phHolidaySyncYearSelect" class="job-logs-select" aria-label="Select year to sync">
+                <option value="">Current + Next Year</option>
+              </select>
+              <button type="button" class="btn-save-retention" id="btnSyncPhHolidays">
+                Sync PH Holidays
+              </button>
+            </div>
+          </div>
+
+          <!-- Compact Add School / Local Holiday Form -->
+          <form id="addManualHolidayForm" class="ph-holiday-add-form" novalidate>
+            <div class="ph-holiday-add-header">
+              <h4 class="jobs-subblock-title">Add School / Local Holiday</h4>
+              <span class="jobs-subblock-hint">Add city charter days, typhoon suspensions, or proclaimed local holidays (marked as Manual).</span>
+            </div>
+            <div class="ph-holiday-add-row">
+              <div class="ph-holiday-field">
+                <label for="manualHolidayDate">Date</label>
+                <input type="date" id="manualHolidayDate" name="date" class="security-input" required />
+              </div>
+              <div class="ph-holiday-field ph-holiday-field--grow">
+                <label for="manualHolidayName">Holiday Name</label>
+                <input type="text" id="manualHolidayName" name="name" class="security-input"
+                  placeholder="e.g. City Foundation Day / Typhoon Class Suspension" maxlength="150" required />
+              </div>
+              <div class="ph-holiday-field ph-holiday-field--btn">
+                <button type="submit" class="btn-run-job-now" id="btnAddManualHoliday" style="padding:10px 18px;border-radius:9px;">
+                  + Add Holiday
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Status Banner -->
+          <div class="job-run-feedback" id="phHolidaysFeedbackBanner" role="status" aria-live="polite" hidden></div>
+
+          <!-- Cached Holidays Table -->
+          <div class="jobs-subblock">
+            <div class="jobs-subblock-header">
+              <div>
+                <h4 class="jobs-subblock-title">Cached &amp; Manual Holidays</h4>
+                <span class="jobs-subblock-hint">Used locally for leave day computation, dashboard calendars, and Excel Leave Reports.</span>
+              </div>
+              <div class="job-logs-toolbar">
+                <select id="phHolidaysFilterYear" class="job-logs-select" aria-label="Filter holidays by year">
+                  <option value="all">Year: All</option>
+                </select>
+                <select id="phHolidaysFilterSource" class="job-logs-select" aria-label="Filter holidays by source">
+                  <option value="all">Source: All</option>
+                  <option value="API">Official PH (API)</option>
+                  <option value="MANUAL">School / Local (Manual)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="jobs-table-wrap ph-holidays-table-scroll">
+              <table class="jobs-table" aria-label="Cached Philippine and local holidays">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Holiday Name</th>
+                    <th>Source</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="phHolidaysTableBody">
+                  <tr>
+                    <td colspan="4" class="jobs-empty-cell">Loading cached holidays...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <!-- ── SYSTEM JOBS & LOGS (ADMIN ONLY) ────────────── -->
         <section class="settings-panel-card system-jobs-card" id="systemJobsSection" aria-labelledby="systemJobsTitle">
           <div class="settings-panel-header system-jobs-header">
@@ -740,12 +852,14 @@
               <div class="job-logs-toolbar">
                 <select id="jobLogsFilterJob" class="job-logs-select" aria-label="Filter logs by job">
                   <option value="all">Job: All Jobs</option>
-                  <option value="monthly_report_generator">Monthly Report Generator</option>
+                  <option value="automated_monthly_admin_reports">Automated Monthly Admin Reports</option>
+                  <option value="automated_monthly_personnel_reports">Automated Monthly Personnel Reports</option>
                   <option value="auto_archive_history">Auto-Archive Finalized History</option>
                   <option value="pending_leave_reminder_digest">Pending Leave Reminder Digest</option>
                   <option value="email_queue_worker">Email Queue &amp; Auto-Retry</option>
                   <option value="automated_database_backup">Automated Database Backup</option>
                   <option value="google_calendar_sync">Google Calendar Queue Sync</option>
+                  <option value="ph_holiday_sync">Philippine Holiday Sync</option>
                 </select>
 
                 <select id="jobLogsFilterStatus" class="job-logs-select" aria-label="Filter logs by status">

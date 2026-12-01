@@ -1,8 +1,8 @@
 /* ============================================================
-   PERSYS — Admin Reports (Manual Excel Exports & Automated Monthly Job)
+   PERSYS — Admin Reports (Manual Excel Exports & Principal Tables)
    1. Manual Export: Summary of Avail. Leave (.xlsx)
    2. Manual Export: Leave Reports (.xlsx)
-   3. Automated Monthly Reports Job (1st of month -> expires after 3rd)
+   3. Principal Records Tables (when enabled)
    ============================================================ */
 
 const AUTH_ME_API = `${window.PERSYS_CONFIG.API_BASE_URL}/api/auth/me.php`;
@@ -10,50 +10,7 @@ const EXPORT_REPORTS_API = `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/expor
 const SC_SUMMARY_API = `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/serviceCredits/summary.php`;
 const SC_EMP_ACTIVITIES_API = `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/serviceCredits/employeeActivities.php`;
 const TX_API = `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/transactions.php`;
-
-/* ============================================================
-   AUTOMATED MONTHLY REPORTS JOB — CUSTOMIZABLE CONFIG (TESTING)
-   ============================================================
-   How this job works in production (testMode.enabled = false):
-   - On the 1st day of the month (once triggerTime is reached) through
-     the 3rd day of the month (3-day window: Day 1, Day 2, Day 3),
-     the bottom card automatically displays:
-       "Here is your automated Monthly Reports by <Previous Month>"
-     and generates the full previous month's Excel reports.
-   - Outside Days 1–3 (e.g., November 30 or December 4+), the bottom
-     card remains empty.
-
-   How to customize for testing (set testMode.enabled = true):
-   - simulatedDate: 'YYYY-MM-DD'
-       • '2026-11-30' -> End of November (NOT displayed)
-       • '2026-12-01' -> 1st of December (DISPLAYED, generates full November)
-       • '2026-12-03' -> 3rd of December (DISPLAYED, last day before expiry)
-       • '2026-12-04' -> 4th of December (EXPIRED, NOT displayed)
-   - simulatedTime: 'HH:MM' (24-hour current time for testing triggerTime)
-   - customReportMonth: null (auto = previous month, or set 1..12 to force a month, e.g. 11 for November)
-   - customReportYear:  null (auto = year of target month, or set e.g. 2026)
-   ============================================================ */
-const AUTO_REPORT_JOB_CONFIG = {
-  triggerDayStart: 1,      // 1st day of the month (e.g. Dec 1)
-  expireDayEnd: 3,         // Expires after the 3rd day (Dec 1 - Dec 3 active)
-  triggerTime: '00:00',    // 24-hour time (HH:MM) on Day 1 when the job triggers
-
-  testMode: {
-    enabled: true,                // <-- Set to true to test custom date, month, and time
-    simulatedDate: '2026-12-01',   // <-- Customize simulated current date (YYYY-MM-DD)
-    simulatedTime: '08:00',        // <-- Customize simulated current time (HH:MM, 24h)
-    customReportMonth: null,       // <-- Optional: 1..12 (e.g. 11 = November), or null for automatic previous month
-    customReportYear: null         // <-- Optional: e.g. 2026, or null for automatic year
-  }
-};
-
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
-
-// Current active automated job target (populated when the job is within its 3-day window)
-let activeAutoJobTarget = null;
+const HOLIDAYS_LIST_API = `${window.PERSYS_CONFIG.API_BASE_URL}/api/holidays/?year=all`;
 
 document.addEventListener('DOMContentLoaded', async () => {
   const authorized = await window.PERSYSAdminGuard.ready;
@@ -78,8 +35,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     reportType: 'leave_reports',
     defaultFilePrefix: 'Leave_Reports'
   });
-
-  wireAutomatedMonthlyReportsJob();
 
   const pFlags = window.PERSYSAdminGuard.getPrincipalFeatures?.() || {};
   if (pFlags.is_principal && pFlags.show_records_in_reports) {
@@ -113,158 +68,6 @@ async function loadAdminSidebarProfile() {
     }
   } catch (err) {
     console.error('Admin sidebar load error:', err);
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   AUTOMATED MONTHLY REPORTS JOB (1st to 3rd of the Month)
-═══════════════════════════════════════════════════════════════ */
-
-function wireAutomatedMonthlyReportsJob() {
-  const btnAutoAvail = document.getElementById('btnAutoDownloadAvailLeave');
-  const btnAutoLeave = document.getElementById('btnAutoDownloadLeaveReports');
-
-  btnAutoAvail?.addEventListener('click', () => {
-    if (!activeAutoJobTarget) return;
-    downloadReportFile({
-      reportType: 'summary_available_leave',
-      monthVal: String(activeAutoJobTarget.reportMonth),
-      startDate: activeAutoJobTarget.startDate,
-      endDate: activeAutoJobTarget.endDate,
-      defaultFilePrefix: `Automated_Summary_of_Available_Leave_${activeAutoJobTarget.monthName}_${activeAutoJobTarget.reportYear}`,
-      triggerBtn: btnAutoAvail
-    });
-  });
-
-  btnAutoLeave?.addEventListener('click', () => {
-    if (!activeAutoJobTarget) return;
-    downloadReportFile({
-      reportType: 'leave_reports',
-      monthVal: String(activeAutoJobTarget.reportMonth),
-      startDate: activeAutoJobTarget.startDate,
-      endDate: activeAutoJobTarget.endDate,
-      defaultFilePrefix: `Automated_Leave_Reports_${activeAutoJobTarget.monthName}_${activeAutoJobTarget.reportYear}`,
-      triggerBtn: btnAutoLeave
-    });
-  });
-
-  // Evaluate immediately on page load and re-check every 15 seconds
-  evaluateAndRenderAutomatedJob();
-  setInterval(evaluateAndRenderAutomatedJob, 15000);
-}
-
-function getEffectiveNow() {
-  const cfg = AUTO_REPORT_JOB_CONFIG;
-  if (cfg.testMode && cfg.testMode.enabled) {
-    const datePart = String(cfg.testMode.simulatedDate || '').trim();
-    const timePart = String(cfg.testMode.simulatedTime || '00:00').trim();
-    const parsed = new Date(`${datePart}T${timePart}:00`);
-    if (!isNaN(parsed.getTime())) {
-      return parsed;
-    }
-  }
-  return new Date();
-}
-
-function parseTimeToMinutes(hhmm) {
-  const parts = String(hhmm || '00:00').trim().split(':');
-  const h = Number(parts[0]) || 0;
-  const m = Number(parts[1]) || 0;
-  return h * 60 + m;
-}
-
-function evaluateAutomatedJobWindow() {
-  const cfg = AUTO_REPORT_JOB_CONFIG;
-  const now = getEffectiveNow();
-
-  const currentYear = now.getFullYear();
-  const currentMonth1to12 = now.getMonth() + 1;
-  const currentDay = now.getDate();
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
-
-  const startDay = Number(cfg.triggerDayStart) || 1;
-  const endDay = Number(cfg.expireDayEnd) || 3;
-  const triggerMinutes = parseTimeToMinutes(cfg.triggerTime);
-
-  // Check if today is within [startDay, endDay] (e.g. 1st through 3rd of the month)
-  const withinDays = currentDay >= startDay && currentDay <= endDay;
-  const pastTriggerTime = currentDay > startDay || (currentDay === startDay && currentMinutes >= triggerMinutes);
-
-  if (!withinDays || !pastTriggerTime) {
-    return { isActive: false };
-  }
-
-  // Determine which month's full report to generate:
-  // By default on the 1st-3rd of a month (e.g. Dec 1), generate for the previous month (November)
-  let reportMonth = currentMonth1to12 - 1;
-  let reportYear = currentYear;
-  if (reportMonth < 1) {
-    reportMonth = 12;
-    reportYear = currentYear - 1;
-  }
-
-  if (cfg.testMode && cfg.testMode.enabled) {
-    const customM = Number(cfg.testMode.customReportMonth);
-    const customY = Number(cfg.testMode.customReportYear);
-    if (customM >= 1 && customM <= 12) {
-      reportMonth = customM;
-    }
-    if (customY >= 2000 && customY <= 2100) {
-      reportYear = customY;
-    }
-  }
-
-  const { firstDayYMD, lastDayYMD, lastDayNumber } = getMonthBoundsYMD(reportYear, reportMonth);
-  const monthName = MONTH_NAMES[reportMonth - 1] || 'Month';
-  const currentMonthName = MONTH_NAMES[currentMonth1to12 - 1] || '';
-
-  return {
-    isActive: true,
-    reportMonth,
-    reportYear,
-    monthName,
-    startDate: firstDayYMD,
-    endDate: lastDayYMD,
-    periodLabel: `${monthName} 1, ${reportYear} – ${monthName} ${lastDayNumber}, ${reportYear}`,
-    expiryLabel: `Available until ${currentMonthName} ${endDay}, ${currentYear}`
-  };
-}
-
-function evaluateAndRenderAutomatedJob() {
-  const container = document.getElementById('autoReportsContainer');
-  if (!container) return;
-
-  const state = evaluateAutomatedJobWindow();
-
-  if (!state.isActive) {
-    activeAutoJobTarget = null;
-    container.hidden = true;
-    return;
-  }
-
-  activeAutoJobTarget = state;
-  container.hidden = false;
-
-  const headingEl = document.getElementById('autoReportsHeadingLabel');
-  const subtitleEl = document.getElementById('autoReportsSubtitle');
-  const expiryEl = document.getElementById('autoReportsExpiryBadge');
-  const availPeriodEl = document.getElementById('autoAvailLeavePeriod');
-  const leavePeriodEl = document.getElementById('autoLeaveReportsPeriod');
-
-  if (headingEl) {
-    headingEl.textContent = `Here is your automated Monthly Reports by ${state.monthName}`;
-  }
-  if (subtitleEl) {
-    subtitleEl.textContent = `Covering full month of ${state.periodLabel}`;
-  }
-  if (expiryEl) {
-    expiryEl.textContent = state.expiryLabel;
-  }
-  if (availPeriodEl) {
-    availPeriodEl.textContent = `${state.periodLabel} (.xlsx)`;
-  }
-  if (leavePeriodEl) {
-    leavePeriodEl.textContent = `${state.periodLabel} (.xlsx)`;
   }
 }
 
@@ -549,17 +352,31 @@ async function initPrincipalReportsTables() {
       String(r.employee_number || '').toLowerCase().includes(q) ||
       String(r.employee_name || '').toLowerCase().includes(q) ||
       String(r.type_of_leave || '').toLowerCase().includes(q) ||
-      String(r.inclusive_date || '').toLowerCase().includes(q)
+      String(r.inclusive_date || '').toLowerCase().includes(q) ||
+      String(r.holiday_name || '').toLowerCase().includes(q)
     );
     lrPage = 1;
     renderPrincipalLeaveReportsTable();
   });
 
   try {
-    const [scRes, txRes] = await Promise.all([
+    const [scRes, txRes, holRes] = await Promise.all([
       fetch(SC_SUMMARY_API, { method: 'GET', credentials: 'include', cache: 'no-store' }),
-      fetch(TX_API, { method: 'GET', credentials: 'include', cache: 'no-store' })
+      fetch(TX_API, { method: 'GET', credentials: 'include', cache: 'no-store' }),
+      fetch(HOLIDAYS_LIST_API, { method: 'GET', credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' } }).catch(() => null)
     ]);
+
+    const holidayMap = new Map();
+    if (holRes && holRes.ok) {
+      const holJson = await holRes.json().catch(() => null);
+      const list = Array.isArray(holJson?.data?.holidays) ? holJson.data.holidays : [];
+      list.forEach(h => {
+        const ymd = String(h.holiday_date || h.date || '').trim().slice(0, 10);
+        if (ymd && h.name) {
+          holidayMap.set(ymd, { name: String(h.name).trim(), source: h.source || 'API' });
+        }
+      });
+    }
 
     const scJson = await scRes.json().catch(() => null);
     if (scJson?.success && Array.isArray(scJson.data?.personnel_records)) {
@@ -570,7 +387,7 @@ async function initPrincipalReportsTables() {
 
     const txJson = await txRes.json().catch(() => null);
     if (txJson?.success && Array.isArray(txJson.data?.requests)) {
-      lrRows = expandApprovedLeavesForReport(txJson.data.requests);
+      lrRows = expandApprovedLeavesForReport(txJson.data.requests, holidayMap);
       lrFiltered = [...lrRows];
       renderPrincipalLeaveReportsTable();
     }
@@ -644,11 +461,37 @@ async function initPrincipalReportsTables() {
     });
   }
 
+  function setRepActivitiesTab(tabKey) {
+    const isDed = tabKey === 'deducted';
+    const tabE = document.getElementById('repActTabEarned');
+    const tabD = document.getElementById('repActTabDeducted');
+    const panE = document.getElementById('repActPanelEarned');
+    const panD = document.getElementById('repActPanelDeducted');
+
+    tabE?.classList.toggle('is-active', !isDed);
+    tabE?.setAttribute('aria-selected', !isDed ? 'true' : 'false');
+    tabD?.classList.toggle('is-active', isDed);
+    tabD?.setAttribute('aria-selected', isDed ? 'true' : 'false');
+    if (panE) panE.hidden = isDed;
+    if (panD) panD.hidden = !isDed;
+  }
+
+  document.getElementById('repActTabEarned')?.addEventListener('click', () => setRepActivitiesTab('earned'));
+  document.getElementById('repActTabDeducted')?.addEventListener('click', () => setRepActivitiesTab('deducted'));
+
   async function openEmployeeActivitiesModal(empRecord) {
     const nameEl = document.getElementById('repActivitiesEmpName');
     const tbody = document.getElementById('repActivitiesTableBody');
+    const dedBody = document.getElementById('repDeductionsTableBody');
+    const earnedCnt = document.getElementById('repActEarnedCount');
+    const dedCnt = document.getElementById('repActDeductedCount');
+
+    setRepActivitiesTab('earned');
     if (nameEl) nameEl.textContent = empRecord.employee_name || 'Employee';
+    if (earnedCnt) earnedCnt.textContent = '0';
+    if (dedCnt) dedCnt.textContent = '0';
     if (tbody) tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:18px;color:#9ca3af;">Loading activities...</td></tr>`;
+    if (dedBody) dedBody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:18px;color:#9ca3af;">Loading deduction history...</td></tr>`;
     if (actOverlay) actOverlay.style.display = 'flex';
 
     try {
@@ -659,27 +502,73 @@ async function initPrincipalReportsTables() {
       });
       const json = await res.json();
       const activities = Array.isArray(json?.data?.activities) ? json.data.activities : [];
-      if (!tbody) return;
-      tbody.replaceChildren();
-      if (!activities.length) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:18px;color:#9ca3af;font-style:italic;">No service credit activities found for this employee.</td></tr>`;
-        return;
+      const deductions = Array.isArray(json?.data?.deductions) ? json.data.deductions : [];
+
+      if (earnedCnt) earnedCnt.textContent = String(activities.length);
+      if (dedCnt) dedCnt.textContent = String(deductions.length);
+
+      if (tbody) {
+        tbody.replaceChildren();
+        if (!activities.length) {
+          tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:18px;color:#9ca3af;font-style:italic;">No service credit activities found for this employee.</td></tr>`;
+        } else {
+          activities.forEach(a => {
+            const tr = document.createElement('tr');
+            const tdAct = document.createElement('td');
+            tdAct.textContent = a.activity_name || '—';
+            const tdDt = document.createElement('td');
+            tdDt.textContent = a.date_display || a.activity_dates || a.activity_start_date || '—';
+            const tdPts = document.createElement('td');
+            tdPts.textContent = fmtNum(a.credit_amount);
+            const tdType = document.createElement('td');
+            tdType.textContent = a.credit_type_name || a.credit_type || '—';
+            tr.append(tdAct, tdDt, tdPts, tdType);
+            tbody.appendChild(tr);
+          });
+        }
       }
-      activities.forEach(a => {
-        const tr = document.createElement('tr');
-        const tdAct = document.createElement('td');
-        tdAct.textContent = a.activity_name || '—';
-        const tdDt = document.createElement('td');
-        tdDt.textContent = a.activity_dates || a.activity_start_date || '—';
-        const tdPts = document.createElement('td');
-        tdPts.textContent = fmtNum(a.credit_amount);
-        const tdType = document.createElement('td');
-        tdType.textContent = a.credit_type_name || a.credit_type || '—';
-        tr.append(tdAct, tdDt, tdPts, tdType);
-        tbody.appendChild(tr);
-      });
+
+      if (dedBody) {
+        dedBody.replaceChildren();
+        if (!deductions.length) {
+          dedBody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:18px;color:#9ca3af;font-style:italic;">No approved leave deductions recorded yet.</td></tr>`;
+        } else {
+          deductions.forEach(d => {
+            const tr = document.createElement('tr');
+
+            const tdAct = document.createElement('td');
+            tdAct.textContent = d.activity_name || 'Leave deduction';
+            if (d.leave_type_name) {
+              const sub = document.createElement('div');
+              sub.style.cssText = 'font-size:0.75rem;color:#6b7280;margin-top:2px;';
+              sub.textContent = d.leave_type_name;
+              tdAct.appendChild(sub);
+            }
+
+            const tdDt = document.createElement('td');
+            tdDt.textContent = d.date_display || '—';
+
+            const tdStat = document.createElement('td');
+            const badge = document.createElement('span');
+            badge.style.cssText = 'display:inline-block;padding:3px 9px;border-radius:6px;background:#fee2e2;color:#b91c1c;font-size:0.72rem;font-weight:800;';
+            badge.textContent = d.status || 'DEDUCTED';
+            tdStat.appendChild(badge);
+
+            const tdPts = document.createElement('td');
+            tdPts.style.cssText = 'font-weight:800;color:#b91c1c;';
+            tdPts.textContent = `-${fmtNum(d.credit_amount)}`;
+
+            const tdType = document.createElement('td');
+            tdType.textContent = d.credit_type || '—';
+
+            tr.append(tdAct, tdDt, tdStat, tdPts, tdType);
+            dedBody.appendChild(tr);
+          });
+        }
+      }
     } catch (err) {
       if (tbody) tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:18px;color:#DC2626;">Unable to load activities.</td></tr>`;
+      if (dedBody) dedBody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:18px;color:#DC2626;">Unable to load deduction history.</td></tr>`;
     }
   }
 
@@ -704,11 +593,39 @@ async function initPrincipalReportsTables() {
 
     slice.forEach(item => {
       const tr = document.createElement('tr');
-      [item.employee_number, item.employee_name, item.date_applied, item.inclusive_date, item.type_of_leave].forEach(val => {
-        const td = document.createElement('td');
-        td.textContent = val || '—';
-        tr.appendChild(td);
-      });
+
+      const tdNum = document.createElement('td');
+      tdNum.textContent = item.employee_number || '—';
+
+      const tdName = document.createElement('td');
+      tdName.textContent = item.employee_name || '—';
+
+      const tdApplied = document.createElement('td');
+      tdApplied.textContent = item.date_applied || '—';
+
+      const tdInclusive = document.createElement('td');
+      if (item.holiday_name) {
+        const wrap = document.createElement('div');
+        wrap.className = 'rep-inclusive-cell';
+
+        const dateSpan = document.createElement('span');
+        dateSpan.className = 'rep-date-text';
+        dateSpan.textContent = item.inclusive_date || '—';
+
+        const noteSpan = document.createElement('span');
+        noteSpan.className = 'rep-holiday-note';
+        noteSpan.textContent = `${item.holiday_name} (Holiday — Excluded from leave count)`;
+
+        wrap.append(dateSpan, noteSpan);
+        tdInclusive.appendChild(wrap);
+      } else {
+        tdInclusive.textContent = item.inclusive_date || '—';
+      }
+
+      const tdType = document.createElement('td');
+      tdType.textContent = item.type_of_leave || '—';
+
+      tr.append(tdNum, tdName, tdApplied, tdInclusive, tdType);
       tbody.appendChild(tr);
     });
 
@@ -760,7 +677,7 @@ async function initPrincipalReportsTables() {
     bar.append(info, controls);
   }
 
-  function expandApprovedLeavesForReport(requests) {
+  function expandApprovedLeavesForReport(requests, holidayMap = new Map()) {
     const rows = [];
     const approved = (requests || []).filter(r => String(r.status || '').toLowerCase() === 'approved');
     approved.forEach(r => {
@@ -781,11 +698,14 @@ async function initPrincipalReportsTables() {
       const endDt = eParts.length === 3 ? new Date(eParts[0], eParts[1] - 1, eParts[2]) : new Date(cur);
       let safety = 0;
       while (cur <= endDt && safety < 366) {
+        const ymd = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+        const holiday = holidayMap.get(ymd) || null;
         rows.push({
           employee_number: empNumber,
           employee_name: empName,
           date_applied: dateApplied,
           inclusive_date: cur.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+          holiday_name: holiday ? holiday.name : null,
           type_of_leave: typeOfLeave
         });
         cur.setDate(cur.getDate() + 1);

@@ -780,9 +780,22 @@
                 <strong>Name:</strong> <span id="scActivitiesEmployeeName">—</span>
             </p>
 
-            <div class="sc-activities-table-box">
+            <div class="sc-activities-tabs" role="tablist" aria-label="Service credit activity views">
+                <button type="button" class="sc-activities-tab is-active" id="scActTabEarned" data-act-tab="earned"
+                    role="tab" aria-selected="true" aria-controls="scActPanelEarned">
+                    Earned Activities
+                    <span class="sc-act-tab-count" id="scActivitiesEarnedCount">0</span>
+                </button>
+                <button type="button" class="sc-activities-tab" id="scActTabDeducted" data-act-tab="deducted"
+                    role="tab" aria-selected="false" aria-controls="scActPanelDeducted">
+                    Deduction History
+                    <span class="sc-act-tab-count" id="scActivitiesDeductedCount">0</span>
+                </button>
+            </div>
+
+            <div class="sc-activities-table-box" id="scActPanelEarned" role="tabpanel" aria-labelledby="scActTabEarned">
                 <div class="sc-activities-table-scroll">
-                    <table class="sc-activities-table" aria-label="Employee service credit activities">
+                    <table class="sc-activities-table" aria-label="Employee earned service credit activities">
                         <thead>
                             <tr>
                                 <th>Name of Activity</th>
@@ -792,6 +805,23 @@
                             </tr>
                         </thead>
                         <tbody id="scActivitiesTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="sc-activities-table-box" id="scActPanelDeducted" role="tabpanel" aria-labelledby="scActTabDeducted" hidden>
+                <div class="sc-activities-table-scroll">
+                    <table class="sc-activities-table" aria-label="Employee service credit deduction history">
+                        <thead>
+                            <tr>
+                                <th>Service Activity</th>
+                                <th>Inclusive Dates</th>
+                                <th>Status</th>
+                                <th>Credits Deducted</th>
+                                <th>Credit type</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scDeductionsTableBody"></tbody>
                     </table>
                 </div>
             </div>

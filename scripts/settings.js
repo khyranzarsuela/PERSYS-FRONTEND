@@ -302,8 +302,12 @@
         roleEl.textContent = roleLabel;
       }
       if (avatarEl && username) {
-        var initial = encodeURIComponent(username.charAt(0).toUpperCase());
-        avatarEl.src = 'https://placehold.co/72x72/6B0FBA/FFFFFF?text=' + initial;
+        if (window.PERSYSProfileMedia && typeof window.PERSYSProfileMedia.applySidebarAvatar === 'function') {
+          window.PERSYSProfileMedia.applySidebarAvatar(session);
+        } else if (!session.has_profile_picture && avatarEl.dataset.hasCustomAvatar !== '1') {
+          var initial = encodeURIComponent(username.charAt(0).toUpperCase());
+          avatarEl.src = 'https://placehold.co/72x72/6B0FBA/FFFFFF?text=' + initial;
+        }
       }
 
       var secCurrentUserEl = document.getElementById('securityCurrentUsername');
@@ -433,9 +437,13 @@
             if (sidebarNameEl) sidebarNameEl.textContent = updatedUsername;
 
             var sidebarAvatarEl = document.querySelector('#sidebar .sidebar-avatar');
-            if (sidebarAvatarEl && updatedUsername) {
-              var initial = encodeURIComponent(updatedUsername.charAt(0).toUpperCase());
-              sidebarAvatarEl.src = 'https://placehold.co/72x72/6B0FBA/FFFFFF?text=' + initial;
+            if (sidebarAvatarEl && updatedUsername && sidebarAvatarEl.dataset.hasCustomAvatar !== '1') {
+              if (window.PERSYSProfileMedia && typeof window.PERSYSProfileMedia.makeDefaultLetterAvatarDataUri === 'function') {
+                sidebarAvatarEl.src = window.PERSYSProfileMedia.makeDefaultLetterAvatarDataUri(updatedUsername);
+              } else {
+                var initial = encodeURIComponent(updatedUsername.charAt(0).toUpperCase());
+                sidebarAvatarEl.src = 'https://placehold.co/72x72/6B0FBA/FFFFFF?text=' + initial;
+              }
             }
 
             usernameForm.reset();
@@ -574,6 +582,12 @@
       if (section) {
         wireSystemJobsSection(jobsApiUrl);
         loadSystemJobsOverview(jobsApiUrl);
+      }
+
+      // If Philippine Holidays panel exists on Admin Settings, wire it
+      var phSection = document.getElementById('phHolidaysSection');
+      if (phSection) {
+        initAdminHolidaysPanel(jobsApiUrl);
       }
     }).catch(function () {
       // Ignore if not on an admin page
@@ -773,6 +787,16 @@
           var q = data.email_queue_stats;
           eqPill.textContent =
             'Email Queue: ' + (q.pending || 0) + ' Pending • ' + (q.sent || 0) + ' Sent • ' + (q.failed || 0) + ' Failed';
+          if (!eqPill.dataset.eqClickWired) {
+            eqPill.dataset.eqClickWired = '1';
+            eqPill.style.cursor = 'pointer';
+            eqPill.title = 'Click to open live Email Queue Status drawer';
+            eqPill.addEventListener('click', function () {
+              if (window.PERSYSEmailQueue && typeof window.PERSYSEmailQueue.open === 'function') {
+                window.PERSYSEmailQueue.open();
+              }
+            });
+          }
         }
 
         var bkPill = document.getElementById('dbBackupsSummaryPill');
@@ -911,6 +935,18 @@
         showJobFeedback('[' + displayName + '] ' + msg, isErr);
         jobsCurrentPage = 1;
         loadSystemJobsOverview(jobsApiUrl);
+
+        if (
+          window.PERSYSEmailQueue &&
+          (
+            jobName === 'automated_monthly_admin_reports' ||
+            jobName === 'automated_monthly_personnel_reports' ||
+            jobName === 'pending_leave_reminder_digest' ||
+            jobName === 'email_queue_worker'
+          )
+        ) {
+          window.PERSYSEmailQueue.notifyQueued();
+        }
       })
       .catch(function (err) {
         showJobFeedback('[' + displayName + '] Failed to run job: ' + (err.message || 'Network error'), true);
@@ -1026,6 +1062,347 @@
       second: '2-digit',
       hour12: true
     });
+  }
+
+  /* =====================================================================
+     ADMIN SETTINGS — PHILIPPINE HOLIDAYS MANAGEMENT PANEL
+     ===================================================================== */
+
+  function initAdminHolidaysPanel(jobsApiUrl) {
+    var baseUrl = window.PERSYS_CONFIG.API_BASE_URL + '/api/holidays';
+    var syncYearSelect = document.getElementById('phHolidaySyncYearSelect');
+    var syncBtn        = document.getElementById('btnSyncPhHolidays');
+    var addForm        = document.getElementById('addManualHolidayForm');
+    var dateInput      = document.getElementById('manualHolidayDate');
+    var nameInput      = document.getElementById('manualHolidayName');
+    var addBtn         = document.getElementById('btnAddManualHoliday');
+    var filterYearEl   = document.getElementById('phHolidaysFilterYear');
+    var filterSourceEl = document.getElementById('phHolidaysFilterSource');
+    var feedbackEl     = document.getElementById('phHolidaysFeedbackBanner');
+    var tbody          = document.getElementById('phHolidaysTableBody');
+
+    var cachedHolidays = [];
+
+    // Populate year choices for sync selector (Current + Next, Current, Next)
+    if (syncYearSelect) {
+      var curYr = new Date().getFullYear();
+      syncYearSelect.replaceChildren();
+      [
+        { value: '', label: 'Current + Next Year (' + curYr + ' & ' + (curYr + 1) + ')' },
+        { value: String(curYr), label: String(curYr) + ' Only' },
+        { value: String(curYr + 1), label: String(curYr + 1) + ' Only' }
+      ].forEach(function (item) {
+        var opt = document.createElement('option');
+        opt.value = item.value;
+        opt.textContent = item.label;
+        syncYearSelect.appendChild(opt);
+      });
+    }
+
+    function showHolidayFeedback(message, isError) {
+      if (!feedbackEl) return;
+      if (!message) {
+        feedbackEl.hidden = true;
+        feedbackEl.textContent = '';
+        return;
+      }
+      feedbackEl.hidden = false;
+      feedbackEl.textContent = message;
+      feedbackEl.className = 'job-run-feedback ' + (isError ? 'is-error' : 'is-success');
+    }
+
+    function formatHolidayDateReadable(ymd) {
+      if (!ymd) return '—';
+      var parts = String(ymd).slice(0, 10).split('-');
+      if (parts.length !== 3) return ymd;
+      var dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (isNaN(dt.getTime())) return ymd;
+      return dt.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    }
+
+    function updateSummaryPills(summary) {
+      var sumPill = document.getElementById('phHolidaysSummaryPill');
+      var yrsPill = document.getElementById('phHolidaysYearsPill');
+      var syncPill = document.getElementById('phHolidaysLastSyncPill');
+
+      var total = Number((summary && summary.total_count) || 0);
+      var apiCnt = Number((summary && summary.api_count) || 0);
+      var manCnt = Number((summary && summary.manual_count) || 0);
+      var years = Array.isArray(summary && summary.years) ? summary.years : [];
+
+      if (sumPill) {
+        sumPill.textContent = 'Cached: ' + total + ' (' + apiCnt + ' Official • ' + manCnt + ' Manual)';
+      }
+      if (yrsPill) {
+        yrsPill.textContent = 'Synced Years: ' + (years.length ? years.join(', ') : 'None yet');
+      }
+      if (syncPill) {
+        syncPill.textContent = 'Last Sync: ' + (summary && summary.last_synced_at ? formatJobDateTime(summary.last_synced_at) : 'Never');
+      }
+
+      if (filterYearEl) {
+        var prevVal = filterYearEl.value || 'all';
+        filterYearEl.replaceChildren();
+        var allOpt = document.createElement('option');
+        allOpt.value = 'all';
+        allOpt.textContent = 'Year: All';
+        filterYearEl.appendChild(allOpt);
+        years.forEach(function (yr) {
+          var opt = document.createElement('option');
+          opt.value = String(yr);
+          opt.textContent = 'Year: ' + yr;
+          filterYearEl.appendChild(opt);
+        });
+        if (Array.from(filterYearEl.options).some(function (o) { return o.value === prevVal; })) {
+          filterYearEl.value = prevVal;
+        }
+      }
+    }
+
+    function renderHolidaysTable() {
+      if (!tbody) return;
+      tbody.replaceChildren();
+
+      var yrFilter = filterYearEl ? filterYearEl.value : 'all';
+      var srcFilter = filterSourceEl ? filterSourceEl.value : 'all';
+
+      var filtered = cachedHolidays.filter(function (h) {
+        if (yrFilter !== 'all' && String(h.year) !== String(yrFilter)) return false;
+        if (srcFilter !== 'all' && String(h.source || '').toUpperCase() !== srcFilter) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        var trEmpty = document.createElement('tr');
+        var tdEmpty = document.createElement('td');
+        tdEmpty.colSpan = 4;
+        tdEmpty.className = 'jobs-empty-cell';
+        tdEmpty.textContent = cachedHolidays.length
+          ? 'No holidays match the selected filter.'
+          : 'No holidays cached yet. Click "Sync PH Holidays" above to fetch official Philippine holidays.';
+        trEmpty.appendChild(tdEmpty);
+        tbody.appendChild(trEmpty);
+        return;
+      }
+
+      filtered.forEach(function (h) {
+        var tr = document.createElement('tr');
+        var isManual = String(h.source || '').toUpperCase() === 'MANUAL';
+
+        var tdDate = document.createElement('td');
+        tdDate.style.whiteSpace = 'nowrap';
+        tdDate.style.fontWeight = '700';
+        tdDate.textContent = formatHolidayDateReadable(h.holiday_date || h.date);
+
+        var tdName = document.createElement('td');
+        tdName.textContent = h.name || '—';
+
+        var tdSrc = document.createElement('td');
+        var badge = document.createElement('span');
+        badge.className = 'ph-holiday-source-badge ' + (isManual ? 'source-manual' : 'source-api');
+        badge.textContent = isManual ? 'School / Local' : 'Official PH';
+        tdSrc.appendChild(badge);
+
+        var tdAction = document.createElement('td');
+        if (isManual) {
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn-delete-holiday';
+          delBtn.textContent = 'Delete';
+          delBtn.addEventListener('click', function () {
+            deleteManualHoliday(h.id, h.name, delBtn);
+          });
+          tdAction.appendChild(delBtn);
+        } else {
+          var dash = document.createElement('span');
+          dash.className = 'ph-holiday-readonly-dash';
+          dash.textContent = '—';
+          tdAction.appendChild(dash);
+        }
+
+        tr.append(tdDate, tdName, tdSrc, tdAction);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function loadHolidays() {
+      fetch(baseUrl + '/', {
+        method: 'GET',
+        credentials: 'include',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' }
+      })
+        .then(function (res) { return res.json(); })
+        .then(function (result) {
+          if (!result || !result.success || !result.data) {
+            throw new Error((result && result.message) || 'Unable to load holidays.');
+          }
+          cachedHolidays = Array.isArray(result.data.holidays) ? result.data.holidays : [];
+          updateSummaryPills(result.data.summary || {});
+          renderHolidaysTable();
+        })
+        .catch(function (err) {
+          console.error('Holidays load error:', err);
+          if (tbody) {
+            tbody.innerHTML = '<tr><td colspan="4" class="jobs-empty-cell">Unable to load cached holidays.</td></tr>';
+          }
+        });
+    }
+
+    function deleteManualHoliday(id, name, btn) {
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Removing...';
+      }
+      showHolidayFeedback('', false);
+
+      fetch(baseUrl + '/manual/' + encodeURIComponent(String(id)), {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: { Accept: 'application/json' }
+      })
+        .then(function (res) {
+          return res.json().catch(function () { return null; }).then(function (data) {
+            return { ok: res.ok, data: data };
+          });
+        })
+        .then(function (payload) {
+          var result = payload.data;
+          if (!payload.ok || !result || !result.success) {
+            showHolidayFeedback((result && result.message) || 'Unable to delete manual holiday.', true);
+            return;
+          }
+          showHolidayFeedback(result.message || ('Removed "' + name + '".'), false);
+          loadHolidays();
+        })
+        .catch(function () {
+          showHolidayFeedback('Network error while deleting manual holiday.', true);
+        })
+        .finally(function () {
+          if (btn && btn.isConnected) {
+            btn.disabled = false;
+            btn.textContent = 'Delete';
+          }
+        });
+    }
+
+    if (syncBtn) {
+      syncBtn.addEventListener('click', function () {
+        var selectedYear = syncYearSelect ? syncYearSelect.value : '';
+        syncBtn.disabled = true;
+        syncBtn.textContent = 'Syncing...';
+        showHolidayFeedback('', false);
+
+        fetch(baseUrl + '/sync', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          },
+          body: JSON.stringify(selectedYear ? { year: Number(selectedYear) } : {})
+        })
+          .then(function (res) {
+            return res.json().catch(function () { return null; }).then(function (data) {
+              return { ok: res.ok, data: data };
+            });
+          })
+          .then(function (payload) {
+            var result = payload.data;
+            if (!payload.ok || !result || !result.success) {
+              var errMsg = (result && result.message) ||
+                'Unable to reach the Philippine Holiday API while offline. Existing cached holidays remain intact.';
+              showHolidayFeedback(errMsg, true);
+              return;
+            }
+            showHolidayFeedback(result.message || 'Philippine holidays synced successfully.', false);
+            loadHolidays();
+            if (jobsApiUrl && document.getElementById('systemJobsSection')) {
+              loadSystemJobsOverview(jobsApiUrl);
+            }
+          })
+          .catch(function () {
+            showHolidayFeedback(
+              'Unable to contact the server to sync holidays. Existing cached holidays remain intact.',
+              true
+            );
+          })
+          .finally(function () {
+            syncBtn.disabled = false;
+            syncBtn.textContent = 'Sync PH Holidays';
+          });
+      });
+    }
+
+    if (addForm) {
+      addForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        showHolidayFeedback('', false);
+
+        var dateVal = dateInput ? dateInput.value.trim() : '';
+        var nameVal = nameInput ? nameInput.value.trim() : '';
+
+        if (!dateVal) {
+          showHolidayFeedback('Please choose a holiday date.', true);
+          if (dateInput) dateInput.focus();
+          return;
+        }
+        if (!nameVal) {
+          showHolidayFeedback('Please enter a holiday name.', true);
+          if (nameInput) nameInput.focus();
+          return;
+        }
+
+        if (addBtn) {
+          addBtn.disabled = true;
+          addBtn.textContent = 'Saving...';
+        }
+
+        fetch(baseUrl + '/manual', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          },
+          body: JSON.stringify({ date: dateVal, name: nameVal })
+        })
+          .then(function (res) {
+            return res.json().catch(function () { return null; }).then(function (data) {
+              return { ok: res.ok, data: data };
+            });
+          })
+          .then(function (payload) {
+            var result = payload.data;
+            if (!payload.ok || !result || !result.success) {
+              showHolidayFeedback((result && result.message) || 'Unable to add school/local holiday.', true);
+              return;
+            }
+            addForm.reset();
+            showHolidayFeedback(result.message || 'School / local holiday added.', false);
+            loadHolidays();
+          })
+          .catch(function () {
+            showHolidayFeedback('Unable to reach server while saving holiday.', true);
+          })
+          .finally(function () {
+            if (addBtn) {
+              addBtn.disabled = false;
+              addBtn.textContent = '+ Add Holiday';
+            }
+          });
+      });
+    }
+
+    if (filterYearEl) filterYearEl.addEventListener('change', renderHolidaysTable);
+    if (filterSourceEl) filterSourceEl.addEventListener('change', renderHolidaysTable);
+
+    loadHolidays();
   }
 
 })();

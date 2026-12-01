@@ -1311,3 +1311,608 @@ html[data-theme="dark"] .sc-upload-page-btn--active {
   opacity: 0.6;
   cursor: wait;
 }
+
+/* =========================================================
+   ADMIN-ONLY REAL-TIME EMAIL QUEUE STATUS DRAWER
+   Floating bottom-right widget across all Admin pages
+   ========================================================= */
+
+.peq-root {
+  position: fixed;
+  right: 22px;
+  bottom: 20px;
+  z-index: 160;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  font-family: var(--font-base, 'Segoe UI', system-ui, sans-serif);
+}
+
+.peq-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #2D0057;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(45, 0, 87, 0.28);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.2s ease;
+}
+
+.peq-pill-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 28px rgba(45, 0, 87, 0.36);
+  background: #3d0a73;
+}
+
+.peq-pill-btn.is-sending {
+  background: #6B0FBA;
+  border-color: rgba(245, 197, 24, 0.55);
+}
+
+.peq-pill-btn.has-failed {
+  background: #991b1b;
+  border-color: rgba(254, 202, 202, 0.5);
+}
+
+.peq-pill-icon {
+  width: 17px;
+  height: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.peq-pill-icon svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.peq-pill-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #F5C518;
+  color: #1A1A2E;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.peq-pill-btn.has-failed .peq-pill-count {
+  background: #ffffff;
+  color: #991b1b;
+}
+
+/* Expandable Drawer */
+.peq-drawer {
+  width: 410px;
+  max-width: calc(100vw - 24px);
+  background: #ffffff;
+  border: 1px solid #dfd7f3;
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(30, 0, 56, 0.22);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: peqSlideUp 0.18s ease-out;
+}
+
+.peq-drawer[hidden] {
+  display: none !important;
+}
+
+@keyframes peqSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.peq-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 16px;
+  background: #2D0057;
+  color: #ffffff;
+}
+
+.peq-header-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.peq-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.peq-live-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #F5C518;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.peq-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4ade80;
+  animation: peqPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes peqPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.75); }
+}
+
+.peq-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.peq-hdr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.peq-hdr-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.peq-hdr-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.peq-hdr-btn--retry {
+  background: #dc2626;
+  border-color: #f87171;
+  color: #ffffff;
+}
+
+.peq-hdr-btn--retry:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+/* Filter Tabs */
+.peq-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  background: #f7f4fc;
+  border-bottom: 1px solid #ebe4f7;
+}
+
+.peq-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #4b5563;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.peq-tab:hover {
+  background: #ede6fa;
+  color: #2D0057;
+}
+
+.peq-tab.is-active {
+  background: #6B0FBA;
+  color: #ffffff;
+}
+
+.peq-tab-num {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.peq-tab.is-active .peq-tab-num {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+/* Queue List */
+.peq-list {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(107, 15, 186, 0.3) transparent;
+}
+
+.peq-empty {
+  text-align: center;
+  padding: 26px 14px;
+  color: #6b7280;
+  font-size: 0.8rem;
+}
+
+.peq-item {
+  border: 1px solid #ece7f8;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.peq-item.is-sending {
+  border-color: #c4b5fd;
+  background: #faf7ff;
+}
+
+.peq-item.is-failed {
+  border-color: #fecaca;
+  background: #fff8f8;
+}
+
+.peq-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.peq-recipient-wrap {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.peq-recipient-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #111827;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.peq-recipient-email {
+  font-size: 0.72rem;
+  color: #6b7280;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.peq-item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.73rem;
+  color: #4b5563;
+}
+
+.peq-subject {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.peq-time {
+  font-size: 0.69rem;
+  color: #9ca3af;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 3 Dynamic State Badges */
+.peq-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.peq-badge--sending {
+  background: #f3e8ff;
+  color: #6B0FBA;
+  border: 1px solid #d8b4fe;
+}
+
+.peq-badge--sent {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+}
+
+.peq-badge--failed {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
+/* Loading Spinner */
+.peq-spinner {
+  width: 11px;
+  height: 11px;
+  border: 2px solid rgba(107, 15, 186, 0.25);
+  border-top-color: #6B0FBA;
+  border-radius: 50%;
+  display: inline-block;
+  animation: peqSpin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+.peq-spinner--light {
+  border-color: rgba(255, 255, 255, 0.3);
+  border-top-color: #F5C518;
+  width: 13px;
+  height: 13px;
+}
+
+@keyframes peqSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* Failed Error Detail + Retry Row */
+.peq-error-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 3px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 0.71rem;
+  line-height: 1.35;
+}
+
+.peq-error-text {
+  flex: 1;
+  word-break: break-word;
+}
+
+.peq-retry-btn {
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid #dc2626;
+  background: #ffffff;
+  color: #b91c1c;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.peq-retry-btn:hover:not(:disabled) {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.peq-retry-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.peq-att-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #ede9fe;
+  color: #5b21b6;
+  font-size: 0.67rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.peq-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: #faf8ff;
+  border-top: 1px solid #ebe4f7;
+  font-size: 0.72rem;
+  color: #6b7280;
+}
+
+.peq-footer a {
+  color: #6B0FBA;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* Dark Mode Support */
+html[data-theme="dark"] .peq-drawer {
+  background: #1e1926;
+  border-color: #3a314a;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+
+html[data-theme="dark"] .peq-tabs {
+  background: #26212e;
+  border-bottom-color: #3a314a;
+}
+
+html[data-theme="dark"] .peq-tab {
+  color: #d6c8eb;
+}
+
+html[data-theme="dark"] .peq-tab:hover {
+  background: #332a42;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .peq-tab.is-active {
+  background: #F5C518;
+  color: #1A1A2E;
+}
+
+html[data-theme="dark"] .peq-tab.is-active .peq-tab-num {
+  background: rgba(26, 26, 46, 0.18);
+  color: #1A1A2E;
+}
+
+html[data-theme="dark"] .peq-item {
+  background: #26212e;
+  border-color: #3a314a;
+}
+
+html[data-theme="dark"] .peq-item.is-sending {
+  background: #2c223c;
+  border-color: #7c3aed;
+}
+
+html[data-theme="dark"] .peq-item.is-failed {
+  background: #2f1d24;
+  border-color: #7f1d1d;
+}
+
+html[data-theme="dark"] .peq-recipient-name {
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .peq-recipient-email,
+html[data-theme="dark"] .peq-item-meta,
+html[data-theme="dark"] .peq-empty {
+  color: #cbbfe0;
+}
+
+html[data-theme="dark"] .peq-badge--sending {
+  background: rgba(245, 197, 24, 0.16);
+  color: #F5C518;
+  border-color: rgba(245, 197, 24, 0.4);
+}
+
+html[data-theme="dark"] .peq-spinner {
+  border-color: rgba(245, 197, 24, 0.25);
+  border-top-color: #F5C518;
+}
+
+html[data-theme="dark"] .peq-badge--sent {
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+  border-color: rgba(74, 222, 128, 0.35);
+}
+
+html[data-theme="dark"] .peq-badge--failed {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border-color: rgba(252, 165, 165, 0.35);
+}
+
+html[data-theme="dark"] .peq-error-row {
+  background: rgba(153, 27, 27, 0.35);
+  color: #fecaca;
+}
+
+html[data-theme="dark"] .peq-retry-btn {
+  background: #1e1926;
+  color: #fca5a5;
+  border-color: #f87171;
+}
+
+html[data-theme="dark"] .peq-retry-btn:hover:not(:disabled) {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .peq-att-chip {
+  background: #36284d;
+  color: #e9d5ff;
+}
+
+html[data-theme="dark"] .peq-footer {
+  background: #26212e;
+  border-top-color: #3a314a;
+  color: #cbbfe0;
+}
+
+html[data-theme="dark"] .peq-footer a {
+  color: #F5C518;
+}
+
+@media (max-width: 520px) {
+  .peq-root {
+    right: 12px;
+    bottom: 12px;
+  }
+}

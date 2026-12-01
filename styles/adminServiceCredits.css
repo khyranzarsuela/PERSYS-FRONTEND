@@ -1003,7 +1003,7 @@
     background: #ffffff;
     border-radius: 18px;
     width: 100%;
-    max-width: 580px;
+    max-width: 700px;
     max-height: 88vh;
     overflow: hidden;
     padding: 24px 28px 26px;
@@ -1045,7 +1045,99 @@
     font-size: 0.95rem;
     font-weight: 700;
     color: #111827;
+    margin: 0 0 12px;
+}
+
+.sc-activities-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     margin: 0 0 14px;
+    padding: 4px;
+    border-radius: 11px;
+    background: #f3effa;
+    border: 1px solid #e5dff5;
+}
+
+.sc-activities-tab {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #4b5563;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.sc-activities-tab:hover {
+    color: #2D0057;
+    background: rgba(107, 15, 186, 0.07);
+}
+
+.sc-activities-tab.is-active {
+    background: #6B0FBA;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(107, 15, 186, 0.25);
+}
+
+.sc-act-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    background: rgba(107, 15, 186, 0.12);
+    color: #5b21b6;
+}
+
+.sc-activities-tab.is-active .sc-act-tab-count {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+.sc-deducted-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 11px;
+    border-radius: 6px;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-size: 0.73rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.sc-deducted-amount {
+    font-weight: 800;
+    color: #b91c1c;
+    white-space: nowrap;
+}
+
+.sc-deducted-sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.75rem;
+    color: #6b7280;
+    font-weight: 500;
+}
+
+.sc-activities-table-box[hidden] {
+    display: none !important;
 }
 
 .sc-activities-table-box {
@@ -1444,4 +1536,46 @@ html[data-theme="dark"] .sc-activities-table tbody tr {
 
 html[data-theme="dark"] .sc-activities-table tbody td {
     color: #ffffff !important;
+}
+
+html[data-theme="dark"] .sc-activities-tabs {
+    background: #2b2436 !important;
+    border-color: #484052 !important;
+}
+
+html[data-theme="dark"] .sc-activities-tab {
+    color: #d6c8eb !important;
+}
+
+html[data-theme="dark"] .sc-activities-tab:hover {
+    background: rgba(245, 197, 24, 0.1) !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="dark"] .sc-activities-tab.is-active {
+    background: #F5C518 !important;
+    color: #1A1A2E !important;
+}
+
+html[data-theme="dark"] .sc-act-tab-count {
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="dark"] .sc-activities-tab.is-active .sc-act-tab-count {
+    background: rgba(26, 26, 46, 0.2) !important;
+    color: #1A1A2E !important;
+}
+
+html[data-theme="dark"] .sc-deducted-badge {
+    background: rgba(239, 68, 68, 0.22) !important;
+    color: #fca5a5 !important;
+}
+
+html[data-theme="dark"] .sc-deducted-amount {
+    color: #fca5a5 !important;
+}
+
+html[data-theme="dark"] .sc-deducted-sub {
+    color: #cbbfe0 !important;
 }

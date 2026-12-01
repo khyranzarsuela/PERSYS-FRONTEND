@@ -278,6 +278,15 @@
                 </span>
               </div>
             </div>
+
+            <button
+              class="profile-edit-btn profile-hero-edit"
+              id="btnOpenEditProfile"
+              type="button"
+              title="Edit your profile picture and banner"
+            >
+              ✎ Edit Profile
+            </button>
           </div>
         </section>
         <!-- END HERO BANNER ──────────────────────────────── -->
@@ -400,6 +409,108 @@
 
   </div>
   <!-- ── END APP SHELL ─────────────────────────────────── -->
+
+  <!-- ── EDIT PROFILE MODAL (User Profile Picture & Banner Only) ── -->
+  <div
+    class="profile-modal-overlay"
+    id="editProfileModalOverlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="editProfileModalTitle"
+    hidden
+  >
+    <div class="profile-modal-box">
+      <div class="profile-modal-header">
+        <div>
+          <h2 id="editProfileModalTitle">Edit Profile</h2>
+          <p>Update your profile picture and cover banner.</p>
+        </div>
+        <button
+          type="button"
+          class="profile-modal-close-x"
+          id="btnCloseEditProfileX"
+          aria-label="Close"
+        >&times;</button>
+      </div>
+
+      <form id="editProfileForm" novalidate>
+        <div class="profile-modal-body">
+          <div
+            id="editProfileFormNotice"
+            class="profile-modal-notice"
+            hidden
+            role="alert"
+          ></div>
+
+          <section class="profile-modal-section">
+            <h3 class="profile-modal-section-title">Profile Appearance</h3>
+            <div class="profile-modal-grid">
+              <div class="profile-modal-field profile-media-card">
+                <label for="ep_profile_picture">Profile Picture</label>
+                <div class="profile-media-preview-row">
+                  <div class="profile-avatar-preview" id="epAvatarPreview" aria-label="Profile picture preview">U</div>
+                  <div class="profile-media-controls">
+                    <input
+                      type="file"
+                      id="ep_profile_picture"
+                      name="profile_picture"
+                      accept="image/jpeg,image/png,image/webp"
+                      class="profile-file-input"
+                    />
+                    <input type="hidden" id="ep_remove_profile_picture" name="remove_profile_picture" value="0" />
+                    <div class="profile-media-footer-row">
+                      <small class="profile-field-hint">JPG, PNG, or WebP up to 2 MB.</small>
+                      <button type="button" id="btnResetProfilePicture" class="btn-reset-media">
+                        Reset to Default
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="profile-modal-field profile-media-card">
+                <label for="ep_banner_image">Profile Banner</label>
+                <div class="profile-banner-preview" id="epBannerPreview" aria-label="Profile banner preview">
+                  <span class="profile-banner-preview-badge" id="epBannerPreviewBadge">Default Banner</span>
+                </div>
+                <input
+                  type="file"
+                  id="ep_banner_image"
+                  name="banner_image"
+                  accept="image/jpeg,image/png,image/webp"
+                  class="profile-file-input"
+                />
+                <input type="hidden" id="ep_remove_banner_image" name="remove_banner_image" value="0" />
+                <div class="profile-media-footer-row">
+                  <small class="profile-field-hint">JPG, PNG, or WebP up to 5 MB.</small>
+                  <button type="button" id="btnResetBannerImage" class="btn-reset-media">
+                    Reset to Default
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="profile-modal-footer">
+          <button
+            type="button"
+            id="btnCancelEditProfile"
+            class="profile-modal-btn-cancel"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            id="btnSaveEditProfile"
+            class="profile-modal-btn-save"
+          >
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- Global Logout Confirmation Modal -->
   <div

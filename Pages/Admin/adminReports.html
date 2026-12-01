@@ -246,170 +246,10 @@
     }
 
     /* =========================================================
-       BOTTOM CARD CONTAINER (Automated Monthly Reports Job)
-       ========================================================= */
-    .reports-bottom-card {
-      width: 100%;
-      min-height: 280px;
-      background: #ffffff;
-      border: 1px solid #e5dff5;
-      border-radius: 16px;
-      padding: 26px 28px;
-      box-shadow: 0 2px 10px rgba(107, 15, 186, 0.06);
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    .auto-reports-content[hidden] {
-      display: none !important;
-    }
-
-    .auto-reports-content {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      width: 100%;
-    }
-
-    .auto-reports-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid #ece7f7;
-    }
-
-    .auto-reports-title-group {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .auto-reports-badge-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: #dcfce7;
-      color: #15803d;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .auto-reports-badge-icon svg {
-      width: 22px;
-      height: 22px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .auto-reports-label {
-      margin: 0;
-      font-size: 1.25rem;
-      font-weight: 800;
-      color: #111827;
-    }
-
-    .auto-reports-sub {
-      margin: 4px 0 0;
-      font-size: 0.85rem;
-      color: #6b7280;
-    }
-
-    .auto-reports-expiry-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: #f3eeff;
-      color: #6B0FBA;
-      font-size: 0.8rem;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    .auto-reports-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 20px;
-      width: 100%;
-    }
-
-    .auto-report-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 20px 22px;
-      border: 1.5px solid #e5dff5;
-      border-radius: 14px;
-      background: #faf8ff;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-
-    .auto-report-item:hover {
-      border-color: #c4b5fd;
-      box-shadow: 0 4px 12px rgba(107, 15, 186, 0.06);
-    }
-
-    .auto-report-item-info {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      min-width: 0;
-    }
-
-    .auto-report-file-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      background: #e6f4ea;
-      color: #1B8A4B;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .auto-report-file-icon svg {
-      width: 22px;
-      height: 22px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.9;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .auto-report-item-title {
-      margin: 0;
-      font-size: 1rem;
-      font-weight: 700;
-      color: #111827;
-    }
-
-    .auto-report-item-period {
-      margin: 3px 0 0;
-      font-size: 0.8125rem;
-      color: #6b7280;
-    }
-
-    /* =========================================================
        RESPONSIVE
        ========================================================= */
     @media (max-width: 1100px) {
-
-      .reports-top-grid,
-      .auto-reports-grid {
+      .reports-top-grid {
         grid-template-columns: 1fr;
       }
     }
@@ -422,15 +262,6 @@
       .report-fields-grid {
         grid-template-columns: 1fr;
       }
-
-      .auto-report-item {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-
-      .auto-report-item .btn-export-report {
-        width: 100%;
-      }
     }
 
     /* =========================================================
@@ -440,50 +271,10 @@
       background-color: var(--clr-cream-bg) !important;
     }
 
-    html[data-theme="dark"] .report-export-card,
-    html[data-theme="dark"] .reports-bottom-card {
+    html[data-theme="dark"] .report-export-card {
       background: #1e1926;
       border-color: #3a314a;
       color: #ffffff;
-    }
-
-    html[data-theme="dark"] .auto-reports-header {
-      border-bottom-color: #3a314a;
-    }
-
-    html[data-theme="dark"] .auto-reports-label,
-    html[data-theme="dark"] .auto-report-item-title {
-      color: #ffffff;
-    }
-
-    html[data-theme="dark"] .auto-reports-sub,
-    html[data-theme="dark"] .auto-report-item-period {
-      color: #d0c9db;
-    }
-
-    html[data-theme="dark"] .auto-reports-badge-icon {
-      background: rgba(27, 138, 75, 0.22);
-      color: #4ade80;
-    }
-
-    html[data-theme="dark"] .auto-reports-expiry-pill {
-      background: #2b2436;
-      color: #F5C518;
-      border: 1px solid #484052;
-    }
-
-    html[data-theme="dark"] .auto-report-item {
-      background: #26212e;
-      border-color: #3a314a;
-    }
-
-    html[data-theme="dark"] .auto-report-item:hover {
-      border-color: #F5C518;
-    }
-
-    html[data-theme="dark"] .auto-report-file-icon {
-      background: rgba(27, 138, 75, 0.2);
-      color: #4ade80;
     }
 
     html[data-theme="dark"] .report-card-icon {
@@ -766,6 +557,26 @@
             .rep-data-table tbody tr:hover {
               background: #faf8ff;
             }
+            .rep-inclusive-cell {
+              display: flex;
+              align-items: center;
+              gap: 16px;
+            }
+            .rep-date-text {
+              white-space: nowrap;
+              flex-shrink: 0;
+            }
+            .rep-holiday-note {
+              font-size: 0.78rem;
+              line-height: 1.3;
+              color: #1f2937;
+              font-weight: 500;
+              text-align: center;
+              max-width: 210px;
+            }
+            html[data-theme="dark"] .rep-holiday-note {
+              color: #f3e8ff;
+            }
             .rep-view-btn {
               padding: 6px 16px;
               border-radius: 999px;
@@ -894,13 +705,21 @@
 
         <!-- Principal Employee Activities Modal on Reports Page -->
         <div class="modal-overlay" id="repActivitiesModalOverlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="repActivitiesModalTitle">
-          <div class="modal-box" style="max-width:680px;width:100%;">
+          <div class="modal-box" style="max-width:720px;width:100%;">
             <div class="modal-header" style="display:flex;align-items:center;justify-content:space-between;">
               <h2 id="repActivitiesModalTitle">Activities — <span id="repActivitiesEmpName">Employee</span></h2>
               <button type="button" id="repActivitiesCloseBtn" class="btn-secondary" style="padding:4px 12px;">&#10005;</button>
             </div>
             <div class="modal-body">
-              <div class="rep-table-scroll" style="max-height:320px;">
+              <div style="display:flex;gap:8px;margin-bottom:14px;padding:4px;border-radius:10px;background:#f3effa;border:1px solid #e5dff5;" role="tablist">
+                <button type="button" id="repActTabEarned" class="rep-pag-btn is-active" style="flex:1;padding:8px 12px;" role="tab" aria-selected="true">
+                  Earned Activities (<span id="repActEarnedCount">0</span>)
+                </button>
+                <button type="button" id="repActTabDeducted" class="rep-pag-btn" style="flex:1;padding:8px 12px;" role="tab" aria-selected="false">
+                  Deduction History (<span id="repActDeductedCount">0</span>)
+                </button>
+              </div>
+              <div class="rep-table-scroll" id="repActPanelEarned" style="max-height:320px;">
                 <table class="rep-data-table">
                   <thead>
                     <tr>
@@ -911,6 +730,20 @@
                     </tr>
                   </thead>
                   <tbody id="repActivitiesTableBody"></tbody>
+                </table>
+              </div>
+              <div class="rep-table-scroll" id="repActPanelDeducted" style="max-height:320px;" hidden>
+                <table class="rep-data-table">
+                  <thead>
+                    <tr>
+                      <th>Service Activity</th>
+                      <th>Inclusive Dates</th>
+                      <th>Status</th>
+                      <th>Credits Deducted</th>
+                      <th>Credit Type</th>
+                    </tr>
+                  </thead>
+                  <tbody id="repDeductionsTableBody"></tbody>
                 </table>
               </div>
             </div>
@@ -1035,90 +868,6 @@
 
         </div>
         <!-- END TOP 2-COLUMN EXPORT CARDS -->
-
-        <!-- BOTTOM CONTAINER CARD (Automated Monthly Reports Job) -->
-        <section class="reports-bottom-card" id="reportsBottomSection" aria-label="Automated monthly reports">
-          <div class="auto-reports-content" id="autoReportsContainer" hidden>
-            <div class="auto-reports-header">
-              <div class="auto-reports-title-group">
-                <span class="auto-reports-badge-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                    <polyline points="14 2 14 8 20 8" />
-                    <polyline points="9 15 11 17 15 13" />
-                  </svg>
-                </span>
-                <div>
-                  <h2 class="auto-reports-label" id="autoReportsHeadingLabel">
-                    Here is your automated Monthly Reports by —
-                  </h2>
-                  <p class="auto-reports-sub" id="autoReportsSubtitle">
-                    Automatically generated full-month Excel reports.
-                  </p>
-                </div>
-              </div>
-
-              <span class="auto-reports-expiry-pill" id="autoReportsExpiryBadge">
-                Available for 3 days
-              </span>
-            </div>
-
-            <div class="auto-reports-grid">
-              <!-- Automated Report 1: Summary of Available Leave -->
-              <div class="auto-report-item">
-                <div class="auto-report-item-info">
-                  <span class="auto-report-file-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24">
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                      <polyline points="14 2 14 8 20 8" />
-                      <polyline points="8 16 11 13 13 15 16 12" />
-                    </svg>
-                  </span>
-                  <div>
-                    <h3 class="auto-report-item-title">Summary of Available Leave</h3>
-                    <p class="auto-report-item-period" id="autoAvailLeavePeriod">Full Month (.xlsx)</p>
-                  </div>
-                </div>
-
-                <button type="button" class="btn-export-report" id="btnAutoDownloadAvailLeave">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 3v12" />
-                    <polyline points="7 10 12 15 17 10" />
-                    <path d="M5 20h14" />
-                  </svg>
-                  <span>Download</span>
-                </button>
-              </div>
-
-              <!-- Automated Report 2: Leave Reports -->
-              <div class="auto-report-item">
-                <div class="auto-report-item-info">
-                  <span class="auto-report-file-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24">
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                      <polyline points="14 2 14 8 20 8" />
-                      <line x1="8" y1="13" x2="16" y2="13" />
-                      <line x1="8" y1="17" x2="14" y2="17" />
-                    </svg>
-                  </span>
-                  <div>
-                    <h3 class="auto-report-item-title">Leave Reports</h3>
-                    <p class="auto-report-item-period" id="autoLeaveReportsPeriod">Full Month (.xlsx)</p>
-                  </div>
-                </div>
-
-                <button type="button" class="btn-export-report" id="btnAutoDownloadLeaveReports">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 3v12" />
-                    <polyline points="7 10 12 15 17 10" />
-                    <path d="M5 20h14" />
-                  </svg>
-                  <span>Download</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
 
         <!-- Logout Modal -->
         <div class="modal-overlay" id="logoutModal" style="display:none;" role="dialog" aria-modal="true"

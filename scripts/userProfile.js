@@ -1,7 +1,8 @@
 /* ============================================================
-   PERSYS — User Profile
-   Fetches data from /api/user/profile.php and populates
-   the premium profile hero banner and information panels.
+   PERSYS — User Profile & Profile Appearance Modal
+   Fetches data from /api/user/profile.php, displays the hero
+   banner + avatar (custom DB image or system default), and lets
+   employees upload or reset their Profile Picture & Banner.
    ============================================================ */
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -13,6 +14,16 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const API_URL =
     `${window.PERSYS_CONFIG.API_BASE_URL}/api/user/profile.php`;
+  const UPDATE_MEDIA_API_URL =
+    `${window.PERSYS_CONFIG.API_BASE_URL}/api/auth/updateProfileMedia.php`;
+
+  const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2 MB
+  const MAX_BANNER_BYTES = 5 * 1024 * 1024; // 5 MB
+  const ALLOWED_MIMES = ["image/jpeg", "image/png", "image/webp"];
+
+  let currentProfileData = null;
+  let avatarObjectUrl = null;
+  let bannerObjectUrl = null;
 
   // Find an element by ID.
   const byId = (id) => document.getElementById(id);
@@ -51,37 +62,69 @@ document.addEventListener("DOMContentLoaded", async () => {
     return `${month}/${day}/${year.slice(-2)}`;
   }
 
-  try {
-    let response;
+  function getMediaUrl(type, version) {
+    const v = version ? `&v=${encodeURIComponent(String(version))}` : "";
+    return `${window.PERSYS_CONFIG.API_BASE_URL}/api/auth/profileMedia.php?type=${type}${v}`;
+  }
 
-    try {
-      response = await fetch(API_URL, {
-        method: "GET",
-        credentials: "include",
-        cache: "no-store",
-        headers: {
-          Accept: "application/json"
-        }
-      });
-    } catch (networkError) {
-      window.PERSYSApiErrors.handleNetworkError(networkError);
-      return;
+  function getProfileInitials(profile) {
+    if (!profile) return "U";
+    return (
+      [profile.first_name, profile.last_name]
+        .filter(Boolean)
+        .map((name) => String(name).trim().charAt(0).toUpperCase())
+        .join("") || "U"
+    );
+  }
+
+  function renderAvatarIntoElement(el, imgUrl, fallbackInitials) {
+    if (!el) return;
+    el.replaceChildren();
+    if (imgUrl) {
+      const img = document.createElement("img");
+      img.className = "profile-hero-avatar-img";
+      img.alt = "Profile photo";
+      img.onerror = () => {
+        el.replaceChildren();
+        el.textContent = fallbackInitials;
+      };
+      img.src = imgUrl;
+      el.appendChild(img);
+    } else {
+      el.textContent = fallbackInitials;
+    }
+  }
+
+  function renderHeroMedia(profile, initials) {
+    const avatarEl = byId("profileAvatarInitials");
+    const heroEl = document.querySelector(".profile-content .profile-hero");
+    const hasPic = Boolean(profile.has_profile_picture);
+    const hasBanner = Boolean(profile.has_profile_banner);
+    const version = profile.media_version || Date.now();
+
+    renderAvatarIntoElement(
+      avatarEl,
+      hasPic ? getMediaUrl("avatar", version) : null,
+      initials
+    );
+
+    if (heroEl) {
+      if (hasBanner) {
+        const bannerUrl = getMediaUrl("banner", version);
+        heroEl.style.backgroundImage =
+          `linear-gradient(90deg, rgba(37, 0, 68, 0.78) 0%, rgba(75, 8, 125, 0.48) 55%, rgba(75, 8, 125, 0.12) 100%), url("${bannerUrl}")`;
+      } else {
+        heroEl.style.backgroundImage = "";
+      }
     }
 
-    const checkedResponse =
-      await window.PERSYSApiErrors.handleResponse(response);
-
-    if (!checkedResponse) {
-      return;
+    if (window.PERSYSProfileMedia?.applySidebarAvatar) {
+      window.PERSYSProfileMedia.applySidebarAvatar(profile);
     }
+  }
 
-    const result = await checkedResponse.json();
-
-    if (!result.success) {
-      throw new Error(result.message || "Unable to load profile information.");
-    }
-
-    const profile = result.data.profile;
+  function renderProfileToPage(profile) {
+    currentProfileData = profile;
 
     // ── Sidebar ─────────────────────────────────────────────
     setText("profileSidebarName", profile.username);
@@ -97,13 +140,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     setText("profileEmployeeNumber", profile.employee_number);
     setText("profileDepEdEmail", profile.deped_email);
 
-    // Avatar initials from first + last name
-    const initials = [profile.first_name, profile.last_name]
-      .filter(Boolean)
-      .map((name) => String(name).trim().charAt(0).toUpperCase())
-      .join("");
-
-    setText("profileAvatarInitials", initials || "U");
+    const initials = getProfileInitials(profile);
+    renderHeroMedia(profile, initials);
 
     // ── Personal Information panel ───────────────────────────
     setText("profileLastName", profile.last_name);
@@ -122,22 +160,334 @@ document.addEventListener("DOMContentLoaded", async () => {
     setText("profileDepEdEmailField", profile.deped_email);
     setText("profileUsername", profile.username);
     setText("profileAccountRole", profile.role_name);
+  }
 
-  } catch (error) {
-    console.error("User profile loading error:", error);
+  async function loadUserProfile() {
+    try {
+      let response;
 
-    const message =
-      error.message === "Failed to fetch"
-        ? "Unable to connect to the profile API. Check XAMPP and the API URL."
-        : error.message;
+      try {
+        response = await fetch(API_URL, {
+          method: "GET",
+          credentials: "include",
+          cache: "no-store",
+          headers: {
+            Accept: "application/json"
+          }
+        });
+      } catch (networkError) {
+        window.PERSYSApiErrors.handleNetworkError(networkError);
+        return;
+      }
 
-    const errorEl = byId("profileError");
+      const checkedResponse =
+        await window.PERSYSApiErrors.handleResponse(response);
 
-    if (errorEl) {
-      errorEl.textContent = message;
-      errorEl.hidden = false;
-    } else {
-      alert(message);
+      if (!checkedResponse) {
+        return;
+      }
+
+      const result = await checkedResponse.json();
+
+      if (!result.success) {
+        throw new Error(result.message || "Unable to load profile information.");
+      }
+
+      renderProfileToPage(result.data.profile);
+    } catch (error) {
+      console.error("User profile loading error:", error);
+
+      const message =
+        error.message === "Failed to fetch"
+          ? "Unable to connect to the profile API. Check XAMPP and the API URL."
+          : error.message;
+
+      const errorEl = byId("profileError");
+
+      if (errorEl) {
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+      } else {
+        alert(message);
+      }
     }
   }
+
+  /* ═══════════════════════════════════════════════════════════════
+     EDIT PROFILE MODAL WIRING (Profile Picture & Banner Only)
+  ═══════════════════════════════════════════════════════════════ */
+  const modalOverlay = byId("editProfileModalOverlay");
+  const editForm = byId("editProfileForm");
+  const openBtn = byId("btnOpenEditProfile");
+  const closeXBtn = byId("btnCloseEditProfileX");
+  const cancelBtn = byId("btnCancelEditProfile");
+  const saveBtn = byId("btnSaveEditProfile");
+  const noticeEl = byId("editProfileFormNotice");
+
+  const avatarInput = byId("ep_profile_picture");
+  const bannerInput = byId("ep_banner_image");
+  const removeAvatarInput = byId("ep_remove_profile_picture");
+  const removeBannerInput = byId("ep_remove_banner_image");
+  const avatarPreviewEl = byId("epAvatarPreview");
+  const bannerPreviewEl = byId("epBannerPreview");
+  const bannerBadgeEl = byId("epBannerPreviewBadge");
+  const resetAvatarBtn = byId("btnResetProfilePicture");
+  const resetBannerBtn = byId("btnResetBannerImage");
+
+  function showModalNotice(type, message) {
+    if (!noticeEl) return;
+    noticeEl.textContent = message;
+    noticeEl.className = `profile-modal-notice ${
+      type === "success" ? "is-success" : "is-error"
+    }`;
+    noticeEl.hidden = false;
+  }
+
+  function clearModalNotice() {
+    if (!noticeEl) return;
+    noticeEl.textContent = "";
+    noticeEl.hidden = true;
+  }
+
+  function revokeMediaPreviews() {
+    if (avatarObjectUrl) {
+      URL.revokeObjectURL(avatarObjectUrl);
+      avatarObjectUrl = null;
+    }
+    if (bannerObjectUrl) {
+      URL.revokeObjectURL(bannerObjectUrl);
+      bannerObjectUrl = null;
+    }
+  }
+
+  function syncModalMediaPreviews() {
+    const p = currentProfileData || {};
+    const initials = getProfileInitials(p);
+    const version = p.media_version || Date.now();
+
+    const avatarFile = avatarInput?.files?.[0] || null;
+    const removeAvatar = removeAvatarInput?.value === "1";
+
+    if (avatarFile && avatarObjectUrl) {
+      renderAvatarIntoElement(avatarPreviewEl, avatarObjectUrl, initials);
+      if (resetAvatarBtn) resetAvatarBtn.disabled = false;
+    } else if (!removeAvatar && p.has_profile_picture) {
+      renderAvatarIntoElement(avatarPreviewEl, getMediaUrl("avatar", version), initials);
+      if (resetAvatarBtn) resetAvatarBtn.disabled = false;
+    } else {
+      renderAvatarIntoElement(avatarPreviewEl, null, initials);
+      if (resetAvatarBtn) resetAvatarBtn.disabled = !p.has_profile_picture && !avatarFile;
+    }
+
+    const bannerFile = bannerInput?.files?.[0] || null;
+    const removeBanner = removeBannerInput?.value === "1";
+
+    if (bannerPreviewEl) {
+      if (bannerFile && bannerObjectUrl) {
+        bannerPreviewEl.style.backgroundImage =
+          `linear-gradient(90deg, rgba(37, 0, 68, 0.84) 0%, rgba(75, 8, 125, 0.62) 55%, rgba(75, 8, 125, 0.22) 100%), url("${bannerObjectUrl}")`;
+        if (bannerBadgeEl) bannerBadgeEl.textContent = "New Banner Selected";
+        if (resetBannerBtn) resetBannerBtn.disabled = false;
+      } else if (!removeBanner && p.has_profile_banner) {
+        const bannerUrl = getMediaUrl("banner", version);
+        bannerPreviewEl.style.backgroundImage =
+          `linear-gradient(90deg, rgba(37, 0, 68, 0.84) 0%, rgba(75, 8, 125, 0.62) 55%, rgba(75, 8, 125, 0.22) 100%), url("${bannerUrl}")`;
+        if (bannerBadgeEl) bannerBadgeEl.textContent = "Custom Banner";
+        if (resetBannerBtn) resetBannerBtn.disabled = false;
+      } else {
+        bannerPreviewEl.style.backgroundImage = "";
+        if (bannerBadgeEl) bannerBadgeEl.textContent = "Default Banner";
+        if (resetBannerBtn) resetBannerBtn.disabled = !p.has_profile_banner && !bannerFile;
+      }
+    }
+  }
+
+  avatarInput?.addEventListener("change", () => {
+    clearModalNotice();
+    const file = avatarInput.files?.[0];
+    if (avatarObjectUrl) {
+      URL.revokeObjectURL(avatarObjectUrl);
+      avatarObjectUrl = null;
+    }
+    if (!file) {
+      syncModalMediaPreviews();
+      return;
+    }
+    if (!ALLOWED_MIMES.includes(file.type)) {
+      showModalNotice("error", "Profile Picture must be a JPG, PNG, or WebP image.");
+      avatarInput.value = "";
+      syncModalMediaPreviews();
+      return;
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      showModalNotice("error", "Profile Picture must be 2 MB or smaller.");
+      avatarInput.value = "";
+      syncModalMediaPreviews();
+      return;
+    }
+    if (removeAvatarInput) removeAvatarInput.value = "0";
+    avatarObjectUrl = URL.createObjectURL(file);
+    syncModalMediaPreviews();
+  });
+
+  bannerInput?.addEventListener("change", () => {
+    clearModalNotice();
+    const file = bannerInput.files?.[0];
+    if (bannerObjectUrl) {
+      URL.revokeObjectURL(bannerObjectUrl);
+      bannerObjectUrl = null;
+    }
+    if (!file) {
+      syncModalMediaPreviews();
+      return;
+    }
+    if (!ALLOWED_MIMES.includes(file.type)) {
+      showModalNotice("error", "Profile Banner must be a JPG, PNG, or WebP image.");
+      bannerInput.value = "";
+      syncModalMediaPreviews();
+      return;
+    }
+    if (file.size > MAX_BANNER_BYTES) {
+      showModalNotice("error", "Profile Banner must be 5 MB or smaller.");
+      bannerInput.value = "";
+      syncModalMediaPreviews();
+      return;
+    }
+    if (removeBannerInput) removeBannerInput.value = "0";
+    bannerObjectUrl = URL.createObjectURL(file);
+    syncModalMediaPreviews();
+  });
+
+  resetAvatarBtn?.addEventListener("click", () => {
+    clearModalNotice();
+    if (avatarInput) avatarInput.value = "";
+    if (avatarObjectUrl) {
+      URL.revokeObjectURL(avatarObjectUrl);
+      avatarObjectUrl = null;
+    }
+    if (removeAvatarInput) removeAvatarInput.value = "1";
+    syncModalMediaPreviews();
+  });
+
+  resetBannerBtn?.addEventListener("click", () => {
+    clearModalNotice();
+    if (bannerInput) bannerInput.value = "";
+    if (bannerObjectUrl) {
+      URL.revokeObjectURL(bannerObjectUrl);
+      bannerObjectUrl = null;
+    }
+    if (removeBannerInput) removeBannerInput.value = "1";
+    syncModalMediaPreviews();
+  });
+
+  function openEditProfileModal() {
+    if (!modalOverlay || !editForm) return;
+    editForm.reset();
+    clearModalNotice();
+    revokeMediaPreviews();
+    if (removeAvatarInput) removeAvatarInput.value = "0";
+    if (removeBannerInput) removeBannerInput.value = "0";
+    syncModalMediaPreviews();
+    showModalNotice(
+      "success",
+      "Upload or reset your Profile Picture and Banner below. For personal or employee record changes, please use 'Request Edit Profile' on your Dashboard."
+    );
+    modalOverlay.hidden = false;
+    document.body.style.overflow = "hidden";
+    byId("ep_profile_picture")?.focus();
+  }
+
+  function closeEditProfileModal() {
+    if (!modalOverlay) return;
+    revokeMediaPreviews();
+    modalOverlay.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  openBtn?.addEventListener("click", openEditProfileModal);
+  closeXBtn?.addEventListener("click", closeEditProfileModal);
+  cancelBtn?.addEventListener("click", closeEditProfileModal);
+
+  modalOverlay?.addEventListener("click", (e) => {
+    if (e.target === modalOverlay) {
+      closeEditProfileModal();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modalOverlay && !modalOverlay.hidden) {
+      closeEditProfileModal();
+    }
+  });
+
+  editForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearModalNotice();
+
+    const formData = new FormData();
+    if (avatarInput?.files?.[0]) {
+      formData.append("profile_picture", avatarInput.files[0]);
+    }
+    if (bannerInput?.files?.[0]) {
+      formData.append("banner_image", bannerInput.files[0]);
+    }
+    if (removeAvatarInput?.value === "1") {
+      formData.append("remove_profile_picture", "1");
+    }
+    if (removeBannerInput?.value === "1") {
+      formData.append("remove_banner_image", "1");
+    }
+
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saving Changes...";
+    }
+
+    try {
+      let response;
+      try {
+        response = await fetch(UPDATE_MEDIA_API_URL, {
+          method: "POST",
+          credentials: "include",
+          body: formData,
+          headers: { Accept: "application/json" }
+        });
+      } catch (networkErr) {
+        window.PERSYSApiErrors.handleNetworkError(networkErr);
+        return;
+      }
+
+      const checked = await window.PERSYSApiErrors.handleResponse(response);
+      if (!checked) return;
+
+      const result = await checked.json();
+      if (!response.ok || !result.success) {
+        showModalNotice(
+          "error",
+          result.message || "Unable to update profile picture or banner."
+        );
+        return;
+      }
+
+      await loadUserProfile();
+      showModalNotice(
+        "success",
+        result.message || "Profile appearance updated successfully."
+      );
+      setTimeout(() => closeEditProfileModal(), 650);
+    } catch (err) {
+      console.error("Update profile media error:", err);
+      showModalNotice(
+        "error",
+        err.message || "An unexpected error occurred while saving."
+      );
+    } finally {
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save Changes";
+      }
+    }
+  });
+
+  await loadUserProfile();
 });

@@ -613,6 +613,84 @@
       border-top-color: #3a314a;
     }
 
+    /* Holiday-aware leave preview badges inside Leave Application modal */
+    .leave-holiday-preview {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 2px;
+    }
+    .leave-holiday-preview[hidden] {
+      display: none !important;
+    }
+    .leave-working-summary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: #f3eeff;
+      border: 1px solid #d8c6f5;
+      color: #4A0E8F;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .leave-holiday-notice {
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      color: #9f1239;
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .leave-holiday-error {
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #b91c1c;
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+    .leave-upcoming-holidays {
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: #faf8ff;
+      border: 1px dashed #d8b4fe;
+      font-size: 0.75rem;
+      color: #4b5563;
+      line-height: 1.45;
+    }
+    .leave-upcoming-holidays strong {
+      color: #4A0E8F;
+    }
+    html[data-theme="dark"] .leave-working-summary {
+      background: #2f2445;
+      border-color: #564576;
+      color: #F5C518;
+    }
+    html[data-theme="dark"] .leave-holiday-notice {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(251, 113, 133, 0.4);
+      color: #fecdd3;
+    }
+    html[data-theme="dark"] .leave-holiday-error {
+      background: rgba(220, 38, 38, 0.18);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fca5a5;
+    }
+    html[data-theme="dark"] .leave-upcoming-holidays {
+      background: #251f30;
+      border-color: #4e3f69;
+      color: #d0c9db;
+    }
+    html[data-theme="dark"] .leave-upcoming-holidays strong {
+      color: #F5C518;
+    }
+
     @media (max-width: 1050px) {
       .u-lr-top-grid {
         grid-template-columns: 1fr 1fr;
@@ -956,17 +1034,19 @@
         </div>
 
         <div class="u-lr-form-field full-span">
-          <label for="totalLeaveDays">Total Leave Days</label>
+          <label for="totalLeaveDays">Total Leave Days (Working Days)</label>
           <input
             type="number"
             id="totalLeaveDays"
             name="total_leave_days"
-            min="1"
-            step="0.5"
+            min="0"
+            step="1"
             value="1"
             readonly
             aria-readonly="true"
           />
+          <div id="leaveHolidayPreview" class="leave-holiday-preview" aria-live="polite" hidden></div>
+          <div id="leaveUpcomingHolidaysHint" class="leave-upcoming-holidays" hidden></div>
         </div>
 
         <div class="u-lr-form-field full-span">

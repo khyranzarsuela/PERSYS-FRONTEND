@@ -6,6 +6,10 @@
 
 const REQUEST_API =
   `${window.PERSYS_CONFIG.API_BASE_URL}/api/user/request.php`;
+const HOLIDAYS_API =
+  `${window.PERSYS_CONFIG.API_BASE_URL}/api/holidays/`;
+const HOLIDAYS_CALC_API =
+  `${window.PERSYS_CONFIG.API_BASE_URL}/api/holidays/calculate-leave-days`;
 
 // ── Pending submit data passed between modals ────────────────
 let _pendingSubmit = {};
@@ -14,14 +18,258 @@ let filteredMyRequests = [];
 let myReqCurrentPage = 1;
 const MY_REQ_PER_PAGE = 5;
 
+// ── Cached Philippine & School Holidays ──────────────────────
+let cachedHolidaysList = [];
+let cachedHolidayMap = new Map();
+let latestLeaveCalc = null;
+let calcRequestSeq = 0;
+
 document.addEventListener('DOMContentLoaded', async () => {
   const authorized = await window.PERSYSUserGuard.ready;
   if (!authorized) return;
 
   wireTableFilters();
-  await loadRequestPage();
+  await Promise.all([
+    loadRequestPage(),
+    loadCachedHolidays()
+  ]);
   wireModals();
 });
+
+async function loadCachedHolidays() {
+  try {
+    const nowYear = new Date().getFullYear();
+    const startYmd = `${nowYear}-01-01`;
+    const endYmd   = `${nowYear + 1}-12-31`;
+    const res = await fetch(
+      `${HOLIDAYS_API}?start=${encodeURIComponent(startYmd)}&end=${encodeURIComponent(endYmd)}`,
+      {
+        method: 'GET',
+        credentials: 'include',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' }
+      }
+    );
+    const result = await res.json().catch(() => null);
+    if (res.ok && result && result.success && Array.isArray(result.data?.holidays)) {
+      cachedHolidaysList = result.data.holidays;
+      cachedHolidayMap = new Map();
+      cachedHolidaysList.forEach(h => {
+        const d = String(h.holiday_date || h.date || '').slice(0, 10);
+        if (d) cachedHolidayMap.set(d, h);
+      });
+      renderUpcomingHolidaysHint();
+    }
+  } catch (err) {
+    console.warn('Unable to preload cached holidays:', err);
+  }
+}
+
+function formatShortHolidayDate(ymd) {
+  if (!ymd) return '';
+  const parts = String(ymd).slice(0, 10).split('-');
+  if (parts.length !== 3) return ymd;
+  const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  if (isNaN(dt.getTime())) return ymd;
+  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function formatShortMonthDay(ymd) {
+  if (!ymd) return '';
+  const parts = String(ymd).slice(0, 10).split('-');
+  if (parts.length !== 3) return ymd;
+  const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  if (isNaN(dt.getTime())) return ymd;
+  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function renderUpcomingHolidaysHint(referenceYmd) {
+  const hintEl = document.getElementById('leaveUpcomingHolidaysHint');
+  if (!hintEl) return;
+
+  if (!cachedHolidaysList.length) {
+    hintEl.hidden = true;
+    return;
+  }
+
+  const refDate = referenceYmd || new Date().toISOString().slice(0, 10);
+  const refMonth = refDate.slice(0, 7);
+
+  // Prefer holidays in the selected start month, otherwise show next 4 upcoming holidays
+  let items = cachedHolidaysList.filter(h => String(h.holiday_date || '').slice(0, 7) === refMonth);
+  let label = `Holidays in ${formatShortHolidayDate(refMonth + '-01').replace(/ \d+,/, '')}`;
+
+  if (!items.length) {
+    items = cachedHolidaysList.filter(h => String(h.holiday_date || '') >= refDate).slice(0, 4);
+    label = 'Upcoming Non-Working Holidays';
+  }
+
+  if (!items.length) {
+    hintEl.hidden = true;
+    return;
+  }
+
+  const listText = items
+    .map(h => `${h.name} (${formatShortMonthDay(h.holiday_date)})`)
+    .join(' • ');
+
+  hintEl.innerHTML = '';
+  const strong = document.createElement('strong');
+  strong.textContent = `${label}: `;
+  hintEl.append(strong, document.createTextNode(listText));
+  hintEl.hidden = false;
+}
+
+function computeLocalLeaveCalc(startStr, endStr) {
+  const parseLocal = str => {
+    const parts = String(str || '').trim().slice(0, 10).split('-');
+    if (parts.length !== 3) return null;
+    const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    return isNaN(d.getTime()) ? null : d;
+  };
+  const start = parseLocal(startStr);
+  const end   = parseLocal(endStr);
+  if (!start || !end || end < start) return null;
+
+  let totalCalendarDays = 0;
+  const excludedWeekends = [];
+  const excludedHolidays = [];
+  const validLeaveDates  = [];
+
+  const cur = new Date(start);
+  let safety = 0;
+  while (cur <= end && safety < 370) {
+    safety++;
+    totalCalendarDays++;
+    const ymd = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+    const day = cur.getDay();
+    const h = cachedHolidayMap.get(ymd);
+
+    if (day === 0 || day === 6) {
+      excludedWeekends.push(ymd);
+      if (h) excludedHolidays.push({ date: ymd, name: h.name, source: h.source });
+    } else if (h) {
+      excludedHolidays.push({ date: ymd, name: h.name, source: h.source });
+    } else {
+      validLeaveDates.push(ymd);
+    }
+    cur.setDate(cur.getDate() + 1);
+  }
+
+  let zeroMsg = null;
+  if (validLeaveDates.length === 0) {
+    if (excludedHolidays.length === 1 && startStr === endStr) {
+      const h = excludedHolidays[0];
+      const kind = String(h.source || '').toUpperCase() === 'MANUAL' ? 'school / local holiday' : 'public holiday';
+      zeroMsg = `${formatShortHolidayDate(h.date)} is a ${kind} (${h.name}). You cannot file a leave on a non-working holiday.`;
+    } else if (excludedHolidays.length > 0) {
+      const names = excludedHolidays.map(h => `${h.name} (${formatShortHolidayDate(h.date)})`).join(', ');
+      zeroMsg = `The selected dates contain 0 working days (weekends/holidays only: ${names}).`;
+    } else {
+      zeroMsg = 'The selected date range contains 0 working days (weekends only). Please choose at least 1 working day.';
+    }
+  }
+
+  return {
+    start_date: startStr,
+    end_date: endStr,
+    total_calendar_days: totalCalendarDays,
+    net_working_days: validLeaveDates.length,
+    excluded_weekends: excludedWeekends,
+    excluded_holidays: excludedHolidays,
+    valid_leave_dates: validLeaveDates,
+    zero_working_days_message: zeroMsg
+  };
+}
+
+function renderLeaveHolidayPreview(calc) {
+  const previewEl = document.getElementById('leaveHolidayPreview');
+  const daysEl    = document.getElementById('totalLeaveDays');
+  const submitBtn = document.getElementById('reviewLeaveBtn');
+
+  latestLeaveCalc = calc;
+
+  if (!previewEl) return;
+  previewEl.replaceChildren();
+
+  if (!calc) {
+    previewEl.hidden = true;
+    if (submitBtn) submitBtn.disabled = false;
+    return;
+  }
+
+  if (daysEl) {
+    daysEl.value = String(calc.net_working_days);
+  }
+
+  previewEl.hidden = false;
+
+  if (calc.net_working_days <= 0) {
+    const errDiv = document.createElement('div');
+    errDiv.className = 'leave-holiday-error';
+    errDiv.textContent =
+      calc.zero_working_days_message ||
+      'Selected dates contain 0 working days. You cannot file a leave on a non-working holiday or weekend.';
+    previewEl.appendChild(errDiv);
+    if (submitBtn) submitBtn.disabled = true;
+    return;
+  }
+
+  if (submitBtn) submitBtn.disabled = false;
+
+  const summaryBadge = document.createElement('div');
+  summaryBadge.className = 'leave-working-summary';
+  summaryBadge.textContent = `${calc.net_working_days} working day${calc.net_working_days === 1 ? '' : 's'} to be deducted`;
+  previewEl.appendChild(summaryBadge);
+
+  if (Array.isArray(calc.excluded_holidays) && calc.excluded_holidays.length > 0) {
+    const noticeDiv = document.createElement('div');
+    noticeDiv.className = 'leave-holiday-notice';
+    const label = calc.excluded_holidays.length === 1 ? 'Excluded holiday: ' : 'Excluded holidays: ';
+    const listStr = calc.excluded_holidays
+      .map(h => `${h.name} (${formatShortMonthDay(h.date)})`)
+      .join(', ');
+    noticeDiv.textContent = label + listStr;
+    previewEl.appendChild(noticeDiv);
+  }
+}
+
+async function recalculateLeaveDaysWithHolidays(startStr, endStr) {
+  renderUpcomingHolidaysHint(startStr);
+
+  if (!startStr || !endStr || endStr < startStr) {
+    renderLeaveHolidayPreview(null);
+    return null;
+  }
+
+  // Instant local preview from cached holidays
+  const localCalc = computeLocalLeaveCalc(startStr, endStr);
+  renderLeaveHolidayPreview(localCalc);
+
+  // Confirm authoritatively with backend /api/holidays/calculate-leave-days
+  const seq = ++calcRequestSeq;
+  try {
+    const res = await fetch(
+      `${HOLIDAYS_CALC_API}?start=${encodeURIComponent(startStr)}&end=${encodeURIComponent(endStr)}`,
+      {
+        method: 'GET',
+        credentials: 'include',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' }
+      }
+    );
+    const result = await res.json().catch(() => null);
+    if (seq !== calcRequestSeq) return latestLeaveCalc;
+    if (res.ok && result && result.success && result.data) {
+      renderLeaveHolidayPreview(result.data);
+      return result.data;
+    }
+  } catch (err) {
+    // Keep instant local preview on transient error
+  }
+
+  return localCalc;
+}
 
 function wireTableFilters() {
   const searchInput = document.getElementById('uLrSearchInput');
@@ -284,6 +532,8 @@ function wireModals() {
     $('leaveReason').value     = '';
     clearFormErrors();
     updateReasonRequirement('');  // reset hint to optional
+    renderLeaveHolidayPreview(null);
+    renderUpcomingHolidaysHint();
     showModal('leaveFormModal');
   });
 
@@ -304,13 +554,32 @@ function wireModals() {
     }
   });
 
-  // ── Date inputs → recalculate weekdays ────────────────────
-  ['leaveStartDate', 'leaveEndDate'].forEach(id => {
-    $(id).addEventListener('change', () => {
-      const s = $('leaveStartDate').value;
-      const e = $('leaveEndDate').value;
-      $('totalLeaveDays').value = (s && e) ? countWeekdays(s, e) : '1';
-    });
+  // ── Date inputs → recalculate working days (excluding weekends & holidays) ──
+  $('leaveStartDate').addEventListener('change', () => {
+    const s = $('leaveStartDate').value;
+    const eInput = $('leaveEndDate');
+    if (s && (!eInput.value || eInput.value < s)) {
+      eInput.value = s;
+    }
+    const e = eInput.value;
+    if (s && e) {
+      recalculateLeaveDaysWithHolidays(s, e);
+    } else {
+      $('totalLeaveDays').value = '1';
+      renderLeaveHolidayPreview(null);
+      renderUpcomingHolidaysHint(s);
+    }
+  });
+
+  $('leaveEndDate').addEventListener('change', () => {
+    const s = $('leaveStartDate').value;
+    const e = $('leaveEndDate').value;
+    if (s && e) {
+      recalculateLeaveDaysWithHolidays(s, e);
+    } else {
+      $('totalLeaveDays').value = '1';
+      renderLeaveHolidayPreview(null);
+    }
   });
 
   // ── Submit Application (validates and submits directly) ───
@@ -321,10 +590,21 @@ function wireModals() {
     const leaveTypeName = $('leaveTypeSelect').selectedOptions[0]?.text ?? '';
     const startDate     = $('leaveStartDate').value;
     const endDate       = $('leaveEndDate').value;
-    const totalDays     = (startDate && endDate)
-      ? countWeekdays(startDate, endDate)
-      : parseInt($('totalLeaveDays').value, 10);
     const reason        = $('leaveReason').value.trim();
+
+    let calcResult = latestLeaveCalc;
+    if (
+      startDate &&
+      endDate &&
+      endDate >= startDate &&
+      (!calcResult || calcResult.start_date !== startDate || calcResult.end_date !== endDate)
+    ) {
+      calcResult = await recalculateLeaveDaysWithHolidays(startDate, endDate);
+    }
+
+    const totalDays = calcResult
+      ? Number(calcResult.net_working_days)
+      : ((startDate && endDate) ? countWeekdays(startDate, endDate) : parseInt($('totalLeaveDays').value, 10));
 
     if (startDate && endDate) {
       $('totalLeaveDays').value = String(totalDays);
@@ -348,8 +628,11 @@ function wireModals() {
       showFieldError('leaveEndDate', 'End date cannot be before start date.');
       valid = false;
     }
-    if (!totalDays || totalDays <= 0) {
-      showFieldError('totalLeaveDays', 'Must have at least 1 weekday.');
+    if (startDate && endDate && endDate >= startDate && (!totalDays || totalDays <= 0)) {
+      const zeroMsg =
+        (calcResult && calcResult.zero_working_days_message) ||
+        'Selected dates contain 0 working days (weekend or holiday only).';
+      showFieldError('totalLeaveDays', zeroMsg);
       valid = false;
     }
 

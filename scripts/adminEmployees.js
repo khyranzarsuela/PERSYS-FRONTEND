@@ -1361,21 +1361,23 @@ function renderEmployeePage(type) {
     if (!tbody) return;
 
     const records = getFilteredEmployeeRecords(type);
-    const totalPages = Math.max(
-        1,
-        Math.ceil(records.length / state.perPage)
-    );
+    const showAll = state.perPage === "all";
+    const effectivePerPage = showAll
+        ? Math.max(1, records.length)
+        : Number(state.perPage) || 5;
 
-    state.page = Math.min(
-        Math.max(state.page, 1),
-        totalPages
-    );
+    const totalPages = showAll
+        ? 1
+        : Math.max(1, Math.ceil(records.length / effectivePerPage));
 
-    const startIndex = (state.page - 1) * state.perPage;
-    const visibleRecords = records.slice(
-        startIndex,
-        startIndex + state.perPage
-    );
+    state.page = showAll
+        ? 1
+        : Math.min(Math.max(state.page, 1), totalPages);
+
+    const startIndex = showAll ? 0 : (state.page - 1) * effectivePerPage;
+    const visibleRecords = showAll
+        ? records
+        : records.slice(startIndex, startIndex + effectivePerPage);
 
     tbody.replaceChildren();
 
@@ -1519,14 +1521,14 @@ function renderEmployeePagination(type, totalRecords, totalPages) {
     const info = document.createElement("span");
     info.className = "pagination-info";
 
+    const showAll = state.perPage === "all";
     const start = totalRecords === 0
         ? 0
-        : (state.page - 1) * state.perPage + 1;
+        : (showAll ? 1 : (state.page - 1) * state.perPage + 1);
 
-    const end = Math.min(
-        state.page * state.perPage,
-        totalRecords
-    );
+    const end = showAll
+        ? totalRecords
+        : Math.min(state.page * state.perPage, totalRecords);
 
     info.textContent =
         `Showing ${start}–${end} of ${totalRecords} records`;
@@ -1540,16 +1542,20 @@ function renderEmployeePagination(type, totalRecords, totalPages) {
     const perPageSelect = document.createElement("select");
     perPageSelect.className = "pagination-select";
 
-    [5, 10, 20].forEach(function (amount) {
+    const perPageOptions = (type === "teaching" || type === "nonTeaching")
+        ? [5, 10, 20, "all"]
+        : [5, 10, 20];
+
+    perPageOptions.forEach(function (amount) {
         const option = document.createElement("option");
-        option.value = amount;
-        option.textContent = amount;
+        option.value = String(amount);
+        option.textContent = amount === "all" ? "All" : String(amount);
         option.selected = state.perPage === amount;
         perPageSelect.appendChild(option);
     });
 
     perPageSelect.addEventListener("change", function () {
-        state.perPage = Number(this.value);
+        state.perPage = this.value === "all" ? "all" : Number(this.value);
         state.page = 1;
         renderEmployeePage(type);
     });

@@ -462,32 +462,52 @@
 
           <div id="editProfileFormNotice" class="profile-modal-notice" hidden role="alert"></div>
 
-          <!-- SECTION 0: PROFILE PICTURE & BANNER UPLOAD (UI ready for future implementation) -->
+          <!-- SECTION 0: PROFILE PICTURE & BANNER UPLOAD (Stored in MySQL `accounts`) -->
           <section class="profile-modal-section">
             <h3 class="profile-modal-section-title">Profile Appearance</h3>
             <div class="profile-modal-grid">
-              <div class="profile-modal-field">
-                <label for="ep_profile_picture">Profile Picture Upload</label>
-                <input
-                  type="file"
-                  id="ep_profile_picture"
-                  name="profile_picture"
-                  accept="image/*"
-                  class="profile-file-input"
-                />
-                <small class="profile-field-hint">Upload a new avatar photo (.jpg, .png, .webp).</small>
+              <div class="profile-modal-field profile-media-card">
+                <label for="ep_profile_picture">Profile Picture</label>
+                <div class="profile-media-preview-row">
+                  <div class="profile-avatar-preview" id="epAvatarPreview" aria-label="Profile picture preview">A</div>
+                  <div class="profile-media-controls">
+                    <input
+                      type="file"
+                      id="ep_profile_picture"
+                      name="profile_picture"
+                      accept="image/jpeg,image/png,image/webp"
+                      class="profile-file-input"
+                    />
+                    <input type="hidden" id="ep_remove_profile_picture" name="remove_profile_picture" value="0" />
+                    <div class="profile-media-footer-row">
+                      <small class="profile-field-hint">JPG, PNG, or WebP up to 2 MB.</small>
+                      <button type="button" id="btnResetProfilePicture" class="btn-reset-media">
+                        Reset to Default
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div class="profile-modal-field">
-                <label for="ep_banner_image">Banner Upload</label>
+              <div class="profile-modal-field profile-media-card">
+                <label for="ep_banner_image">Profile Banner</label>
+                <div class="profile-banner-preview" id="epBannerPreview" aria-label="Profile banner preview">
+                  <span class="profile-banner-preview-badge" id="epBannerPreviewBadge">Default Banner</span>
+                </div>
                 <input
                   type="file"
                   id="ep_banner_image"
                   name="banner_image"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   class="profile-file-input"
                 />
-                <small class="profile-field-hint">Upload a custom profile cover banner (.jpg, .png, .webp).</small>
+                <input type="hidden" id="ep_remove_banner_image" name="remove_banner_image" value="0" />
+                <div class="profile-media-footer-row">
+                  <small class="profile-field-hint">JPG, PNG, or WebP up to 5 MB.</small>
+                  <button type="button" id="btnResetBannerImage" class="btn-reset-media">
+                    Reset to Default
+                  </button>
+                </div>
               </div>
             </div>
           </section>

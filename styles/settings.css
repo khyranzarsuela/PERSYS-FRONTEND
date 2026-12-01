@@ -1489,3 +1489,135 @@ html[data-theme="dark"] .security-pw-toggle {
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================
+   PHILIPPINE HOLIDAYS MANAGEMENT PANEL (ADMIN SETTINGS)
+   ============================================================ */
+
+.ph-holidays-card {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ph-holiday-add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: #faf8ff;
+  border: 1.5px solid #e4dbf7;
+}
+
+.ph-holiday-add-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ph-holiday-add-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ph-holiday-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 170px;
+}
+
+.ph-holiday-field--grow {
+  flex: 1;
+  min-width: 220px;
+}
+
+.ph-holiday-field--btn {
+  min-width: auto;
+}
+
+.ph-holiday-field label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #1a0a2e;
+}
+
+.ph-holidays-table-scroll {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.ph-holiday-source-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.ph-holiday-source-badge.source-api {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.ph-holiday-source-badge.source-manual {
+  background: #ffe4e6;
+  color: #9f1239;
+}
+
+.btn-delete-holiday {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-delete-holiday:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #ef4444;
+}
+
+.btn-delete-holiday:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ph-holiday-readonly-dash {
+  color: #9ca3af;
+  font-size: 0.8rem;
+}
+
+html[data-theme="dark"] .ph-holiday-add-form {
+  background: #262030;
+  border-color: #443956;
+}
+
+html[data-theme="dark"] .ph-holiday-field label {
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .ph-holiday-source-badge.source-api {
+  background: #36294d;
+  color: #F5C518;
+}
+
+html[data-theme="dark"] .ph-holiday-source-badge.source-manual {
+  background: rgba(244, 63, 94, 0.22);
+  color: #fecdd3;
+}
+
+html[data-theme="dark"] .btn-delete-holiday {
+  background: rgba(220, 38, 38, 0.18);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+}

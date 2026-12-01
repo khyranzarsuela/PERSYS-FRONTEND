@@ -67,6 +67,8 @@
 }
 
 .profile-hero-avatar {
+  position: relative;
+  overflow: hidden;
   display: grid;
   place-items: center;
   width: 90px;
@@ -79,6 +81,14 @@
   font-size: 2rem;
   font-weight: 800;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .15);
+}
+
+.profile-hero-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 50%;
 }
 
 .profile-hero-details {
@@ -786,4 +796,142 @@ html[data-theme="dark"] .profile-modal-btn-cancel {
   background: #2b2436;
   border-color: #484052;
   color: #ffffff;
+}
+
+/* ============================================================
+   LIVE MEDIA PREVIEWS & RESET BUTTONS IN EDIT PROFILE MODAL
+   ============================================================ */
+
+.profile-media-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1.5px solid #e7e0f4;
+  border-radius: 12px;
+  background: #faf8ff;
+}
+
+.profile-media-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.profile-avatar-preview {
+  position: relative;
+  overflow: hidden;
+  width: 68px;
+  height: 68px;
+  flex: 0 0 68px;
+  border-radius: 50%;
+  border: 3px solid #d5c7ee;
+  background: #f5c518;
+  color: #481071;
+  display: grid;
+  place-items: center;
+  font-size: 1.45rem;
+  font-weight: 800;
+  box-shadow: 0 4px 10px rgba(45, 0, 87, 0.12);
+}
+
+.profile-avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.profile-banner-preview {
+  width: 100%;
+  height: 82px;
+  border-radius: 10px;
+  border: 1.5px solid #d5c7ee;
+  background:
+    linear-gradient(90deg,
+      rgba(37, 0, 68, 0.88) 0%,
+      rgba(75, 8, 125, 0.68) 55%,
+      rgba(75, 8, 125, 0.25) 100%),
+    url("../assets/banner-img.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  display: flex;
+  align-items: flex-end;
+  padding: 8px 12px;
+  box-sizing: border-box;
+}
+
+.profile-banner-preview-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(20, 4, 38, 0.68);
+  color: #f8d96d;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.profile-media-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-media-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-reset-media {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #f3b4b4;
+  background: #fff5f5;
+  color: #b91c1c;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-reset-media:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #ef4444;
+}
+
+.btn-reset-media:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+html[data-theme="dark"] .profile-media-card {
+  background: #251f30;
+  border-color: #443a56;
+}
+
+html[data-theme="dark"] .profile-avatar-preview,
+html[data-theme="dark"] .profile-banner-preview {
+  border-color: #5b4d73;
+}
+
+html[data-theme="dark"] .btn-reset-media {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fca5a5;
+}
+
+html[data-theme="dark"] .btn-reset-media:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.25);
 }

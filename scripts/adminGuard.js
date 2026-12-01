@@ -69,6 +69,7 @@
       }
 
       sessionData = data;
+      applySidebarAvatar(data);
       applyPrincipalGlobalRules(data);
       document.documentElement.style.visibility = "visible";
       return true;
@@ -79,6 +80,69 @@
       return false;
     }
   }
+
+  function makeDefaultLetterAvatarDataUri(letter) {
+    const ch = String(letter || "A").trim().charAt(0).toUpperCase() || "A";
+    const safeCh = ch.replace(/[<>&"']/g, "");
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72">` +
+      `<rect width="72" height="72" rx="36" fill="#6B0FBA"/>` +
+      `<text x="50%" y="53%" dominant-baseline="middle" text-anchor="middle" ` +
+      `fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700">${safeCh}</text>` +
+      `</svg>`;
+    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+  }
+
+  function getAvatarUrl(version) {
+    const v = version ? `&v=${encodeURIComponent(String(version))}` : "";
+    return `${window.PERSYS_CONFIG.API_BASE_URL}/api/auth/profileMedia.php?type=avatar${v}`;
+  }
+
+  function getBannerUrl(version) {
+    const v = version ? `&v=${encodeURIComponent(String(version))}` : "";
+    return `${window.PERSYS_CONFIG.API_BASE_URL}/api/auth/profileMedia.php?type=banner${v}`;
+  }
+
+  function applySidebarAvatar(info) {
+    const srcInfo = info || sessionData || {};
+    const letterSource =
+      (srcInfo.first_name && String(srcInfo.first_name).trim()) ||
+      (srcInfo.username && String(srcInfo.username).trim()) ||
+      "A";
+    const fallbackUri = makeDefaultLetterAvatarDataUri(letterSource);
+
+    function paint() {
+      const avatars = document.querySelectorAll("#sidebar .sidebar-avatar, .sidebar-avatar");
+      avatars.forEach((img) => {
+        if (srcInfo.has_profile_picture) {
+          img.dataset.hasCustomAvatar = "1";
+          img.onerror = function () {
+            img.onerror = null;
+            img.dataset.hasCustomAvatar = "0";
+            img.src = fallbackUri;
+          };
+          img.src = getAvatarUrl(srcInfo.media_version || Date.now());
+        } else {
+          img.onerror = null;
+          img.dataset.hasCustomAvatar = "0";
+          img.src = fallbackUri;
+        }
+      });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", paint, { once: true });
+    } else {
+      paint();
+    }
+  }
+
+  window.PERSYSProfileMedia = {
+    makeDefaultLetterAvatarDataUri,
+    getAvatarUrl,
+    getBannerUrl,
+    applySidebarAvatar
+  };
 
   /**
    * Apply global Principal ("Super Admin") sidebar & feature rules driven by .env:

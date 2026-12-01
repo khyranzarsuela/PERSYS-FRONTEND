@@ -106,12 +106,21 @@
 
   function openEventDetailModal(ev, source) {
     const overlay = ensureDetailModal();
-    const isCredit = ev.type === "service_credit_upload";
+    const isHoliday = ev.type === "holiday";
+    const isCredit  = ev.type === "service_credit_upload";
 
     const badgeEl = document.getElementById("persysGcalModalBadge");
     if (badgeEl) {
-      badgeEl.className = `persys-gcal-modal-badge ${isCredit ? "badge-credit" : "badge-leave"}`;
-      badgeEl.textContent = isCredit ? "Service Credit Upload" : "Approved Leave";
+      if (isHoliday) {
+        badgeEl.className = "persys-gcal-modal-badge badge-holiday";
+        badgeEl.textContent = "Holiday";
+      } else if (isCredit) {
+        badgeEl.className = "persys-gcal-modal-badge badge-credit";
+        badgeEl.textContent = "Service Credit Upload";
+      } else {
+        badgeEl.className = "persys-gcal-modal-badge badge-leave";
+        badgeEl.textContent = "Approved Leave";
+      }
     }
 
     const titleEl = document.getElementById("persysGcalModalTitle");
@@ -119,9 +128,14 @@
 
     const typeEl = document.getElementById("persysGcalModalType");
     if (typeEl) {
-      typeEl.textContent = isCredit
-        ? `Batch Upload (${ev.details?.employee_count || 1} Employee(s))`
-        : (ev.details?.leave_type_name || "Approved Leave Request");
+      if (isHoliday) {
+        const isManual = String(ev.source || ev.details?.source || "").toUpperCase() === "MANUAL";
+        typeEl.textContent = ev.details?.source_label || (isManual ? "School / Local Holiday" : "Official PH Holiday");
+      } else if (isCredit) {
+        typeEl.textContent = `Batch Upload (${ev.details?.employee_count || 1} Employee(s))`;
+      } else {
+        typeEl.textContent = ev.details?.leave_type_name || "Approved Leave Request";
+      }
     }
 
     const datesEl = document.getElementById("persysGcalModalDates");
@@ -133,9 +147,16 @@
 
     const srcEl = document.getElementById("persysGcalModalSource");
     if (srcEl) {
-      srcEl.textContent = source === "google_calendar"
-        ? "Google Calendar API (Synced)"
-        : "Offline Mode — Local PERSYS Schedule";
+      if (isHoliday) {
+        const isManual = String(ev.source || ev.details?.source || "").toUpperCase() === "MANUAL";
+        srcEl.textContent = isManual
+          ? "Local PERSYS Holidays (Admin Added)"
+          : "Local PERSYS Holidays (Nager.Date PH Cache)";
+      } else {
+        srcEl.textContent = source === "google_calendar"
+          ? "Google Calendar API (Synced)"
+          : "Offline Mode — Local PERSYS Schedule";
+      }
     }
 
     overlay.classList.add("is-open");
@@ -180,7 +201,7 @@
               <span class="persys-gcal-readonly-tag">View-Only</span>
             </div>
             <p class="persys-gcal-subtitle" data-gcal-subtitle>
-              School-wide Approved Leaves &amp; Service Credit Upload Dates
+              School-wide Approved Leaves, Service Credit Upload Dates &amp; Holidays
             </p>
           </div>
 
@@ -206,6 +227,10 @@
             <span class="persys-gcal-legend-item">
               <span class="persys-gcal-legend-swatch swatch-credit" aria-hidden="true"></span>
               Service Credits Uploaded
+            </span>
+            <span class="persys-gcal-legend-item">
+              <span class="persys-gcal-legend-swatch swatch-holiday" aria-hidden="true"></span>
+              Holidays
             </span>
           </div>
         </div>
@@ -293,8 +318,8 @@
           const leaveLegendEl = container.querySelector("[data-gcal-leave-legend]");
           if (subtitleEl) {
             subtitleEl.textContent = isPersonalScope
-              ? "My Approved Leaves & School Service Credit Upload Dates"
-              : "School-wide Approved Leaves & Service Credit Upload Dates";
+              ? "My Approved Leaves, Service Credit Upload Dates & Holidays"
+              : "School-wide Approved Leaves, Service Credit Upload Dates & Holidays";
           }
           if (leaveLegendEl) {
             leaveLegendEl.textContent = isPersonalScope
@@ -368,6 +393,9 @@
         cell.appendChild(header);
 
         const dayEvents = getEventsForDay(cellYmd);
+        if (dayEvents.some((ev) => ev.type === "holiday")) {
+          cell.classList.add("is-holiday-day");
+        }
         if (dayEvents.length > 0) {
           const list = document.createElement("div");
           list.className = "persys-gcal-events-list";
@@ -376,8 +404,10 @@
           visibleSlice.forEach((ev) => {
             const btn = document.createElement("button");
             btn.type = "button";
-            const isCredit = ev.type === "service_credit_upload";
-            btn.className = `persys-gcal-event-pill ${isCredit ? "event-service-credit" : "event-leave"}`;
+            const pillVariant = ev.type === "holiday"
+              ? "event-holiday"
+              : (ev.type === "service_credit_upload" ? "event-service-credit" : "event-leave");
+            btn.className = `persys-gcal-event-pill ${pillVariant}`;
             btn.textContent = ev.title || "Event";
             btn.title = `${ev.title} (${formatDisplayDate(ev.start)}${ev.end && ev.end !== ev.start ? " - " + formatDisplayDate(ev.end) : ""})`;
             btn.addEventListener("click", () => openEventDetailModal(ev, currentSource));

@@ -225,6 +225,10 @@
   background: #0D9488;
 }
 
+.persys-gcal-legend-swatch.swatch-holiday {
+  background: #E11D48;
+}
+
 .persys-gcal-readonly-tag {
   font-size: 0.72rem;
   font-weight: 700;
@@ -358,6 +362,16 @@
   border-left: 3px solid #0D9488;
 }
 
+.persys-gcal-event-pill.event-holiday {
+  background: #ffe4e6;
+  color: #9f1239;
+  border-left: 3px solid #E11D48;
+}
+
+.persys-gcal-cell.is-holiday-day {
+  background: #fff8f9;
+}
+
 .persys-gcal-more-btn {
   background: none;
   border: none;
@@ -438,6 +452,11 @@
 .persys-gcal-modal-badge.badge-credit {
   background: #ccfbf1;
   color: #115e59;
+}
+
+.persys-gcal-modal-badge.badge-holiday {
+  background: #ffe4e6;
+  color: #9f1239;
 }
 
 .persys-gcal-modal-title {
@@ -597,6 +616,16 @@ html[data-theme="dark"] .persys-gcal-event-pill.event-service-credit {
   background: rgba(20, 184, 166, 0.22);
   color: #99f6e4;
   border-left-color: #2dd4bf;
+}
+
+html[data-theme="dark"] .persys-gcal-event-pill.event-holiday {
+  background: rgba(244, 63, 94, 0.22);
+  color: #fecdd3;
+  border-left-color: #fb7185;
+}
+
+html[data-theme="dark"] .persys-gcal-cell.is-holiday-day {
+  background: #271a25;
 }
 
 html[data-theme="dark"] .persys-gcal-privacy-note {

@@ -501,6 +501,22 @@ document.addEventListener("DOMContentLoaded", () => {
     // 4C. ACTIVITIES MODAL POPUP (When clicking "View")
     // --------------------------------------------------
 
+    function setActiveActivitiesTab(tabKey) {
+        const isDeducted = tabKey === "deducted";
+        const tabEarned = document.getElementById("scActTabEarned");
+        const tabDeducted = document.getElementById("scActTabDeducted");
+        const panelEarned = document.getElementById("scActPanelEarned");
+        const panelDeducted = document.getElementById("scActPanelDeducted");
+
+        tabEarned?.classList.toggle("is-active", !isDeducted);
+        tabEarned?.setAttribute("aria-selected", !isDeducted ? "true" : "false");
+        tabDeducted?.classList.toggle("is-active", isDeducted);
+        tabDeducted?.setAttribute("aria-selected", isDeducted ? "true" : "false");
+
+        if (panelEarned) panelEarned.hidden = isDeducted;
+        if (panelDeducted) panelDeducted.hidden = !isDeducted;
+    }
+
     function wireActivitiesModal() {
         activitiesCloseBtn?.addEventListener("click", closeActivitiesModal);
         activitiesModalOverlay?.addEventListener("click", event => {
@@ -513,6 +529,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 closeActivitiesModal();
             }
         });
+
+        document.getElementById("scActTabEarned")?.addEventListener("click", () => {
+            setActiveActivitiesTab("earned");
+        });
+        document.getElementById("scActTabDeducted")?.addEventListener("click", () => {
+            setActiveActivitiesTab("deducted");
+        });
     }
 
     function closeActivitiesModal() {
@@ -523,15 +546,32 @@ document.addEventListener("DOMContentLoaded", () => {
     async function openActivitiesModal(rec) {
         if (!activitiesModalOverlay || !activitiesModal) return;
 
+        const deductionsTableBody = document.getElementById("scDeductionsTableBody");
+        const earnedCountEl = document.getElementById("scActivitiesEarnedCount");
+        const deductedCountEl = document.getElementById("scActivitiesDeductedCount");
+
+        setActiveActivitiesTab("earned");
+
         if (activitiesEmployeeName) {
             activitiesEmployeeName.textContent = rec.employee_name || "—";
         }
+        if (earnedCountEl) earnedCountEl.textContent = "0";
+        if (deductedCountEl) deductedCountEl.textContent = "0";
 
         if (activitiesTableBody) {
             activitiesTableBody.innerHTML = `
                 <tr>
                     <td colspan="4" style="text-align:center;padding:24px;color:#6b7280;">
                         Loading activities...
+                    </td>
+                </tr>
+            `;
+        }
+        if (deductionsTableBody) {
+            deductionsTableBody.innerHTML = `
+                <tr>
+                    <td colspan="5" style="text-align:center;padding:24px;color:#6b7280;">
+                        Loading deduction history...
                     </td>
                 </tr>
             `;
@@ -544,6 +584,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const empId = Number(rec.employee_id || 0);
         if (empId <= 0) {
             renderActivitiesModalEmpty("No activities found for this employee.");
+            renderDeductionsModalEmpty("No deduction history found for this employee.");
             return;
         }
 
@@ -561,13 +602,16 @@ document.addEventListener("DOMContentLoaded", () => {
             const activities = Array.isArray(result.data?.activities)
                 ? result.data.activities
                 : [];
+            const deductions = Array.isArray(result.data?.deductions)
+                ? result.data.deductions
+                : [];
+
+            if (earnedCountEl) earnedCountEl.textContent = String(activities.length);
+            if (deductedCountEl) deductedCountEl.textContent = String(deductions.length);
 
             if (!activities.length) {
                 renderActivitiesModalEmpty("No service credit activities recorded yet.");
-                return;
-            }
-
-            if (activitiesTableBody) {
+            } else if (activitiesTableBody) {
                 activitiesTableBody.replaceChildren();
                 activities.forEach(act => {
                     const tr = document.createElement("tr");
@@ -588,11 +632,50 @@ document.addEventListener("DOMContentLoaded", () => {
                     activitiesTableBody.appendChild(tr);
                 });
             }
+
+            if (!deductions.length) {
+                renderDeductionsModalEmpty("No approved leave deductions recorded yet.");
+            } else if (deductionsTableBody) {
+                deductionsTableBody.replaceChildren();
+                deductions.forEach(ded => {
+                    const tr = document.createElement("tr");
+
+                    const tdActivity = document.createElement("td");
+                    const mainLabel = document.createElement("span");
+                    mainLabel.textContent = ded.activity_name || "Leave deduction";
+                    tdActivity.appendChild(mainLabel);
+                    if (ded.leave_type_name) {
+                        const sub = document.createElement("span");
+                        sub.className = "sc-deducted-sub";
+                        sub.textContent = ded.leave_type_name;
+                        tdActivity.appendChild(sub);
+                    }
+
+                    const tdDate = document.createElement("td");
+                    tdDate.textContent = ded.date_display || "—";
+
+                    const tdStatus = document.createElement("td");
+                    const badge = document.createElement("span");
+                    badge.className = "sc-deducted-badge";
+                    badge.textContent = ded.status || "DEDUCTED";
+                    tdStatus.appendChild(badge);
+
+                    const tdCredits = document.createElement("td");
+                    tdCredits.className = "sc-deducted-amount";
+                    tdCredits.textContent = `-${formatTwoDecimals(ded.credit_amount)}`;
+
+                    const tdType = document.createElement("td");
+                    tdType.textContent = ded.credit_type || "—";
+
+                    tr.append(tdActivity, tdDate, tdStatus, tdCredits, tdType);
+                    deductionsTableBody.appendChild(tr);
+                });
+            }
         } catch (error) {
             console.error("Employee activities load error:", error);
-            renderActivitiesModalEmpty(
-                error.message || "Unable to load employee activities."
-            );
+            const msg = error.message || "Unable to load employee activities.";
+            renderActivitiesModalEmpty(msg);
+            renderDeductionsModalEmpty(msg);
         }
     }
 
@@ -606,6 +689,19 @@ document.addEventListener("DOMContentLoaded", () => {
         td.textContent = message;
         tr.appendChild(td);
         activitiesTableBody.appendChild(tr);
+    }
+
+    function renderDeductionsModalEmpty(message) {
+        const deductionsTableBody = document.getElementById("scDeductionsTableBody");
+        if (!deductionsTableBody) return;
+        deductionsTableBody.replaceChildren();
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 5;
+        td.style.cssText = "text-align:center;padding:24px;color:#9ca3af;font-style:italic;";
+        td.textContent = message;
+        tr.appendChild(td);
+        deductionsTableBody.appendChild(tr);
     }
 
     // --------------------------------------------------
@@ -1156,6 +1252,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (fileNameDisplay) fileNameDisplay.textContent = "No file selected";
 
                 await loadSummary();
+                if (window.PERSYSEmailQueue && typeof window.PERSYSEmailQueue.notifyQueued === "function") {
+                    window.PERSYSEmailQueue.notifyQueued();
+                }
 
             } catch (error) {
                 console.error("Service Credits Posting Error:", error);
@@ -1498,6 +1597,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 // Reload summary & Personnel Service Credits Records in real time
                 await loadSummary();
+                if (window.PERSYSEmailQueue && typeof window.PERSYSEmailQueue.notifyQueued === "function") {
+                    window.PERSYSEmailQueue.notifyQueued();
+                }
 
             } catch (error) {
                 console.error("Manual Service Credits Upload Error:", error);

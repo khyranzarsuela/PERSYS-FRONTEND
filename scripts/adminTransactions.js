@@ -8,6 +8,7 @@ const PROCESS_API = `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/processTrans
 const FORM6_BASE = `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/generateForm6.php`;
 const USER_REQUEST_API = `${window.PERSYS_CONFIG.API_BASE_URL}/api/user/request.php`;
 const CALENDAR_OVERLAPS_API = `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/calendarOverlaps.php`;
+const HOLIDAYS_LIST_API = `${window.PERSYS_CONFIG.API_BASE_URL}/api/holidays/?year=all`;
 
 let rowsPerPage = 5;
 
@@ -22,6 +23,7 @@ let filterType = 'all';
 let leaveReportRows = [];
 let reportCurrentPage = 1;
 let reportRowsPerPage = 5;
+let cachedHolidayMap = new Map();
 
 // Per-row pool selection state: { [requestId]: '1' | '2' | '' }
 const rowPoolState = {};
@@ -80,20 +82,76 @@ async function activatePrincipalLeaveRequestMode() {
   searchInput?.addEventListener('input', applyPrincipalLeaveFilters);
   statusSelect?.addEventListener('change', applyPrincipalLeaveFilters);
 
-  function syncTotalDays() {
-    if (!startInput?.value || !endInput?.value) return;
+  const HOLIDAYS_CALC_API = `${window.PERSYS_CONFIG.API_BASE_URL}/api/holidays/calculate-leave-days`;
+  const holidayPreviewEl = document.getElementById('pLeaveHolidayPreview');
+  let pLatestCalc = null;
+
+  async function syncTotalDays() {
+    if (!startInput?.value || !endInput?.value) {
+      pLatestCalc = null;
+      if (holidayPreviewEl) {
+        holidayPreviewEl.style.display = 'none';
+        holidayPreviewEl.textContent = '';
+      }
+      if (submitBtn) submitBtn.disabled = false;
+      return;
+    }
     const s = parseLocalDateYMD(startInput.value);
     const e = parseLocalDateYMD(endInput.value);
-    if (s && e && e >= s) {
-      let weekdays = 0;
-      const cur = new Date(s.getFullYear(), s.getMonth(), s.getDate());
-      const end = new Date(e.getFullYear(), e.getMonth(), e.getDate());
-      while (cur <= end) {
-        const day = cur.getDay();
-        if (day !== 0 && day !== 6) weekdays++;
-        cur.setDate(cur.getDate() + 1);
+    if (!s || !e || e < s) return;
+
+    // Fallback weekday count first
+    let weekdays = 0;
+    const cur = new Date(s.getFullYear(), s.getMonth(), s.getDate());
+    const end = new Date(e.getFullYear(), e.getMonth(), e.getDate());
+    while (cur <= end) {
+      const day = cur.getDay();
+      if (day !== 0 && day !== 6) weekdays++;
+      cur.setDate(cur.getDate() + 1);
+    }
+    if (daysInput) daysInput.value = String(weekdays);
+
+    try {
+      const res = await fetch(
+        `${HOLIDAYS_CALC_API}?start=${encodeURIComponent(startInput.value)}&end=${encodeURIComponent(endInput.value)}`,
+        { method: 'GET', credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' } }
+      );
+      const result = await res.json().catch(() => null);
+      if (res.ok && result && result.success && result.data) {
+        pLatestCalc = result.data;
+        const netDays = Number(result.data.net_working_days || 0);
+        if (daysInput) daysInput.value = String(netDays);
+
+        if (holidayPreviewEl) {
+          if (netDays <= 0) {
+            holidayPreviewEl.style.display = 'block';
+            holidayPreviewEl.style.background = '#FEF2F2';
+            holidayPreviewEl.style.color = '#B91C1C';
+            holidayPreviewEl.style.border = '1px solid #FCA5A5';
+            holidayPreviewEl.textContent =
+              result.data.zero_working_days_message ||
+              'Selected dates contain 0 working days (weekend or holiday only).';
+            if (submitBtn) submitBtn.disabled = true;
+          } else if (Array.isArray(result.data.excluded_holidays) && result.data.excluded_holidays.length > 0) {
+            const listStr = result.data.excluded_holidays.map(h => `${h.name} (${h.date})`).join(', ');
+            holidayPreviewEl.style.display = 'block';
+            holidayPreviewEl.style.background = '#FFF1F2';
+            holidayPreviewEl.style.color = '#9F1239';
+            holidayPreviewEl.style.border = '1px solid #FECDD3';
+            holidayPreviewEl.textContent = `${netDays} working day(s) to be deducted • Excluded holiday(s): ${listStr}`;
+            if (submitBtn) submitBtn.disabled = false;
+          } else {
+            holidayPreviewEl.style.display = 'block';
+            holidayPreviewEl.style.background = '#F3EEFF';
+            holidayPreviewEl.style.color = '#4A0E8F';
+            holidayPreviewEl.style.border = '1px solid #D8C6F5';
+            holidayPreviewEl.textContent = `${netDays} working day(s) to be deducted`;
+            if (submitBtn) submitBtn.disabled = false;
+          }
+        }
       }
-      if (daysInput) daysInput.value = String(weekdays);
+    } catch {
+      // Keep local weekday fallback
     }
   }
 
@@ -340,9 +398,34 @@ async function activatePrincipalLeaveRequestMode() {
    DATA LOADING
 ═══════════════════════════════════════════════════════════════ */
 
+async function loadCachedHolidaysMap() {
+  try {
+    const res = await fetch(HOLIDAYS_LIST_API, {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' }
+    });
+    if (!res.ok) return;
+    const json = await res.json().catch(() => null);
+    const list = Array.isArray(json?.data?.holidays) ? json.data.holidays : [];
+    const map = new Map();
+    for (const h of list) {
+      const ymd = String(h.holiday_date || h.date || '').trim().slice(0, 10);
+      if (ymd && h.name) {
+        map.set(ymd, { name: String(h.name).trim(), source: h.source || 'API' });
+      }
+    }
+    cachedHolidayMap = map;
+  } catch (_) {
+    // Non-fatal: table still renders normally without holiday annotations
+  }
+}
+
 async function loadTransactions() {
   try {
     let response;
+    const holidaysPromise = loadCachedHolidaysMap();
     try {
       response = await fetch(TX_API, {
         method: 'GET',
@@ -360,6 +443,8 @@ async function loadTransactions() {
 
     const result = await checked.json();
     if (!result.success) throw new Error(result.message || 'Unable to load transactions.');
+
+    await holidaysPromise;
 
     const { admin, requests } = result.data;
 
@@ -787,6 +872,10 @@ async function inlineDecision(r, targetStatus) {
     applyFilters();
     rebuildAndRenderLeaveReports();
 
+    if (window.PERSYSEmailQueue && typeof window.PERSYSEmailQueue.notifyQueued === 'function') {
+      window.PERSYSEmailQueue.notifyQueued();
+    }
+
   } catch (err) {
     console.error('inlineDecision error:', err);
     if (window.PERSYSModal) {
@@ -1201,6 +1290,13 @@ function resolveReportCreditPool(r) {
   return '—';
 }
 
+function toLocalYMD(dt) {
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 function expandApprovedLeaveReports(requests) {
   const rows = [];
   const approved = (requests || []).filter(
@@ -1222,6 +1318,7 @@ function expandApprovedLeaveReports(requests) {
         employee_name: empName,
         date_applied: dateApplied,
         inclusive_date: '—',
+        holiday_name: null,
         type_of_leave: typeOfLeave,
       });
       continue;
@@ -1235,11 +1332,14 @@ function expandApprovedLeaveReports(requests) {
     // Cap at 366 days per request as a safety guard against malformed dates
     let safety = 0;
     while (cursor <= finalDt && safety < 366) {
+      const ymd = toLocalYMD(cursor);
+      const holiday = cachedHolidayMap.get(ymd) || null;
       rows.push({
         employee_number: empNumber,
         employee_name: empName,
         date_applied: dateApplied,
         inclusive_date: formatReportSingleDate(cursor),
+        holiday_name: holiday ? holiday.name : null,
         type_of_leave: typeOfLeave,
       });
       cursor.setDate(cursor.getDate() + 1);
@@ -1289,7 +1389,23 @@ function renderLeaveReportsPage() {
     tdApplied.textContent = item.date_applied;
 
     const tdInclusive = document.createElement('td');
-    tdInclusive.textContent = item.inclusive_date;
+    if (item.holiday_name) {
+      const wrap = document.createElement('div');
+      wrap.className = 'tx-report-inclusive-cell';
+
+      const dateSpan = document.createElement('span');
+      dateSpan.className = 'tx-report-date-text';
+      dateSpan.textContent = item.inclusive_date;
+
+      const noteSpan = document.createElement('span');
+      noteSpan.className = 'tx-report-holiday-note';
+      noteSpan.textContent = `${item.holiday_name} (Holiday — Excluded from leave count)`;
+
+      wrap.append(dateSpan, noteSpan);
+      tdInclusive.appendChild(wrap);
+    } else {
+      tdInclusive.textContent = item.inclusive_date;
+    }
 
     const tdType = document.createElement('td');
     tdType.textContent = item.type_of_leave;
