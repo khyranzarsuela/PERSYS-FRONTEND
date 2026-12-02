@@ -44,6 +44,37 @@ document.addEventListener("DOMContentLoaded", async () => {
     loadDashboard(),
     loadRecentEditRequests()
   ]);
+
+  // Real-time live sync for Admin Dashboard (Leave Requests, Profile Edit Requests, Personnel counts)
+  window.PERSYSLiveSync?.subscribe(
+    ["leave_requests", "profile_edit_requests", "employees"],
+    async ({ changedDomains }) => {
+      if (changedDomains.includes("leave_requests") || changedDomains.includes("employees")) {
+        const before = {
+          teach: document.querySelector('[data-stat="active-teaching"]')?.textContent,
+          nonTeach: document.querySelector('[data-stat="active-nonteaching"]')?.textContent,
+          pending: document.querySelector('[data-stat="pending-leave"]')?.textContent
+        };
+
+        await loadDashboard();
+
+        [
+          ["teach", document.querySelector('[data-stat="active-teaching"]')],
+          ["nonTeach", document.querySelector('[data-stat="active-nonteaching"]')],
+          ["pending", document.querySelector('[data-stat="pending-leave"]')]
+        ].forEach(([key, el]) => {
+          if (el && el.textContent !== before[key]) {
+            window.PERSYSLiveSync.flashElement(el.closest(".stat-card, .stat-card-h") || el);
+          }
+        });
+      }
+
+      if (changedDomains.includes("profile_edit_requests")) {
+        await loadRecentEditRequests();
+        window.PERSYSLiveSync.flashElement("#recentEditRequestsBody");
+      }
+    }
+  );
 });
 
 /* ═══════════════════════════════════════════════════════════════
@@ -65,49 +96,97 @@ async function activatePrincipalDashboardMode() {
   wirePrincipalRequestEditModal();
   window.PERSYSGlobalCalendar?.mount("principalGlobalCalendarCard", { large: true });
 
-  try {
-    const response = await fetch(USER_DASHBOARD_API, {
-      method: "GET",
-      credentials: "include",
-      cache: "no-store",
-      headers: { Accept: "application/json" }
-    });
+  async function refreshPrincipalDashboard() {
+    try {
+      const response = await fetch(USER_DASHBOARD_API, {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+        headers: { Accept: "application/json" }
+      });
 
-    const checked = await window.PERSYSApiErrors.handleResponse(response);
-    if (!checked) return;
+      const checked = await window.PERSYSApiErrors.handleResponse(response);
+      if (!checked) return;
 
-    const result = await checked.json();
-    if (!result || !result.success || !result.data) return;
+      const result = await checked.json();
+      if (!result || !result.success || !result.data) return;
 
-    const data = result.data;
-    const username = data.user?.username || "Principal";
-    const roleName = data.user?.role_name || "Principal";
+      const data = result.data;
+      const username = data.user?.username || "Principal";
+      const roleName = data.user?.role_name || "Principal";
 
-    setText("adminUsername", username);
-    setText("adminRole", roleName);
-    setText("principalWelcomeName", username);
+      setText("adminUsername", username);
+      setText("adminRole", roleName);
+      setText("principalWelcomeName", username);
 
-    const sc = data.service_credits || {};
-    setText("pDashNationalBal", Number(sc.national ?? 0).toFixed(2));
-    setText("pDashWellnessBal", Number(sc.wellness ?? 0).toFixed(2));
-    setText("pDashLocalBal", Number(sc.local ?? 0).toFixed(2));
+      const sc = data.service_credits || {};
+      setText("pDashNationalBal", Number(sc.national ?? 0).toFixed(2));
+      setText("pDashWellnessBal", Number(sc.wellness ?? 0).toFixed(2));
+      setText("pDashLocalBal", Number(sc.local ?? 0).toFixed(2));
 
-    const st = data.stats || {};
-    const pending = Number(st.pending ?? 0);
-    const approved = Number(st.approved ?? 0);
-    const disapproved = Number(st.rejected ?? 0);
+      const st = data.stats || {};
+      const pending = Number(st.pending ?? 0);
+      const approved = Number(st.approved ?? 0);
+      const disapproved = Number(st.rejected ?? 0);
 
-    setText("pDashPendingCount", String(pending));
-    setText("pDashPendingSub", pending > 0 ? `${pending} pending` : "No pending requests");
+      setText("pDashPendingCount", String(pending));
+      setText("pDashPendingSub", pending > 0 ? `${pending} pending` : "No pending requests");
 
-    setText("pDashApprovedCount", String(approved));
-    setText("pDashApprovedSub", approved > 0 ? `${approved} approved` : "No approved requests");
+      setText("pDashApprovedCount", String(approved));
+      setText("pDashApprovedSub", approved > 0 ? `${approved} approved` : "No approved requests");
 
-    setText("pDashDisapprovedCount", String(disapproved));
-    setText("pDashDisapprovedSub", disapproved > 0 ? `${disapproved} disapproved` : "No disapproved requests");
-  } catch (err) {
-    console.error("Principal personal dashboard load error:", err);
+      setText("pDashDisapprovedCount", String(disapproved));
+      setText("pDashDisapprovedSub", disapproved > 0 ? `${disapproved} disapproved` : "No disapproved requests");
+    } catch (err) {
+      console.error("Principal personal dashboard load error:", err);
+    }
   }
+
+  await refreshPrincipalDashboard();
+
+  window.PERSYSLiveSync?.subscribe(
+    ["service_credits", "leave_requests", "profile_edit_requests", "profile"],
+    async ({ changedDomains }) => {
+      if (
+        changedDomains.includes("service_credits") ||
+        changedDomains.includes("leave_requests") ||
+        changedDomains.includes("profile")
+      ) {
+        const before = {
+          local: document.getElementById("pDashLocalBal")?.textContent,
+          national: document.getElementById("pDashNationalBal")?.textContent,
+          wellness: document.getElementById("pDashWellnessBal")?.textContent,
+          pending: document.getElementById("pDashPendingCount")?.textContent,
+          approved: document.getElementById("pDashApprovedCount")?.textContent,
+          disapproved: document.getElementById("pDashDisapprovedCount")?.textContent
+        };
+
+        await refreshPrincipalDashboard();
+
+        [
+          ["local", "pDashLocalBal"],
+          ["national", "pDashNationalBal"],
+          ["wellness", "pDashWellnessBal"],
+          ["pending", "pDashPendingCount"],
+          ["approved", "pDashApprovedCount"],
+          ["disapproved", "pDashDisapprovedCount"]
+        ].forEach(([key, id]) => {
+          const el = document.getElementById(id);
+          if (el && el.textContent !== before[key]) {
+            window.PERSYSLiveSync.flashElement(el.closest(".p-dash-leave-stat-card, .p-dash-sc-card") || el);
+          }
+        });
+      }
+
+      if (changedDomains.includes("profile_edit_requests")) {
+        await loadPrincipalMyProfileEditRequests();
+        const overlay = document.getElementById("principalReqEditModalOverlay");
+        if (overlay && overlay.classList.contains("is-open")) {
+          window.PERSYSLiveSync.flashElement("#principalMyEditRequestsList");
+        }
+      }
+    }
+  );
 }
 
 function wirePrincipalRequestEditModal() {
@@ -182,6 +261,7 @@ function wirePrincipalRequestEditModal() {
         fbEl.className = "edit-req-feedback is-success";
       }
       await loadPrincipalMyProfileEditRequests();
+      window.PERSYSLiveSync?.notifyChange(["profile_edit_requests"]);
     } catch (err) {
       if (fbEl) {
         fbEl.textContent = err.message || "Unable to submit profile edit request.";
@@ -958,6 +1038,7 @@ async function submitAdminEditReqDecision(newStatus) {
     );
 
     await loadRecentEditRequests();
+    window.PERSYSLiveSync?.notifyChange(["profile_edit_requests"]);
 
     setTimeout(() => {
       closeAdminEditReqModal();

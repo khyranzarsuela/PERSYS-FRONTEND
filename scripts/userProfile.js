@@ -470,6 +470,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
 
       await loadUserProfile();
+      window.PERSYSLiveSync?.notifyChange(["profile"]);
       showModalNotice(
         "success",
         result.message || "Profile appearance updated successfully."
@@ -490,4 +491,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   await loadUserProfile();
+
+  // Real-time live sync when Admin updates this employee's personnel details
+  window.PERSYSLiveSync?.subscribe(["profile"], async () => {
+    // Skip visual flash if user is actively editing their own avatar/banner modal
+    const modalOpen = modalOverlay && modalOverlay.classList.contains("is-open");
+    await loadUserProfile();
+    if (!modalOpen) {
+      window.PERSYSLiveSync.flashElement(".profile-cards-grid");
+    }
+  });
 });

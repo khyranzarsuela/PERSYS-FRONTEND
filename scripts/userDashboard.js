@@ -18,9 +18,54 @@ document.addEventListener("DOMContentLoaded", async () => {
   wireRequestEditProfileModal();
   window.PERSYSGlobalCalendar?.mount("userGlobalCalendarCard", { large: true });
   await loadDashboard();
+
+  // Real-time live updates (Service Credits, Leave Requests, Profile Edit Requests, Profile)
+  window.PERSYSLiveSync?.subscribe(
+    ["service_credits", "leave_requests", "profile_edit_requests", "profile"],
+    async ({ changedDomains }) => {
+      if (
+        changedDomains.includes("service_credits") ||
+        changedDomains.includes("leave_requests") ||
+        changedDomains.includes("profile")
+      ) {
+        const before = {
+          scLocal: document.getElementById("scLocal")?.textContent,
+          scNational: document.getElementById("scNational")?.textContent,
+          scWellness: document.getElementById("scWellness")?.textContent,
+          pending: document.querySelector('[data-stat="pending"]')?.textContent,
+          approved: document.querySelector('[data-stat="approved"]')?.textContent,
+          rejected: document.querySelector('[data-stat="rejected"]')?.textContent
+        };
+
+        await loadDashboard(true);
+
+        const checks = [
+          ["scLocal", document.getElementById("scLocal")],
+          ["scNational", document.getElementById("scNational")],
+          ["scWellness", document.getElementById("scWellness")],
+          ["pending", document.querySelector('[data-stat="pending"]')],
+          ["approved", document.querySelector('[data-stat="approved"]')],
+          ["rejected", document.querySelector('[data-stat="rejected"]')]
+        ];
+        checks.forEach(([key, el]) => {
+          if (el && el.textContent !== before[key]) {
+            window.PERSYSLiveSync.flashElement(el.closest(".stat-card, .credit-mini-card, .sc-mini-item") || el);
+          }
+        });
+      }
+
+      if (changedDomains.includes("profile_edit_requests")) {
+        await loadMyProfileEditRequests();
+        const modal = document.getElementById("editProfileReqModal");
+        if (modal && modal.classList.contains("is-open")) {
+          window.PERSYSLiveSync.flashElement("#myEditRequestsList");
+        }
+      }
+    }
+  );
 });
 
-async function loadDashboard() {
+async function loadDashboard(silent = false) {
   const tableBody = document.getElementById("recentLeaveTableBody");
 
   try {
@@ -338,6 +383,7 @@ function wireRequestEditProfileModal() {
           "Your profile edit request has been sent to the administrator."
       );
       await loadMyProfileEditRequests();
+      window.PERSYSLiveSync?.notifyChange(["profile_edit_requests"]);
     } catch (err) {
       console.error("Submit profile edit request error:", err);
       showNotice(

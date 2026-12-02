@@ -76,8 +76,10 @@
     .page-content.employees-page {
         display: flex;
         flex-direction: column;
+        align-items: stretch;
         gap: 24px;
         padding: 28px 32px;
+        background-color: #f0eef8;
     }
 
     /* ── TOOLBAR ROW ────────────────────────────────────────── */
@@ -194,11 +196,11 @@
     /* ── RECORDS CARD ───────────────────────────────────────── */
 
     .records-card {
-        background-color: #FEFCF5;
-        border: 1px solid #E8E0CC;
+        background-color: #ffffff;
+        border: 1px solid #e5dff5;
         border-radius: 16px;
         padding: 28px 24px 32px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        box-shadow: 0 2px 10px rgba(107, 15, 186, 0.06);
     }
 
     .records-title {
@@ -533,18 +535,20 @@
     }
 
     .btn-add-emp-submit {
-        background-color: #F5C518;
-        color: #1a1a1a;
+        background-color: #1B8A4B;
+        color: #ffffff;
         font-weight: 700;
         padding: 10px 24px;
-        border-radius: 8px;
+        border-radius: 999px;
         border: none;
         cursor: pointer;
         font-size: 0.875rem;
+        transition: background-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .btn-add-emp-submit:hover {
-        background-color: #e6b800;
+        background-color: #15703C;
+        box-shadow: 0 3px 10px rgba(27, 138, 75, 0.32);
     }
 
     .btn-add-emp-cancel {
@@ -1540,22 +1544,25 @@
         color: #737373;
     }
 
-    /* Filter becomes a secondary action */
+    /* Filter becomes a unified rounded dropdown button */
     .employees-page .btn-filter {
         background-color: #ffffff;
-        color: #333333;
-        border: 1.5px solid #c9c3b8;
-        padding: 10px 18px;
+        color: #374151;
+        border: 1.5px solid #d0c8e8;
+        border-radius: 10px;
+        padding: 9px 14px;
+        font-weight: 500;
     }
 
     .employees-page .btn-filter svg {
-        stroke: #333333;
+        stroke: #374151;
     }
 
-    .employees-page .btn-filter:hover {
-        background-color: #f4eefb;
-        border-color: #6b0fba;
-        box-shadow: none;
+    .employees-page .btn-filter:hover,
+    .employees-page .emp-filter-wrap.is-open .btn-filter {
+        background-color: #ffffff;
+        border-color: #6B0FBA;
+        box-shadow: 0 0 0 3px rgba(107, 15, 186, 0.14);
     }
 
     /* Smaller screens */
@@ -1982,9 +1989,14 @@
 
     /* Submit */
     #addEmployeeDialog .btn-add-emp-submit {
-        background: #f5c518;
-        color: #1a1a1a;
+        background: #1B8A4B;
+        color: #ffffff;
         border: none;
+    }
+
+    #addEmployeeDialog .btn-add-emp-submit:hover {
+        background: #15703C;
+        box-shadow: 0 3px 10px rgba(27, 138, 75, 0.32);
     }
 
     /* Keyboard focus */
@@ -2519,13 +2531,21 @@
     }
 
     #myDialog #fileUpload::file-selector-button {
-        height: 20px;
-        font-size: 15px;
+        height: 30px;
+        padding: 0 14px;
+        font-size: 13.5px;
+        font-weight: 700;
         cursor: pointer;
         border: none;
-        border-radius: 12px;
-        background: #f5c518;
-        color: #171717;
+        border-radius: 999px;
+        background: #1B8A4B;
+        color: #ffffff;
+        margin-right: 10px;
+        transition: background-color 0.15s ease;
+    }
+
+    #myDialog #fileUpload::file-selector-button:hover {
+        background: #15703C;
     }
 
     #myDialog .master-selected-file {
@@ -2567,12 +2587,15 @@
 
     #myDialog .master-upload-submit {
         border: none;
-        background: #f5c518;
-        color: #171717;
+        background: #1B8A4B;
+        color: #ffffff;
+        border-radius: 999px;
+        transition: background-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     #myDialog .master-upload-submit:hover:not(:disabled) {
-        background: #e8b900;
+        background: #15703C;
+        box-shadow: 0 3px 10px rgba(27, 138, 75, 0.32);
     }
 
     #myDialog .master-upload-submit:disabled {
@@ -2847,13 +2870,14 @@
     }
 
     #createAccountDialog .create-account-submit {
-        background: #f5c518;
-        color: #171717;
+        background: #1B8A4B;
+        color: #ffffff;
         border: none;
     }
 
     #createAccountDialog .create-account-submit:hover {
-        background: #e7b90e;
+        background: #15703C;
+        box-shadow: 0 3px 10px rgba(27, 138, 75, 0.32);
     }
 
     /* SMALL SCREENS */

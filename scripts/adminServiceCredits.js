@@ -1220,9 +1220,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            const confirmed = window.confirm(
-                `Are you sure you want to Upload & Save ${summary.total} service-credit record(s)?`
-            );
+            const confirmMsg = `Are you sure you want to Upload & Save ${summary.total} service-credit record(s)?`;
+            const confirmed = window.PERSYSModal
+                ? await window.PERSYSModal.confirm(
+                    confirmMsg,
+                    "Confirm Service Credits Upload",
+                    "Upload & Save",
+                    "Cancel"
+                )
+                : window.confirm(confirmMsg);
             if (!confirmed) return;
 
             const originalText = saveButton.textContent;
@@ -1252,6 +1258,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (fileNameDisplay) fileNameDisplay.textContent = "No file selected";
 
                 await loadSummary();
+                window.PERSYSLiveSync?.notifyChange(["service_credits"]);
                 if (window.PERSYSEmailQueue && typeof window.PERSYSEmailQueue.notifyQueued === "function") {
                     window.PERSYSEmailQueue.notifyQueued();
                 }
@@ -1568,9 +1575,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            const confirmed = window.confirm(
-                `Are you sure you want to upload ${manualRows.length} manual service credit record(s)?`
-            );
+            const manualConfirmMsg = `Are you sure you want to upload ${manualRows.length} manual service credit record(s)?`;
+            const confirmed = window.PERSYSModal
+                ? await window.PERSYSModal.confirm(
+                    manualConfirmMsg,
+                    "Confirm Manual Upload",
+                    "Upload",
+                    "Cancel"
+                )
+                : window.confirm(manualConfirmMsg);
             if (!confirmed) return;
 
             const originalText = btnSubmitManualUpload.textContent;
@@ -1597,6 +1610,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 // Reload summary & Personnel Service Credits Records in real time
                 await loadSummary();
+                window.PERSYSLiveSync?.notifyChange(["service_credits"]);
                 if (window.PERSYSEmailQueue && typeof window.PERSYSEmailQueue.notifyQueued === "function") {
                     window.PERSYSEmailQueue.notifyQueued();
                 }
@@ -1630,6 +1644,12 @@ document.addEventListener("DOMContentLoaded", () => {
         renderManualUploadRows();
         wireActivitiesModal();
         loadSummary();
+
+        // Real-time live sync for Personnel Service Credits Records summary (never touches Data Preview drafts)
+        window.PERSYSLiveSync?.subscribe(["service_credits", "leave_requests"], async () => {
+            await loadSummary();
+            window.PERSYSLiveSync.flashElement("#personnelRecordsSection");
+        });
     });
 
     async function activatePrincipalServiceCreditsMode() {
@@ -1660,51 +1680,79 @@ document.addEventListener("DOMContentLoaded", () => {
         typeEl?.addEventListener("change", applyPrincipalScFilters);
         statusEl?.addEventListener("change", applyPrincipalScFilters);
 
-        try {
-            const result = await fetchJson(USER_SC_API, { method: "GET" });
-            const data = result.data || {};
-            allTx = Array.isArray(data.transactions) ? data.transactions : [];
+        async function loadPrincipalServiceCredits(preservePage = false) {
+            try {
+                const savedPage = pPage;
+                const result = await fetchJson(USER_SC_API, { method: "GET" });
+                const data = result.data || {};
+                allTx = Array.isArray(data.transactions) ? data.transactions : [];
 
-            let natEarned = 0, natUsed = 0;
-            let welEarned = 0, welUsed = 0;
-            let locEarned = 0, locUsed = 0;
+                let natEarned = 0, natUsed = 0;
+                let welEarned = 0, welUsed = 0;
+                let locEarned = 0, locUsed = 0;
 
-            allTx.forEach(t => {
-                const amt = Number(t.credit_amount ?? 0) || 0;
-                const isEarned = String(t.transaction_type || "").toUpperCase() === "EARNED";
-                const cName = String(t.credit_type_name || "").toUpperCase();
-                const cId = Number(t.credit_type_id || 0);
+                allTx.forEach(t => {
+                    const amt = Number(t.credit_amount ?? 0) || 0;
+                    const isEarned = String(t.transaction_type || "").toUpperCase() === "EARNED";
+                    const cName = String(t.credit_type_name || "").toUpperCase();
+                    const cId = Number(t.credit_type_id || 0);
 
-                if (cName === "NATIONAL" || cId === 2) {
-                    if (isEarned) natEarned += amt; else natUsed += amt;
-                } else if (cName === "WELLNESS" || cId === 3) {
-                    if (isEarned) welEarned += amt; else welUsed += amt;
-                } else if (cName === "LOCAL" || cId === 1) {
-                    if (isEarned) locEarned += amt; else locUsed += amt;
+                    if (cName === "NATIONAL" || cId === 2) {
+                        if (isEarned) natEarned += amt; else natUsed += amt;
+                    } else if (cName === "WELLNESS" || cId === 3) {
+                        if (isEarned) welEarned += amt; else welUsed += amt;
+                    } else if (cName === "LOCAL" || cId === 1) {
+                        if (isEarned) locEarned += amt; else locUsed += amt;
+                    }
+                });
+
+                const setTxt = (id, val) => {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = Number(val || 0).toFixed(2);
+                };
+
+                setTxt("pScNationalBal", data.total_national_credits ?? (natEarned - natUsed));
+                setTxt("pScNationalEarned", natEarned);
+                setTxt("pScNationalUsed", natUsed);
+
+                setTxt("pScWellnessBal", data.total_wellness_credits ?? (welEarned - welUsed));
+                setTxt("pScWellnessEarned", welEarned);
+                setTxt("pScWellnessUsed", welUsed);
+
+                setTxt("pScLocalBal", data.total_local_credits ?? (locEarned - locUsed));
+                setTxt("pScLocalEarned", locEarned);
+                setTxt("pScLocalUsed", locUsed);
+
+                applyPrincipalScFilters();
+                if (preservePage) {
+                    pPage = savedPage;
+                    if (typeof renderPrincipalScPage === "function") renderPrincipalScPage();
+                }
+            } catch (err) {
+                console.error("Principal service credits load error:", err);
+            }
+        }
+
+        await loadPrincipalServiceCredits(false);
+
+        window.PERSYSLiveSync?.subscribe(["service_credits", "leave_requests"], async () => {
+            const before = {
+                local: document.getElementById("pScLocalBal")?.textContent,
+                national: document.getElementById("pScNationalBal")?.textContent,
+                wellness: document.getElementById("pScWellnessBal")?.textContent
+            };
+            await loadPrincipalServiceCredits(true);
+            [
+                ["local", "pScLocalBal"],
+                ["national", "pScNationalBal"],
+                ["wellness", "pScWellnessBal"]
+            ].forEach(([key, id]) => {
+                const el = document.getElementById(id);
+                if (el && el.textContent !== before[key]) {
+                    window.PERSYSLiveSync.flashElement(el.closest(".p-sc-card, .sc-balance-card") || el);
                 }
             });
-
-            const setTxt = (id, val) => {
-                const el = document.getElementById(id);
-                if (el) el.textContent = Number(val || 0).toFixed(2);
-            };
-
-            setTxt("pScNationalBal", data.total_national_credits ?? (natEarned - natUsed));
-            setTxt("pScNationalEarned", natEarned);
-            setTxt("pScNationalUsed", natUsed);
-
-            setTxt("pScWellnessBal", data.total_wellness_credits ?? (welEarned - welUsed));
-            setTxt("pScWellnessEarned", welEarned);
-            setTxt("pScWellnessUsed", welUsed);
-
-            setTxt("pScLocalBal", data.total_local_credits ?? (locEarned - locUsed));
-            setTxt("pScLocalEarned", locEarned);
-            setTxt("pScLocalUsed", locUsed);
-
-            applyPrincipalScFilters();
-        } catch (err) {
-            console.error("Principal service credits load error:", err);
-        }
+        });
 
         function applyPrincipalScFilters() {
             const q = (searchEl?.value || "").trim().toLowerCase();

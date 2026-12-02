@@ -42,6 +42,29 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadTransactions();
   wireFilters();
   wireModal();
+
+  // Real-time live sync for Admin Leave Requests & Leave Reports
+  window.PERSYSLiveSync?.subscribe(['leave_requests', 'holidays'], async ({ changedDomains }) => {
+    if (changedDomains.includes('holidays')) {
+      await loadCachedHolidaysMap();
+    }
+    if (changedDomains.includes('leave_requests')) {
+      const savedPage = typeof currentPage === 'number' ? currentPage : 1;
+      const savedRepPage = typeof reportCurrentPage === 'number' ? reportCurrentPage : 1;
+      await loadTransactions();
+      if (typeof currentPage === 'number') {
+        currentPage = savedPage;
+        if (typeof renderTablePage === 'function') renderTablePage();
+      }
+      if (typeof reportCurrentPage === 'number') {
+        reportCurrentPage = savedRepPage;
+        renderLeaveReportsPage();
+      }
+      window.PERSYSLiveSync.flashElement('#txTableBody');
+    } else if (changedDomains.includes('holidays')) {
+      rebuildAndRenderLeaveReports();
+    }
+  });
 });
 
 /* ═══════════════════════════════════════════════════════════════
@@ -71,13 +94,68 @@ async function activatePrincipalLeaveRequestMode() {
   const closeModalBtn = document.getElementById('pLeaveAppCloseBtn');
   const cancelModalBtn = document.getElementById('pLeaveAppCancelBtn');
   const form = document.getElementById('principalLeaveAppForm');
+  const sexSelect = document.getElementById('pLeaveSexSelect');
   const typeSelect = document.getElementById('pLeaveTypeSelect');
   const startInput = document.getElementById('pLeaveStartDate');
   const endInput = document.getElementById('pLeaveEndDate');
+  const startOptHint = document.getElementById('pLeaveStartDateOptionalHint');
+  const endOptHint = document.getElementById('pLeaveEndDateOptionalHint');
   const daysInput = document.getElementById('pLeaveTotalDays');
   const reasonInput = document.getElementById('pLeaveReason');
   const feedbackEl = document.getElementById('pLeaveAppFeedback');
   const submitBtn = document.getElementById('pLeaveAppSubmitBtn');
+  let pAllLeaveTypes = [];
+
+  function isFemaleOnlyLeave(name) {
+    const n = String(name || '').trim().toLowerCase();
+    return n.includes('maternity') || n.includes('vawc') || n.includes('special leave benefits for women');
+  }
+  function isMaleOnlyLeave(name) {
+    return String(name || '').trim().toLowerCase().includes('paternity');
+  }
+  function populatePrincipalLeaveTypes(sexCode) {
+    if (!typeSelect) return;
+    const prev = typeSelect.value;
+    const sex = String(sexCode || '').trim().toUpperCase();
+    const filtered = pAllLeaveTypes.filter(lt => {
+      const nm = lt.leave_type_name || '';
+      if (sex === 'M' && isFemaleOnlyLeave(nm)) return false;
+      if (sex === 'F' && isMaleOnlyLeave(nm)) return false;
+      return true;
+    });
+    typeSelect.innerHTML = '<option value="">Select Leave Type</option>';
+    filtered.forEach(lt => {
+      const opt = document.createElement('option');
+      opt.value = String(lt.leave_type_id);
+      opt.textContent = lt.leave_type_name;
+      typeSelect.appendChild(opt);
+    });
+    if (prev && filtered.some(lt => String(lt.leave_type_id) === String(prev))) {
+      typeSelect.value = prev;
+    } else {
+      typeSelect.value = '';
+    }
+    syncPrincipalDateRequirements();
+  }
+  function syncPrincipalDateRequirements() {
+    const selectedText = typeSelect?.selectedOptions?.[0]?.text || '';
+    const isOpt = isNoDeductionLeaveType(selectedText);
+    if (startInput) startInput.required = !isOpt;
+    if (endInput) endInput.required = !isOpt;
+    if (startOptHint) startOptHint.style.display = isOpt ? 'inline' : 'none';
+    if (endOptHint) endOptHint.style.display = isOpt ? 'inline' : 'none';
+    if (isOpt && !startInput?.value && !endInput?.value) {
+      if (daysInput) daysInput.value = '0';
+      if (holidayPreviewEl) {
+        holidayPreviewEl.style.display = 'none';
+        holidayPreviewEl.textContent = '';
+      }
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  }
+
+  sexSelect?.addEventListener('change', () => populatePrincipalLeaveTypes(sexSelect.value));
+  typeSelect?.addEventListener('change', syncPrincipalDateRequirements);
 
   searchInput?.addEventListener('input', applyPrincipalLeaveFilters);
   statusSelect?.addEventListener('change', applyPrincipalLeaveFilters);
@@ -168,6 +246,9 @@ async function activatePrincipalLeaveRequestMode() {
       feedbackEl.style.display = 'none';
       feedbackEl.textContent = '';
     }
+    if (sexSelect) sexSelect.value = '';
+    if (pAllLeaveTypes.length) populatePrincipalLeaveTypes('');
+    syncPrincipalDateRequirements();
     modalOverlay?.classList.add('is-open');
     document.body.style.overflow = 'hidden';
   }
@@ -186,7 +267,26 @@ async function activatePrincipalLeaveRequestMode() {
 
   form?.addEventListener('submit', async e => {
     e.preventDefault();
-    if (!typeSelect?.value || !startInput?.value || !endInput?.value) return;
+    const selectedText = typeSelect?.selectedOptions?.[0]?.text || '';
+    const isOptDates = isNoDeductionLeaveType(selectedText);
+    if (!typeSelect?.value) return;
+
+    const sVal = startInput?.value || '';
+    const eVal = endInput?.value || '';
+    if (isOptDates) {
+      if ((sVal && !eVal) || (!sVal && eVal)) {
+        if (feedbackEl) {
+          feedbackEl.style.display = 'block';
+          feedbackEl.style.background = '#FEF2F2';
+          feedbackEl.style.color = '#991B1B';
+          feedbackEl.style.border = '1px solid #FECACA';
+          feedbackEl.textContent = 'Please provide both Start Date and End Date, or leave both blank.';
+        }
+        return;
+      }
+    } else if (!sVal || !eVal) {
+      return;
+    }
 
     if (submitBtn) {
       submitBtn.disabled = true;
@@ -203,9 +303,9 @@ async function activatePrincipalLeaveRequestMode() {
         },
         body: JSON.stringify({
           leave_type_id: Number(typeSelect.value),
-          start_date: startInput.value,
-          end_date: endInput.value,
-          total_leave_days: Number(daysInput?.value || 1),
+          start_date: sVal,
+          end_date: eVal,
+          total_leave_days: (sVal && eVal) ? Number(daysInput?.value || 1) : 0,
           reason_details: (reasonInput?.value || '').trim()
         })
       });
@@ -225,6 +325,7 @@ async function activatePrincipalLeaveRequestMode() {
 
       form.reset();
       await fetchPrincipalLeaveData();
+      window.PERSYSLiveSync?.notifyChange(['leave_requests']);
       setTimeout(closeLeaveModal, 800);
     } catch (err) {
       if (feedbackEl) {
@@ -260,14 +361,8 @@ async function activatePrincipalLeaveRequestMode() {
       }
 
       const leaveTypes = Array.isArray(data.leave_types) ? data.leave_types : [];
-      if (typeSelect && typeSelect.options.length <= 1) {
-        leaveTypes.forEach(lt => {
-          const opt = document.createElement('option');
-          opt.value = String(lt.leave_type_id);
-          opt.textContent = lt.leave_type_name;
-          typeSelect.appendChild(opt);
-        });
-      }
+      pAllLeaveTypes = leaveTypes;
+      populatePrincipalLeaveTypes(sexSelect?.value || '');
 
       myRequests = Array.isArray(data.requests) ? data.requests : [];
 
@@ -346,9 +441,11 @@ async function activatePrincipalLeaveRequestMode() {
       const badgeClass = isPending ? 'tx-status-pending' : (isApproved ? 'tx-status-approved' : 'tx-status-rejected');
       const badgeText = isPending ? 'Pending' : (isApproved ? 'Approved' : 'Disapproved');
 
-      const startFmt = formatSlashYMD(r.start_datetime);
-      const endFmt = formatSlashYMD(r.end_datetime);
-      const datesText = startFmt === endFmt ? startFmt : `${startFmt} - ${endFmt}`;
+      const startFmt = r.start_datetime ? formatSlashYMD(r.start_datetime) : '';
+      const endFmt = r.end_datetime ? formatSlashYMD(r.end_datetime) : '';
+      const datesText = (!startFmt && !endFmt)
+        ? 'TBD'
+        : (startFmt === endFmt ? startFmt : `${startFmt} - ${endFmt}`);
 
       const tdNo = document.createElement('td');
       tdNo.textContent = r.request_number || `#${r.leave_request_id}`;
@@ -367,6 +464,10 @@ async function activatePrincipalLeaveRequestMode() {
 
       const tdStatus = document.createElement('td');
       tdStatus.innerHTML = `<span class="tx-status-badge ${badgeClass}"><span class="tx-status-dot-inline"></span>${badgeText}</span>`;
+
+      tr.style.cursor = 'pointer';
+      tr.title = 'Click to view request details';
+      tr.addEventListener('click', () => openPrincipalRequestDetailsModal(r));
 
       tr.append(tdNo, tdFiled, tdType, tdDates, tdDays, tdStatus);
       tbody.appendChild(tr);
@@ -387,7 +488,88 @@ async function activatePrincipalLeaveRequestMode() {
     }
   }
 
+  function openPrincipalRequestDetailsModal(r) {
+    const modal = document.getElementById('pLrDetailsModal');
+    if (!modal) return;
+
+    const rawSt = String(r.status || 'Pending').toLowerCase();
+    const dispSt = rawSt === 'rejected' || rawSt === 'disapproved'
+      ? 'Disapproved'
+      : (rawSt === 'approved' ? 'Approved' : 'Pending');
+
+    setText('pDetailReqNumber', r.request_number || `#${r.leave_request_id}`);
+    setText('pDetailStatus', dispSt);
+    setText('pDetailLeaveType', r.leave_type_name || '—');
+    setText('pDetailStartDate', r.start_datetime ? formatSlashYMD(r.start_datetime) : 'TBD');
+    setText('pDetailEndDate', r.end_datetime ? formatSlashYMD(r.end_datetime) : 'TBD');
+    setText('pDetailTotalDays', Number(r.total_leave_days ?? 0).toFixed(2));
+
+    const noteEl = document.getElementById('pDetailStatusNote');
+    if (noteEl) {
+      noteEl.textContent = dispSt === 'Approved'
+        ? 'Your leave has been approved.'
+        : (dispSt === 'Disapproved'
+          ? 'Your leave request was disapproved.'
+          : 'Waiting for administrator approval.');
+    }
+
+    const notesBox = document.getElementById('pDetailDisapprovalNotesBox');
+    const notesTxt = document.getElementById('pDetailDisapprovalNotesText');
+    const cleanNotes = String(r.disapproval_notes || '').trim();
+    if (notesBox && notesTxt) {
+      if (dispSt === 'Disapproved' && cleanNotes !== '') {
+        notesTxt.textContent = cleanNotes;
+        notesBox.style.display = 'block';
+      } else {
+        notesTxt.textContent = '';
+        notesBox.style.display = 'none';
+      }
+    }
+
+    modal.style.display = 'flex';
+  }
+
+  const pDetailModal = document.getElementById('pLrDetailsModal');
+  const pDetailCloseBtn = document.getElementById('pDetailCloseBtn');
+  pDetailCloseBtn?.addEventListener('click', () => {
+    if (pDetailModal) pDetailModal.style.display = 'none';
+  });
+  pDetailModal?.addEventListener('click', e => {
+    if (e.target === pDetailModal) pDetailModal.style.display = 'none';
+  });
+
   await fetchPrincipalLeaveData();
+
+  // Real-time live sync for Principal personal Leave Requests
+  window.PERSYSLiveSync?.subscribe(['leave_requests', 'holidays'], async () => {
+    const before = {
+      pending: document.getElementById('pLrPendingCount')?.textContent,
+      approved: document.getElementById('pLrApprovedCount')?.textContent,
+      disapproved: document.getElementById('pLrDisapprovedCount')?.textContent
+    };
+    const savedPage = pLrPage;
+    await fetchPrincipalLeaveData();
+    pLrPage = savedPage;
+    if (typeof renderPrincipalLeavePage === 'function') renderPrincipalLeavePage();
+
+    [
+      ['pending', 'pLrPendingCount'],
+      ['approved', 'pLrApprovedCount'],
+      ['disapproved', 'pLrDisapprovedCount']
+    ].forEach(([key, id]) => {
+      const el = document.getElementById(id);
+      if (el && el.textContent !== before[key]) {
+        window.PERSYSLiveSync.flashElement(el.closest('.p-lr-stat-card') || el);
+      }
+    });
+
+    // Live-update open Principal Request Details modal if visible
+    if (pDetailModal && pDetailModal.style.display === 'flex') {
+      const openReqNo = (document.getElementById('pDetailRequestNumber')?.textContent || '').trim();
+      const matched = myRequests.find(r => String(r.request_number || '').trim() === openReqNo);
+      if (matched) openPrincipalRequestDetailsModal(matched);
+    }
+  });
 
   if (new URLSearchParams(window.location.search).get('openLeaveModal') === '1') {
     openLeaveModal();
@@ -547,6 +729,11 @@ function renderTableRows(rows, tbody, totalCount) {
   rows.forEach(r => tbody.appendChild(buildRow(r)));
 }
 
+function isNoDeductionLeaveType(leaveTypeName) {
+  const norm = String(leaveTypeName ?? '').trim().toLowerCase();
+  return norm.includes('maternity') || norm.includes('paternity');
+}
+
 /* ── Build a single <tr> ────────────────────────────────────────── */
 
 function buildRow(r) {
@@ -554,6 +741,7 @@ function buildRow(r) {
   const statusLow = (r.status ?? 'pending').toLowerCase();
   const isPending = statusLow === 'pending';
   const leaveDays = Number(r.total_leave_days ?? 0);
+  const noDeduction = isNoDeductionLeaveType(r.leave_type_name);
 
   const tr = document.createElement('tr');
   tr.dataset.requestId = rid;
@@ -582,9 +770,13 @@ function buildRow(r) {
 
   const leaveSub = document.createElement('div');
   leaveSub.className = 'tx-leave-sub';
-  const startFmt = formatDate(r.start_datetime ? r.start_datetime.slice(0, 10) : '');
-  const endFmt = formatDate(r.end_datetime ? r.end_datetime.slice(0, 10) : '');
-  leaveSub.textContent = `${leaveDays} Days (${startFmt}–${endFmt})`;
+  if (!r.start_datetime && !r.end_datetime) {
+    leaveSub.textContent = `${leaveDays} Days (Dates TBD)`;
+  } else {
+    const startFmt = formatDate(r.start_datetime ? r.start_datetime.slice(0, 10) : '');
+    const endFmt = formatDate(r.end_datetime ? r.end_datetime.slice(0, 10) : '');
+    leaveSub.textContent = `${leaveDays} Days (${startFmt}–${endFmt})`;
+  }
 
   tdLeave.append(leaveType, leaveSub);
 
@@ -592,7 +784,13 @@ function buildRow(r) {
   const tdDeduct = document.createElement('td');
   tdDeduct.className = 'tx-deduct-cell';
 
-  if (isPending) {
+  if (isPending && noDeduction) {
+    const nd = document.createElement('span');
+    nd.className = 'tx-deduct-static tx-deduct-approved';
+    nd.textContent = 'No credit deduction';
+    tdDeduct.appendChild(nd);
+
+  } else if (isPending) {
     // Inline pool select
     const sel = document.createElement('select');
     sel.className = 'tx-pool-select';
@@ -643,10 +841,14 @@ function buildRow(r) {
     tdDeduct.append(sel, hint);
 
   } else if (statusLow === 'approved') {
-    const creditName = r.credit_type_name ?? 'Unknown pool';
     const deductSpan = document.createElement('span');
     deductSpan.className = 'tx-deduct-static tx-deduct-approved';
-    deductSpan.textContent = `${creditName} (-${leaveDays.toFixed(2)} Days)`;
+    if (noDeduction || (!r.credit_type_id && !r.credit_type_name)) {
+      deductSpan.textContent = 'No deduction';
+    } else {
+      const creditName = r.credit_type_name ?? 'Unknown pool';
+      deductSpan.textContent = `${creditName} (-${leaveDays.toFixed(2)} Days)`;
+    }
     tdDeduct.appendChild(deductSpan);
 
   } else {
@@ -679,7 +881,7 @@ function buildRow(r) {
     approveBtn.type = 'button';
     approveBtn.className = 'tx-inline-approve';
     approveBtn.dataset.requestId = rid;
-    approveBtn.disabled = !(rowPoolState[rid]);
+    approveBtn.disabled = noDeduction ? false : !(rowPoolState[rid]);
     approveBtn.innerHTML =
       `<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
        Approve`;
@@ -770,11 +972,54 @@ function makeViewBtn(r) {
    INLINE DECISION (Approve / Reject from table row)
 ═══════════════════════════════════════════════════════════════ */
 
+function openDisapproveNotesPrompt(r) {
+  return new Promise(resolve => {
+    const modal = document.getElementById('txDisapproveModal');
+    const subtitle = document.getElementById('txDisapproveModalSubtitle');
+    const textarea = document.getElementById('txDisapproveNotesInput');
+    const cancelBtn = document.getElementById('txDisapproveCancelBtn');
+    const confirmBtn = document.getElementById('txDisapproveConfirmBtn');
+
+    if (!modal || !textarea || !cancelBtn || !confirmBtn) {
+      resolve({ confirmed: true, notes: '' });
+      return;
+    }
+
+    const reqLabel = r.request_number ? `${r.request_number} (${buildName(r)})` : buildName(r);
+    if (subtitle) {
+      subtitle.textContent = `Disapprove leave request ${reqLabel}? No service credits will be deducted.`;
+    }
+    textarea.value = '';
+    modal.style.display = 'flex';
+    setTimeout(() => textarea.focus(), 20);
+
+    function cleanup(result) {
+      modal.style.display = 'none';
+      cancelBtn.removeEventListener('click', onCancel);
+      confirmBtn.removeEventListener('click', onConfirm);
+      modal.removeEventListener('click', onBackdrop);
+      document.removeEventListener('keydown', onKey);
+      resolve(result);
+    }
+
+    function onCancel() { cleanup({ confirmed: false, notes: '' }); }
+    function onConfirm() { cleanup({ confirmed: true, notes: textarea.value.trim() }); }
+    function onBackdrop(e) { if (e.target === modal) cleanup({ confirmed: false, notes: '' }); }
+    function onKey(e) { if (e.key === 'Escape') cleanup({ confirmed: false, notes: '' }); }
+
+    cancelBtn.addEventListener('click', onCancel);
+    confirmBtn.addEventListener('click', onConfirm);
+    modal.addEventListener('click', onBackdrop);
+    document.addEventListener('keydown', onKey);
+  });
+}
+
 async function inlineDecision(r, targetStatus) {
   const rid = r.leave_request_id;
-  const creditTypeId = rowPoolState[rid] ?? '';
+  const noDeduction = isNoDeductionLeaveType(r.leave_type_name);
+  const creditTypeId = noDeduction ? '' : (rowPoolState[rid] ?? '');
 
-  if (targetStatus === 'Approved' && !creditTypeId) {
+  if (targetStatus === 'Approved' && !noDeduction && !creditTypeId) {
     if (window.PERSYSModal) {
       await window.PERSYSModal.alert(
         'Please select a credit pool before approving.',
@@ -787,21 +1032,28 @@ async function inlineDecision(r, targetStatus) {
   }
 
   const isApprove = targetStatus === 'Approved';
-  const confirmTitle = isApprove ? 'Approve Leave Request' : 'Disapprove Leave Request';
-  const confirmMsg = isApprove
-    ? `Approve this request and deduct ${r.total_leave_days} days from the selected credit pool?`
-    : 'Disapprove this leave request? No credits will be deducted.';
+  let disapprovalNotes = '';
 
-  const confirmed = window.PERSYSModal
-    ? await window.PERSYSModal.confirm(
-        confirmMsg,
-        confirmTitle,
-        isApprove ? 'Approve' : 'Disapprove',
-        'Cancel'
-      )
-    : window.confirm(confirmMsg);
+  if (isApprove) {
+    const confirmMsg = noDeduction
+      ? `Approve this ${r.leave_type_name} request (${r.total_leave_days} days)? No service credits will be deducted.`
+      : `Approve this request and deduct ${r.total_leave_days} days from the selected credit pool?`;
 
-  if (!confirmed) return;
+    const confirmed = window.PERSYSModal
+      ? await window.PERSYSModal.confirm(
+          confirmMsg,
+          'Approve Leave Request',
+          'Approve',
+          'Cancel'
+        )
+      : window.confirm(confirmMsg);
+
+    if (!confirmed) return;
+  } else {
+    const promptRes = await openDisapproveNotesPrompt(r);
+    if (!promptRes.confirmed) return;
+    disapprovalNotes = promptRes.notes;
+  }
 
   // Disable all action buttons on this row while processing
   const tr = document.querySelector(`tr[data-request-id="${rid}"]`);
@@ -821,7 +1073,8 @@ async function inlineDecision(r, targetStatus) {
         body: JSON.stringify({
           request_id: rid,
           target_status: targetStatus,
-          credit_type_id: creditTypeId || undefined,
+          credit_type_id: (!noDeduction && creditTypeId) ? creditTypeId : undefined,
+          disapproval_notes: !isApprove ? disapprovalNotes : undefined,
         })
       });
     } catch (networkErr) {
@@ -856,12 +1109,18 @@ async function inlineDecision(r, targetStatus) {
       allRequests[idx].status = targetStatus;
 
       if (targetStatus === 'Approved') {
-        // Map credit_type_id back to a name
-        allRequests[idx].credit_type_id = creditTypeId;
-        allRequests[idx].credit_type_name =
-          creditTypeId === '1' ? 'Local' :
-          creditTypeId === '2' ? 'National' :
-          creditTypeId === '3' ? 'Wellness' : 'Local';
+        if (noDeduction || result.no_deduction) {
+          allRequests[idx].credit_type_id = null;
+          allRequests[idx].credit_type_name = null;
+        } else {
+          allRequests[idx].credit_type_id = creditTypeId;
+          allRequests[idx].credit_type_name =
+            creditTypeId === '1' ? 'Local' :
+            creditTypeId === '2' ? 'National' :
+            creditTypeId === '3' ? 'Wellness' : 'Local';
+        }
+      } else {
+        allRequests[idx].disapproval_notes = result.disapproval_notes || disapprovalNotes || null;
       }
 
       // Clear the pool choice for this row (it's finalised now)
@@ -871,6 +1130,8 @@ async function inlineDecision(r, targetStatus) {
     // Re-render from filtered slice (preserves page + filters) and refresh Leave Reports
     applyFilters();
     rebuildAndRenderLeaveReports();
+
+    window.PERSYSLiveSync?.notifyChange(['leave_requests', 'service_credits']);
 
     if (window.PERSYSEmailQueue && typeof window.PERSYSEmailQueue.notifyQueued === 'function') {
       window.PERSYSEmailQueue.notifyQueued();
@@ -1009,14 +1270,24 @@ function openModal(r) {
   setText('txPosition', r.position);
   setText('txLeaveType', r.leave_type_name);
   setText('txReason', r.reason_details || 'Not provided');
-  setText('txStartDate', formatDateLong(r.start_datetime));
-  setText('txEndDate', formatDateLong(r.end_datetime));
+  setText('txStartDate', r.start_datetime ? formatDateLong(r.start_datetime) : 'TBD');
+  setText('txEndDate', r.end_datetime ? formatDateLong(r.end_datetime) : 'TBD');
   setText('txTotalDays', `${r.total_leave_days} Days`);
-  setText('txCreditType', r.credit_type_name ?? 'Not selected');
+  const noDeduction = isNoDeductionLeaveType(r.leave_type_name);
+  setText(
+    'txCreditType',
+    noDeduction
+      ? 'No credit deduction (Statutory Leave)'
+      : (r.credit_type_name ?? 'Not selected')
+  );
 
   // Credit balance / deduction (read-only computed display)
   const creditId = r.credit_type_id;
-  if (creditId && statusLow === 'approved') {
+  if (noDeduction && statusLow === 'approved') {
+    setText('txCurrentBalance', '—');
+    setText('txDeductionAmount', '0.00 Days (No deduction)');
+    setText('txRemainingBalance', '—');
+  } else if (creditId && statusLow === 'approved') {
     const balance =
       creditId == 1 ? Number(r.local_balance) :
         creditId == 2 ? Number(r.national_balance) :
@@ -1034,6 +1305,20 @@ function openModal(r) {
   // Audit trail
   setText('txReviewedBy', r.reviewer_name || '—');
   setText('txReviewedAt', r.reviewed_at ? formatDateLong(r.reviewed_at) : '—');
+
+  // Disapproval notes (only shown when disapproved/rejected and notes were provided)
+  const disBox = document.getElementById('txDisapprovalNotesBox');
+  const disTxt = document.getElementById('txDisapprovalNotesText');
+  const cleanNotes = String(r.disapproval_notes || '').trim();
+  if (disBox && disTxt) {
+    if ((statusLow === 'rejected' || statusLow === 'disapproved') && cleanNotes !== '') {
+      disTxt.textContent = cleanNotes;
+      disBox.style.display = 'block';
+    } else {
+      disTxt.textContent = '';
+      disBox.style.display = 'none';
+    }
+  }
 
   // Footer status badge
   const statusBadge = document.getElementById('txModalStatusBadge');
@@ -1287,6 +1572,9 @@ function resolveReportCreditPool(r) {
   if (cid === '1') return 'LOCAL';
   if (cid === '2') return 'NATIONAL';
   if (cid === '3') return 'WELLNESS';
+  const lt = String(r.leave_type_name ?? '').trim().toLowerCase();
+  if (lt.includes('maternity')) return 'MATERNITY';
+  if (lt.includes('paternity')) return 'PATERNITY';
   return '—';
 }
 

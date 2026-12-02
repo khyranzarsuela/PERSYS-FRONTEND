@@ -1017,6 +1017,15 @@
 
       <div class="u-lr-form-grid">
         <div class="u-lr-form-field full-span">
+          <label for="leaveSexSelect">Sex <span style="font-weight:500;opacity:0.7;">(Filter Leave Types)</span></label>
+          <select id="leaveSexSelect">
+            <option value="">All (Select Sex)</option>
+            <option value="M">M - Male</option>
+            <option value="F">F - Female</option>
+          </select>
+        </div>
+
+        <div class="u-lr-form-field full-span">
           <label for="leaveTypeSelect">Leave Type</label>
           <select id="leaveTypeSelect" name="leave_type_id" required>
             <option value="">Select Leave Type</option>
@@ -1024,12 +1033,18 @@
         </div>
 
         <div class="u-lr-form-field">
-          <label for="leaveStartDate">Start Date</label>
+          <label for="leaveStartDate">
+            Start Date
+            <span id="leaveStartDateOptionalHint" style="display:none;font-weight:500;opacity:0.75;">(Optional)</span>
+          </label>
           <input type="date" id="leaveStartDate" name="start_date" required />
         </div>
 
         <div class="u-lr-form-field">
-          <label for="leaveEndDate">End Date</label>
+          <label for="leaveEndDate">
+            End Date
+            <span id="leaveEndDateOptionalHint" style="display:none;font-weight:500;opacity:0.75;">(Optional)</span>
+          </label>
           <input type="date" id="leaveEndDate" name="end_date" required />
         </div>
 
@@ -1210,7 +1225,14 @@
           id="detailStatusNote"
           style="margin-top:10px; font-size:0.85rem; color:#888;"
         ></p>
-        <div class="modal-info-note" style="margin-top:10px;">
+        <div
+          id="detailDisapprovalNotesBox"
+          style="display:none; margin-top:10px; padding:11px 14px; border-radius:8px; background:#FEF2F2; border:1px solid #FECACA; border-left:4px solid #DC2626; color:#7F1D1D; font-size:0.84rem; line-height:1.45;"
+        >
+          <strong style="display:block; margin-bottom:4px; color:#991B1B;">Disapproval Notes:</strong>
+          <span id="detailDisapprovalNotesText" style="white-space:pre-wrap; word-break:break-word;"></span>
+        </div>
+        <div class="modal-info-note" id="detailInfoNote" style="margin-top:10px;">
           &#8505;&#65039; Approved leave requests may deduct from your service
           credit balance if applicable.
         </div>
@@ -1280,6 +1302,7 @@
   </div>
 
   <script src="../../scripts/user.js"></script>
+  <script src="../../scripts/liveSync.js"></script>
   <script src="../../scripts/apiErrorHandler.js"></script>
   <script src="../../scripts/userRequest.js"></script>
   <script src="../../scripts/settings.js"></script>

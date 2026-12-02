@@ -99,13 +99,6 @@
     dropdown.innerHTML =
       '<div class="sa-header">' +
         '<p class="sa-header-title">Switch account (No sign-in required)</p>' +
-        '<div class="sa-search-wrap">' +
-          '<input type="text" class="sa-search-input" placeholder="Search users..." ' +
-                 'autocomplete="off" aria-label="Search accounts" />' +
-          '<svg class="sa-search-icon" viewBox="0 0 24 24" aria-hidden="true">' +
-            '<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>' +
-          '</svg>' +
-        '</div>' +
       '</div>' +
       '<ul class="sa-account-list"></ul>' +
       '<p class="sa-empty">No accounts found</p>';
@@ -113,7 +106,6 @@
 
     var listEl = dropdown.querySelector('.sa-account-list');
     var emptyEl = dropdown.querySelector('.sa-empty');
-    var searchEl = dropdown.querySelector('.sa-search-input');
 
     // ── 3. API calls ─────────────────────────────────────────
     async function fetchAccounts() {
@@ -207,18 +199,7 @@
         listEl.appendChild(li);
       });
 
-      filter(searchEl.value);
-    }
-
-    function filter(query) {
-      var q = String(query || '').trim().toLowerCase();
-      var visible = 0;
-      listEl.querySelectorAll('.sa-account-item').forEach(function (li) {
-        var match = !q || li.dataset.search.indexOf(q) !== -1;
-        li.style.display = match ? '' : 'none';
-        if (match) visible++;
-      });
-      emptyEl.style.display = visible ? 'none' : 'block';
+      emptyEl.style.display = accounts.length ? 'none' : 'block';
     }
 
     function resolveRedirectUrl(redirectPath, view) {
@@ -284,7 +265,6 @@
       toggle.classList.add('is-open');
       toggle.setAttribute('aria-expanded', 'true');
       position();
-      setTimeout(function () { searchEl.focus(); }, 30);
     }
 
     function close() {
@@ -292,7 +272,6 @@
       dropdown.classList.remove('is-visible');
       toggle.classList.remove('is-open');
       toggle.setAttribute('aria-expanded', 'false');
-      searchEl.value = '';
     }
 
     toggle.addEventListener('click', function (e) {
@@ -311,8 +290,6 @@
         toggle.focus();
       }
     });
-
-    searchEl.addEventListener('input', function () { filter(this.value); });
 
     window.addEventListener('resize', close);
     sidebar.addEventListener('scroll', close);

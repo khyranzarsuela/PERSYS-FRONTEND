@@ -633,14 +633,14 @@ ul, ol {
   justify-content: flex-end;
   gap: 12px;
 }
-/* ── SHARED: Yellow CTA button ────────────────────────────── */
+/* ── SHARED: Primary Modal CTA button (Unified Green) ─────── */
 .btn-yellow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 10px 22px;
-  background-color: var(--clr-yellow-accent);
-  color: #1a1a1a;
+  background-color: #1B8A4B;
+  color: #ffffff;
   font-size: 0.875rem;
   font-weight: 700;
   border: none;
@@ -651,8 +651,8 @@ ul, ol {
   white-space: nowrap;
 }
 .btn-yellow:hover {
-  background-color: #e0b214;
-  box-shadow: 0 3px 10px rgba(245, 197, 24, 0.4);
+  background-color: #15703C;
+  box-shadow: 0 3px 10px rgba(27, 138, 75, 0.35);
 }
 .btn-yellow:active { transform: translateY(1px); }
 
@@ -1915,4 +1915,411 @@ html[data-theme="dark"] .peq-footer a {
     right: 12px;
     bottom: 12px;
   }
+}
+
+/* ============================================================
+   UNIFIED TOPBAR LIVE DATE & TIME (Dashboard through Reports)
+   ============================================================ */
+.topbar-datetime {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  line-height: 1.3;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.topbar-datetime-date,
+.topbar-date {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.topbar-datetime-time,
+.topbar-time {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.75);
+  white-space: nowrap;
+}
+
+.topbar-datetime + .hamburger {
+  margin-left: 8px;
+}
+
+@media (max-width: 640px) {
+  .topbar-datetime {
+    display: none;
+  }
+  .topbar-datetime + .hamburger {
+    margin-left: auto;
+  }
+}
+
+/* ============================================================
+   UNIFIED CUSTOM FILTER DROPDOWN (Rounded Pill + Popover Menu)
+   ============================================================ */
+.persys-filter-dd {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.persys-filter-dd--full {
+  display: block;
+  width: 100%;
+}
+
+.persys-filter-dd-native {
+  position: absolute !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+}
+
+.persys-filter-dd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  min-width: 140px;
+  min-height: 40px;
+  background: #ffffff;
+  color: #374151;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.25;
+  border: 1.5px solid #d0c8e8;
+  border-radius: 10px;
+  cursor: pointer;
+  box-sizing: border-box;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.persys-filter-dd--full .persys-filter-dd-btn {
+  width: 100%;
+  min-width: 0;
+}
+
+.persys-filter-dd-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.persys-filter-dd-btn:hover,
+.persys-filter-dd-btn:focus-visible,
+.persys-filter-dd.is-open .persys-filter-dd-btn {
+  border-color: #6B0FBA;
+  box-shadow: 0 0 0 3px rgba(107, 15, 186, 0.14);
+  outline: none;
+}
+
+.persys-filter-dd-chevron {
+  width: 13px;
+  height: 13px;
+  stroke: #374151;
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.persys-filter-dd.is-open .persys-filter-dd-chevron {
+  transform: rotate(180deg);
+}
+
+.persys-filter-dd-panel {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: 280px;
+  max-height: 260px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #e2dce8;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(24, 16, 48, 0.14);
+  z-index: 60;
+  padding: 4px 0;
+  box-sizing: border-box;
+}
+
+.persys-filter-dd.is-align-right .persys-filter-dd-panel {
+  left: auto;
+  right: 0;
+}
+
+.persys-filter-dd.is-open .persys-filter-dd-panel {
+  display: block;
+}
+
+.persys-filter-dd-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 16px;
+  text-align: left;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: #333333;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+  white-space: nowrap;
+}
+
+.persys-filter-dd-item:hover {
+  background: #f3eeff;
+  color: #4A0080;
+}
+
+.persys-filter-dd-item.is-selected {
+  background: #f5f0ff;
+  color: #6B0FBA;
+  font-weight: 600;
+}
+
+.persys-filter-dd-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Dark mode for unified filter dropdown */
+html[data-theme="dark"] .persys-filter-dd-btn {
+  background: #2b2436;
+  border-color: #484052;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .persys-filter-dd-chevron {
+  stroke: #ffffff;
+}
+
+html[data-theme="dark"] .persys-filter-dd-btn:hover,
+html[data-theme="dark"] .persys-filter-dd-btn:focus-visible,
+html[data-theme="dark"] .persys-filter-dd.is-open .persys-filter-dd-btn {
+  border-color: #F5C518;
+  box-shadow: 0 0 0 3px rgba(245, 197, 24, 0.16);
+}
+
+html[data-theme="dark"] .persys-filter-dd-panel {
+  background: #26212e;
+  border-color: #484052;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .persys-filter-dd-item {
+  color: #f0ecf8;
+}
+
+html[data-theme="dark"] .persys-filter-dd-item:hover {
+  background: #362d47;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .persys-filter-dd-item.is-selected {
+  background: #3d3154;
+  color: #F5C518;
+}
+
+/* ============================================================
+   PERSYS REAL-TIME LIVE SYNC — TOASTS & HIGHLIGHT FLASH
+   ============================================================ */
+.persys-live-toast-stack {
+  position: fixed;
+  top: calc(var(--topbar-height, 64px) + 14px);
+  right: 20px;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: min(360px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.persys-live-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e5dff5;
+  border-left: 4px solid #6B0FBA;
+  box-shadow: 0 10px 28px rgba(34, 16, 66, 0.16);
+  color: #1f1a2d;
+  opacity: 0;
+  transform: translateX(18px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.persys-live-toast.is-visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.persys-live-toast.is-leaving {
+  opacity: 0;
+  transform: translateX(18px);
+}
+
+.persys-live-toast--success {
+  border-left-color: #1B8A4B;
+}
+
+.persys-live-toast--warning {
+  border-left-color: #D97706;
+}
+
+.persys-live-toast--info {
+  border-left-color: #6B0FBA;
+}
+
+.persys-live-toast-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+  background: #f3eeff;
+  color: #6B0FBA;
+}
+
+.persys-live-toast--success .persys-live-toast-icon {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.persys-live-toast--warning .persys-live-toast-icon {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.persys-live-toast-icon svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.persys-live-toast-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.persys-live-toast-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #1a1528;
+}
+
+.persys-live-toast-msg {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #564f68;
+  margin-top: 2px;
+  word-break: break-word;
+}
+
+.persys-live-toast-close {
+  background: transparent;
+  border: none;
+  color: #8c84a0;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+  flex-shrink: 0;
+}
+
+.persys-live-toast-close:hover {
+  color: #1a1528;
+}
+
+@keyframes persysLiveFlash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(27, 138, 75, 0.45);
+    background-color: rgba(220, 252, 231, 0.7);
+  }
+  55% {
+    box-shadow: 0 0 0 6px rgba(27, 138, 75, 0.12);
+    background-color: rgba(220, 252, 231, 0.35);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(27, 138, 75, 0);
+  }
+}
+
+.persys-live-flash {
+  animation: persysLiveFlash 1.4s ease-out;
+  border-radius: 8px;
+}
+
+html[data-theme="dark"] .persys-live-toast {
+  background: #26212e;
+  border-color: #484052;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48);
+  color: #f5f2fa;
+}
+
+html[data-theme="dark"] .persys-live-toast-title {
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .persys-live-toast-msg {
+  color: #cfc6df;
+}
+
+html[data-theme="dark"] .persys-live-toast-close {
+  color: #a89ec0;
+}
+
+html[data-theme="dark"] .persys-live-toast-close:hover {
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .persys-live-toast--info .persys-live-toast-icon {
+  background: rgba(167, 139, 250, 0.2);
+  color: #d8b4fe;
+}
+
+html[data-theme="dark"] .persys-live-toast--success .persys-live-toast-icon {
+  background: rgba(34, 197, 94, 0.2);
+  color: #4ade80;
+}
+
+html[data-theme="dark"] .persys-live-toast--warning .persys-live-toast-icon {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
 }

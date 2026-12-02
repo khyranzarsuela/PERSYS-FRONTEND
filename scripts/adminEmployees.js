@@ -814,6 +814,7 @@ masterFilePreview.addEventListener('click', async function (event) {
 
         // Refresh employee records without refreshing the page.
         await loadEmployeeRecords();
+        window.PERSYSLiveSync?.notifyChange(["employees", "profile"]);
 
     } catch (error) {
 
@@ -904,6 +905,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   loadAdminSidebar();
   loadEmployeeRecords();
+
+  // Real-time live sync for Teaching, Non-Teaching & Accounts tables (skips while editing a dialog)
+  window.PERSYSLiveSync?.subscribe(["employees", "profile"], async () => {
+    const openDialog = document.querySelector("dialog[open]");
+    if (openDialog) return;
+    await loadEmployeeRecords();
+    window.PERSYSLiveSync.flashElement(".records-card");
+  });
 });
 
 async function loadEmployeeRecords() {
@@ -1784,6 +1793,7 @@ if (addEmployeeForm) {
 
       // Refresh Teaching, Non-Teaching, and Accounts tables.
       await loadEmployeeRecords();
+      window.PERSYSLiveSync?.notifyChange(["employees", "profile"]);
 
       // Show the existing success dialog.
       const successDialog =
@@ -1885,6 +1895,7 @@ if (createAccountForm) {
 
             // Refresh Accounts table after successful creation.
             await loadEmployeeRecords();
+            window.PERSYSLiveSync?.notifyChange(["employees", "profile"]);
 
             showMasterFileNotification(
                 "success",
@@ -2283,6 +2294,7 @@ accountActionConfirmSubmitBtn?.addEventListener("click", async function () {
         closeAccountActionConfirm();
         populateViewAccountModal(currentViewedEmployee);
         await loadEmployeeRecords();
+        window.PERSYSLiveSync?.notifyChange(["employees", "profile"]);
 
         showMasterFileNotification(
             "success",
@@ -2476,6 +2488,7 @@ editEmployeeForm?.addEventListener("submit", async function (event) {
 
         // Reload Teaching, Non-Teaching, and Accounts records.
         await loadEmployeeRecords();
+        window.PERSYSLiveSync?.notifyChange(["employees", "profile"]);
 
         // Display success notification.
         showMasterFileNotification(

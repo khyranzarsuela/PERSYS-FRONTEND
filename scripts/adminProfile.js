@@ -631,6 +631,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
 
             await loadAdminProfile();
+            window.PERSYSLiveSync?.notifyChange(["profile"]);
             closeEditProfileModal();
         } catch (err) {
             console.error("Update profile error:", err);
@@ -647,4 +648,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     await loadAdminProfile();
+
+    // Real-time live sync for Admin / Principal profile changes
+    window.PERSYSLiveSync?.subscribe(["profile"], async () => {
+        const modalOpen = editModalOverlay && editModalOverlay.classList.contains("is-open");
+        if (modalOpen) return;
+        await loadAdminProfile();
+        window.PERSYSLiveSync.flashElement(".profile-cards-grid");
+    });
 });

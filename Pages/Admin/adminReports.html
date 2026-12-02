@@ -541,21 +541,28 @@
               position: sticky;
               top: 0;
               z-index: 2;
-              background: #ede9f5;
-              color: #1A1A2E;
-              font-weight: 800;
+              background: #faf8f3;
+              color: #374151;
+              font-weight: 700;
               padding: 11px 14px;
-              border-bottom: 1px solid #d5cae9;
+              box-shadow: 0 2px 0 #DDD6C8;
+              border-bottom: 1px solid #DDD6C8;
               white-space: nowrap;
+            }
+            .rep-data-table tbody tr:nth-child(odd) {
+              background: #faf7ff;
+            }
+            .rep-data-table tbody tr:nth-child(even) {
+              background: #ffffff;
             }
             .rep-data-table tbody td {
               padding: 11px 14px;
               border-bottom: 1px solid #f0ebfc;
-              color: #1f2937;
+              color: #4b5563;
               vertical-align: middle;
             }
             .rep-data-table tbody tr:hover {
-              background: #faf8ff;
+              background: #f3eeff;
             }
             .rep-inclusive-cell {
               display: flex;
@@ -891,6 +898,7 @@
   </div>
 
   <script src="../../scripts/admin.js"></script>
+  <script src="../../scripts/liveSync.js"></script>
   <script src="../../scripts/apiErrorHandler.js"></script>
   <script src="../../scripts/adminReports.js"></script>
   <script src="../../scripts/settings.js"></script>

@@ -200,11 +200,6 @@
         <h1 class="topbar-title">Settings &amp; Accessibility</h1>
 
         <div class="topbar-right">
-          <div class="topbar-datetime" aria-live="polite">
-            <span class="topbar-datetime-date" id="topbarDate">—</span>
-            <span class="topbar-datetime-time" id="topbarTime">—</span>
-          </div>
-
           <button
             class="hamburger"
             id="hamburger"
@@ -678,39 +673,8 @@
   </div>
 
   <script src="../../scripts/user.js"></script>
+  <script src="../../scripts/liveSync.js"></script>
   <script src="../../scripts/settings.js"></script>
-  <script>
-    /* Live clock + date display in topbar */
-    (function () {
-      const dateEl = document.getElementById("topbarDate");
-      const timeEl = document.getElementById("topbarTime");
-
-      function pad(n) { return String(n).padStart(2, "0"); }
-
-      function tick() {
-        const now   = new Date();
-        const days  = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-        const months= ["Jan","Feb","Mar","Apr","May","Jun",
-                       "Jul","Aug","Sep","Oct","Nov","Dec"];
-        const day   = days[now.getDay()];
-        const mon   = months[now.getMonth()];
-        const date  = now.getDate();
-        const yr    = now.getFullYear();
-
-        let h   = now.getHours();
-        const m = pad(now.getMinutes());
-        const s = pad(now.getSeconds());
-        const ampm = h >= 12 ? "PM" : "AM";
-        h = h % 12 || 12;
-
-        if (dateEl) dateEl.textContent = `${day}, ${mon} ${date}, ${yr}`;
-        if (timeEl) timeEl.textContent = `${h}:${m}:${s} ${ampm}`;
-      }
-
-      tick();
-      setInterval(tick, 1000);
-    })();
-  </script>
   <script src="../../scripts/switchAccount.js"></script>
 </body>
 </html>

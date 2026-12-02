@@ -427,28 +427,25 @@
     }
 
     .tx-reports-table thead tr {
-      background: #ede9f5;
+      background: #faf8f3;
     }
 
     .tx-reports-table thead th {
       position: sticky;
       top: 0;
       z-index: 2;
-      background: #ede9f5;
+      background: #faf8f3;
       box-shadow: 0 2px 0 #DDD6C8;
       padding: 13px 20px;
       text-align: left;
       font-weight: 700;
-      color: #1A1A2E;
+      color: #374151;
       white-space: nowrap;
     }
 
-    .tx-reports-table tbody tr {
-      background: #fff;
-    }
-    .tx-reports-table tbody tr:hover {
-      background: #f8f5ff;
-    }
+    .tx-reports-table tbody tr:nth-child(odd)  { background: #faf7ff; }
+    .tx-reports-table tbody tr:nth-child(even) { background: #fff; }
+    .tx-reports-table tbody tr:hover           { background: #f3eeff; }
 
     .tx-reports-table tbody td {
       padding: 13px 20px;
@@ -1563,17 +1560,31 @@
             <form id="principalLeaveAppForm">
               <div class="p-lr-form-grid">
                 <div class="p-lr-form-field full-span">
+                  <label for="pLeaveSexSelect">Sex <span style="font-weight:500;opacity:0.7;">(Filter Leave Types)</span></label>
+                  <select id="pLeaveSexSelect">
+                    <option value="">All (Select Sex)</option>
+                    <option value="M">M - Male</option>
+                    <option value="F">F - Female</option>
+                  </select>
+                </div>
+                <div class="p-lr-form-field full-span">
                   <label for="pLeaveTypeSelect">Leave Type</label>
                   <select id="pLeaveTypeSelect" required>
                     <option value="">Select Leave Type</option>
                   </select>
                 </div>
                 <div class="p-lr-form-field">
-                  <label for="pLeaveStartDate">Start Date</label>
+                  <label for="pLeaveStartDate">
+                    Start Date
+                    <span id="pLeaveStartDateOptionalHint" style="display:none;font-weight:500;opacity:0.75;">(Optional)</span>
+                  </label>
                   <input type="date" id="pLeaveStartDate" required />
                 </div>
                 <div class="p-lr-form-field">
-                  <label for="pLeaveEndDate">End Date</label>
+                  <label for="pLeaveEndDate">
+                    End Date
+                    <span id="pLeaveEndDateOptionalHint" style="display:none;font-weight:500;opacity:0.75;">(Optional)</span>
+                  </label>
                   <input type="date" id="pLeaveEndDate" required />
                 </div>
                 <div class="p-lr-form-field full-span">
@@ -1782,6 +1793,13 @@
           <span class="tx-audit-label">Reviewed On:</span>
           <span class="tx-audit-value" id="txReviewedAt">—</span>
         </div>
+        <div
+          id="txDisapprovalNotesBox"
+          style="display:none;margin-top:10px;padding:10px 12px;border-radius:8px;background:#FEF2F2;border:1px solid #FECACA;border-left:4px solid #DC2626;color:#7F1D1D;font-size:0.82rem;line-height:1.45;"
+        >
+          <strong style="display:block;margin-bottom:3px;color:#991B1B;">Disapproval Notes:</strong>
+          <span id="txDisapprovalNotesText" style="white-space:pre-wrap;word-break:break-word;"></span>
+        </div>
       </div>
 
       <!-- Modal footer — status pill left, Close button right -->
@@ -1798,7 +1816,92 @@
   </div>
   <!-- END MODAL -->
 
+  <!-- ══════════════════════════════════════════════════════
+       DISAPPROVE LEAVE REQUEST MODAL (With Optional Notes)
+  ══════════════════════════════════════════════════════ -->
+  <div
+    class="modal-overlay"
+    id="txDisapproveModal"
+    style="display:none;z-index:210;"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="txDisapproveModalTitle"
+  >
+    <div class="modal-box" style="max-width:460px;width:92%;">
+      <div class="modal-header">
+        <h2 id="txDisapproveModalTitle">Disapprove Leave Request</h2>
+      </div>
+      <div class="modal-body">
+        <p id="txDisapproveModalSubtitle" style="margin:0 0 12px;font-size:0.9rem;">
+          Disapprove this leave request? No service credits will be deducted.
+        </p>
+        <label
+          for="txDisapproveNotesInput"
+          style="display:block;font-size:0.83rem;font-weight:700;margin-bottom:6px;"
+        >
+          Disapproval Notes <span style="font-weight:500;opacity:0.7;">(Optional)</span>
+        </label>
+        <textarea
+          id="txDisapproveNotesInput"
+          rows="4"
+          maxlength="1000"
+          placeholder="Add a note or reason for the employee (e.g., incomplete supporting documents, conflicting schedule)..."
+          style="width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid #d5cfe6;border-radius:10px;font:inherit;font-size:0.86rem;resize:vertical;outline:none;"
+        ></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="txDisapproveCancelBtn" class="btn-secondary">Cancel</button>
+        <button
+          type="button"
+          id="txDisapproveConfirmBtn"
+          class="btn-yellow"
+          style="background:#DC2626;color:#ffffff;"
+        >
+          Disapprove
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       PRINCIPAL PERSONAL REQUEST DETAILS MODAL
+  ══════════════════════════════════════════════════════ -->
+  <div
+    class="modal-overlay"
+    id="pLrDetailsModal"
+    style="display:none;z-index:205;"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="pLrDetailsTitle"
+  >
+    <div class="modal-box" style="max-width:460px;width:92%;">
+      <div class="modal-header">
+        <h2 id="pLrDetailsTitle">Request Details</h2>
+      </div>
+      <div class="modal-body">
+        <div class="tx-detail-row"><span class="tx-detail-label">Request Number</span><span class="tx-detail-value" id="pDetailReqNumber">—</span></div>
+        <div class="tx-detail-row"><span class="tx-detail-label">Status</span><span class="tx-detail-value" id="pDetailStatus">—</span></div>
+        <div class="tx-detail-row"><span class="tx-detail-label">Leave Type</span><span class="tx-detail-value" id="pDetailLeaveType">—</span></div>
+        <div class="tx-detail-row"><span class="tx-detail-label">Start Date</span><span class="tx-detail-value" id="pDetailStartDate">—</span></div>
+        <div class="tx-detail-row"><span class="tx-detail-label">End Date</span><span class="tx-detail-value" id="pDetailEndDate">—</span></div>
+        <div class="tx-detail-row"><span class="tx-detail-label">Total Leave Days</span><span class="tx-detail-value" id="pDetailTotalDays">—</span></div>
+        <p id="pDetailStatusNote" style="margin:12px 0 0;font-size:0.85rem;color:#6b7280;"></p>
+        <div
+          id="pDetailDisapprovalNotesBox"
+          style="display:none;margin-top:10px;padding:10px 12px;border-radius:8px;background:#FEF2F2;border:1px solid #FECACA;border-left:4px solid #DC2626;color:#7F1D1D;font-size:0.83rem;line-height:1.45;"
+        >
+          <strong style="display:block;margin-bottom:3px;color:#991B1B;">Disapproval Notes:</strong>
+          <span id="pDetailDisapprovalNotesText" style="white-space:pre-wrap;word-break:break-word;"></span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="pDetailCloseBtn" class="btn-yellow">&#8592; Back</button>
+      </div>
+    </div>
+  </div>
+
   <script src="../../scripts/admin.js"></script>
+  <script src="../../scripts/liveSync.js"></script>
   <script src="../../scripts/apiErrorHandler.js"></script>
   <script src="../../scripts/adminTransactions.js"></script>
   <script src="../../scripts/settings.js"></script>

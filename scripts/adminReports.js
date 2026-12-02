@@ -359,41 +359,67 @@ async function initPrincipalReportsTables() {
     renderPrincipalLeaveReportsTable();
   });
 
-  try {
-    const [scRes, txRes, holRes] = await Promise.all([
-      fetch(SC_SUMMARY_API, { method: 'GET', credentials: 'include', cache: 'no-store' }),
-      fetch(TX_API, { method: 'GET', credentials: 'include', cache: 'no-store' }),
-      fetch(HOLIDAYS_LIST_API, { method: 'GET', credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' } }).catch(() => null)
-    ]);
+  async function loadPrincipalReportsData(preserveFilters = false) {
+    try {
+      const [scRes, txRes, holRes] = await Promise.all([
+        fetch(SC_SUMMARY_API, { method: 'GET', credentials: 'include', cache: 'no-store' }),
+        fetch(TX_API, { method: 'GET', credentials: 'include', cache: 'no-store' }),
+        fetch(HOLIDAYS_LIST_API, { method: 'GET', credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' } }).catch(() => null)
+      ]);
 
-    const holidayMap = new Map();
-    if (holRes && holRes.ok) {
-      const holJson = await holRes.json().catch(() => null);
-      const list = Array.isArray(holJson?.data?.holidays) ? holJson.data.holidays : [];
-      list.forEach(h => {
-        const ymd = String(h.holiday_date || h.date || '').trim().slice(0, 10);
-        if (ymd && h.name) {
-          holidayMap.set(ymd, { name: String(h.name).trim(), source: h.source || 'API' });
-        }
-      });
-    }
+      const holidayMap = new Map();
+      if (holRes && holRes.ok) {
+        const holJson = await holRes.json().catch(() => null);
+        const list = Array.isArray(holJson?.data?.holidays) ? holJson.data.holidays : [];
+        list.forEach(h => {
+          const ymd = String(h.holiday_date || h.date || '').trim().slice(0, 10);
+          if (ymd && h.name) {
+            holidayMap.set(ymd, { name: String(h.name).trim(), source: h.source || 'API' });
+          }
+        });
+      }
 
-    const scJson = await scRes.json().catch(() => null);
-    if (scJson?.success && Array.isArray(scJson.data?.personnel_records)) {
-      scRecords = scJson.data.personnel_records;
-      scFiltered = [...scRecords];
-      renderPrincipalScRecordsTable();
-    }
+      const scJson = await scRes.json().catch(() => null);
+      if (scJson?.success && Array.isArray(scJson.data?.personnel_records)) {
+        scRecords = scJson.data.personnel_records;
+        const sq = (scSearchEl?.value || '').trim().toLowerCase();
+        scFiltered = scRecords.filter(r =>
+          !sq ||
+          String(r.employee_number || '').toLowerCase().includes(sq) ||
+          String(r.employee_name || '').toLowerCase().includes(sq) ||
+          String(r.role || '').toLowerCase().includes(sq)
+        );
+        if (!preserveFilters) scPage = 1;
+        renderPrincipalScRecordsTable();
+      }
 
-    const txJson = await txRes.json().catch(() => null);
-    if (txJson?.success && Array.isArray(txJson.data?.requests)) {
-      lrRows = expandApprovedLeavesForReport(txJson.data.requests, holidayMap);
-      lrFiltered = [...lrRows];
-      renderPrincipalLeaveReportsTable();
+      const txJson = await txRes.json().catch(() => null);
+      if (txJson?.success && Array.isArray(txJson.data?.requests)) {
+        lrRows = expandApprovedLeavesForReport(txJson.data.requests, holidayMap);
+        const lq = (lrSearchEl?.value || '').trim().toLowerCase();
+        lrFiltered = lrRows.filter(r =>
+          !lq ||
+          String(r.employee_number || '').toLowerCase().includes(lq) ||
+          String(r.employee_name || '').toLowerCase().includes(lq) ||
+          String(r.type_of_leave || '').toLowerCase().includes(lq) ||
+          String(r.inclusive_date || '').toLowerCase().includes(lq) ||
+          String(r.holiday_name || '').toLowerCase().includes(lq)
+        );
+        if (!preserveFilters) lrPage = 1;
+        renderPrincipalLeaveReportsTable();
+      }
+    } catch (err) {
+      console.error('Principal reports tables load error:', err);
     }
-  } catch (err) {
-    console.error('Principal reports tables load error:', err);
   }
+
+  await loadPrincipalReportsData(false);
+
+  // Real-time live sync for Principal Reports tables (Service Credits, Leave Reports, Holidays)
+  window.PERSYSLiveSync?.subscribe(['service_credits', 'leave_requests', 'holidays'], async () => {
+    await loadPrincipalReportsData(true);
+    window.PERSYSLiveSync.flashElement('#principalReportsTablesContainer');
+  });
 
   function fmtNum(v) {
     const n = Number(v ?? 0);
@@ -687,9 +713,20 @@ async function initPrincipalReportsTables() {
         ? new Date(String(r.date_filed).replace(' ', 'T')).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
         : '—';
       const cid = String(r.credit_type_id ?? '');
+      const ltLow = String(r.leave_type_name ?? '').trim().toLowerCase();
       const typeOfLeave = r.credit_type_name
         ? String(r.credit_type_name).toUpperCase()
-        : (cid === '1' ? 'LOCAL' : cid === '2' ? 'NATIONAL' : cid === '3' ? 'WELLNESS' : '—');
+        : (cid === '1'
+          ? 'LOCAL'
+          : cid === '2'
+            ? 'NATIONAL'
+            : cid === '3'
+              ? 'WELLNESS'
+              : ltLow.includes('maternity')
+                ? 'MATERNITY'
+                : ltLow.includes('paternity')
+                  ? 'PATERNITY'
+                  : '—');
 
       const sParts = String(r.start_datetime || '').slice(0, 10).split('-').map(Number);
       const eParts = String(r.end_datetime || r.start_datetime || '').slice(0, 10).split('-').map(Number);

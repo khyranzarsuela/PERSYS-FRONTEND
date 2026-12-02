@@ -435,6 +435,11 @@
 
     fetchAndRenderMonth();
 
+    // Real-time live sync when holidays change or leave requests are approved/updated
+    window.PERSYSLiveSync?.subscribe(["holidays", "leave_requests"], () => {
+      fetchAndRenderMonth();
+    });
+
     return {
       refresh: fetchAndRenderMonth
     };

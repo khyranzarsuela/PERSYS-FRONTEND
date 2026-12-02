@@ -209,3 +209,44 @@
   });
 
 })();
+
+/* ============================================================
+   SHARED USER TOPBAR LIVE DATE & TIME
+   Runs on any user page containing #topbarDate / #topbarTime
+   (Dashboard, Profile, Service Credits, Leave Request — not Settings)
+   ============================================================ */
+(function () {
+  if (window.__PERSYS_USER_CLOCK_STARTED) return;
+  const dateEl = document.getElementById('topbarDate');
+  const timeEl = document.getElementById('topbarTime');
+  if (!dateEl && !timeEl) return;
+  window.__PERSYS_USER_CLOCK_STARTED = true;
+
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function pad(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function tick() {
+    const now = new Date();
+    const day = days[now.getDay()];
+    const mon = months[now.getMonth()];
+    const date = now.getDate();
+    const yr = now.getFullYear();
+
+    let h = now.getHours();
+    const m = pad(now.getMinutes());
+    const s = pad(now.getSeconds());
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+
+    if (dateEl) dateEl.textContent = `${day}, ${mon} ${date}, ${yr}`;
+    if (timeEl) timeEl.textContent = `${h}:${m}:${s} ${ampm}`;
+  }
+
+  tick();
+  setInterval(tick, 1000);
+})();

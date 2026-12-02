@@ -742,6 +742,12 @@
         loadSystemJobsOverview(jobsApiUrl);
       });
     }
+
+    if (window.PERSYSLiveSync) {
+      window.PERSYSLiveSync.subscribe(['jobs'], function () {
+        loadSystemJobsOverview(jobsApiUrl);
+      });
+    }
   }
 
   function showJobFeedback(message, isError) {
@@ -1279,6 +1285,7 @@
           }
           showHolidayFeedback(result.message || ('Removed "' + name + '".'), false);
           loadHolidays();
+          if (window.PERSYSLiveSync) window.PERSYSLiveSync.notifyChange(['holidays']);
         })
         .catch(function () {
           showHolidayFeedback('Network error while deleting manual holiday.', true);
@@ -1322,6 +1329,7 @@
             }
             showHolidayFeedback(result.message || 'Philippine holidays synced successfully.', false);
             loadHolidays();
+            if (window.PERSYSLiveSync) window.PERSYSLiveSync.notifyChange(['holidays', 'jobs']);
             if (jobsApiUrl && document.getElementById('systemJobsSection')) {
               loadSystemJobsOverview(jobsApiUrl);
             }
@@ -1386,6 +1394,7 @@
             addForm.reset();
             showHolidayFeedback(result.message || 'School / local holiday added.', false);
             loadHolidays();
+            if (window.PERSYSLiveSync) window.PERSYSLiveSync.notifyChange(['holidays']);
           })
           .catch(function () {
             showHolidayFeedback('Unable to reach server while saving holiday.', true);
@@ -1403,6 +1412,12 @@
     if (filterSourceEl) filterSourceEl.addEventListener('change', renderHolidaysTable);
 
     loadHolidays();
+
+    if (window.PERSYSLiveSync) {
+      window.PERSYSLiveSync.subscribe(['holidays'], function () {
+        loadHolidays();
+      });
+    }
   }
 
 })();

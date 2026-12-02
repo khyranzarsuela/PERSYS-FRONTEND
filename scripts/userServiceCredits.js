@@ -21,6 +21,28 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   wireHistoryFilters();
   await loadServiceCredits();
+
+  // Real-time live sync when Admin uploads service credits or approves a leave deduction
+  window.PERSYSLiveSync?.subscribe(["service_credits", "leave_requests"], async () => {
+    const before = {
+      local: document.getElementById("scLocalBalance")?.textContent,
+      national: document.getElementById("scNationalBalance")?.textContent,
+      wellness: document.getElementById("scWellnessBalance")?.textContent
+    };
+
+    await loadServiceCredits(true);
+
+    [
+      ["local", "scLocalBalance"],
+      ["national", "scNationalBalance"],
+      ["wellness", "scWellnessBalance"]
+    ].forEach(([key, id]) => {
+      const el = document.getElementById(id);
+      if (el && el.textContent !== before[key]) {
+        window.PERSYSLiveSync.flashElement(el.closest(".sc-balance-card") || el);
+      }
+    });
+  });
 });
 
 function wireHistoryFilters() {
@@ -28,12 +50,12 @@ function wireHistoryFilters() {
   const typeEl = document.getElementById("scHistoryTypeFilter");
   const statusEl = document.getElementById("scHistoryStatusFilter");
 
-  searchEl?.addEventListener("input", applyHistoryFilters);
-  typeEl?.addEventListener("change", applyHistoryFilters);
-  statusEl?.addEventListener("change", applyHistoryFilters);
+  searchEl?.addEventListener("input", () => applyHistoryFilters(false));
+  typeEl?.addEventListener("change", () => applyHistoryFilters(false));
+  statusEl?.addEventListener("change", () => applyHistoryFilters(false));
 }
 
-async function loadServiceCredits() {
+async function loadServiceCredits(silent = false) {
   const tbody = document.getElementById("scHistoryTableBody");
 
   try {
@@ -129,10 +151,10 @@ async function loadServiceCredits() {
     setCardVal("scLocalEarned", locEarned);
     setCardVal("scLocalUsed", locUsed);
 
-    applyHistoryFilters();
+    applyHistoryFilters(silent);
   } catch (error) {
     console.error("Service credits loading error:", error);
-    if (tbody) {
+    if (!silent && tbody) {
       tbody.innerHTML =
         `<tr><td colspan="5" style="text-align:center;padding:24px;color:#9ca3af;font-style:italic;">
            Unable to load service credit history. Please refresh.
@@ -141,7 +163,7 @@ async function loadServiceCredits() {
   }
 }
 
-function applyHistoryFilters() {
+function applyHistoryFilters(preservePage = false) {
   const q = (document.getElementById("scHistorySearch")?.value ?? "").trim().toLowerCase();
   const typeVal = (document.getElementById("scHistoryTypeFilter")?.value ?? "all").toLowerCase();
   const statusVal = (document.getElementById("scHistoryStatusFilter")?.value ?? "all").toLowerCase();
@@ -160,7 +182,9 @@ function applyHistoryFilters() {
     return true;
   });
 
-  currentPage = 1;
+  if (!preservePage) {
+    currentPage = 1;
+  }
   renderHistoryPage();
 }
 

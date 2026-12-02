@@ -37,6 +37,26 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   applyScFilters();
   applyLeaveFilters();
+
+  // Real-time live sync for Service Credit Upload History & Leave Request History
+  window.PERSYSLiveSync?.subscribe(['service_credits', 'leave_requests'], async ({ changedDomains }) => {
+    if (changedDomains.includes('service_credits')) {
+      const savedScPage = scCurrentPage;
+      await loadServiceCreditHistory();
+      applyScFilters();
+      scCurrentPage = savedScPage;
+      if (typeof renderScTable === 'function') renderScTable();
+      window.PERSYSLiveSync.flashElement('#scHistoryTableBody');
+    }
+    if (changedDomains.includes('leave_requests')) {
+      const savedLrPage = leaveCurrentPage;
+      await loadLeaveHistory();
+      applyLeaveFilters();
+      leaveCurrentPage = savedLrPage;
+      if (typeof renderLeaveTable === 'function') renderLeaveTable();
+      window.PERSYSLiveSync.flashElement('#leaveHistoryTableBody');
+    }
+  });
 });
 
 /* ═══════════════════════════════════════════════════════════════

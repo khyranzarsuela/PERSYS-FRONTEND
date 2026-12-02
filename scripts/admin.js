@@ -1014,3 +1014,240 @@
     initEmailQueueWidget();
   }
 })();
+
+/* ============================================================
+   UNIFIED ADMIN TOPBAR LIVE DATE & TIME (Dashboard to Reports)
+   Matches User topbar design: Wed, Dec 2, 2026 / 10:36:29 PM
+   Excluded on adminSettings.html
+   ============================================================ */
+(function () {
+  const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function pad(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function initAdminTopbarClock() {
+    if (/adminSettings\.html$/i.test(window.location.pathname || '')) {
+      return;
+    }
+
+    const topbar = document.querySelector('header.topbar');
+    if (!topbar) return;
+
+    // Reuse existing clock block if page (e.g., adminDashboard.html) already has one
+    let existing = topbar.querySelector('.topbar-datetime');
+    if (existing) {
+      return;
+    }
+
+    const wrap = document.createElement('div');
+    wrap.className = 'topbar-datetime';
+    wrap.setAttribute('aria-live', 'off');
+
+    const dateEl = document.createElement('span');
+    dateEl.className = 'topbar-datetime-date';
+    dateEl.id = 'topbarDate';
+    dateEl.textContent = '—';
+
+    const timeEl = document.createElement('span');
+    timeEl.className = 'topbar-datetime-time';
+    timeEl.id = 'topbarTime';
+    timeEl.textContent = '—';
+
+    wrap.append(dateEl, timeEl);
+
+    const hamburger = topbar.querySelector('#hamburger, .hamburger');
+    if (hamburger) {
+      topbar.insertBefore(wrap, hamburger);
+    } else {
+      topbar.appendChild(wrap);
+    }
+
+    function tick() {
+      const now = new Date();
+      const day = DAYS[now.getDay()];
+      const mon = MONTHS[now.getMonth()];
+      const date = now.getDate();
+      const yr = now.getFullYear();
+
+      let h = now.getHours();
+      const m = pad(now.getMinutes());
+      const s = pad(now.getSeconds());
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+
+      dateEl.textContent = `${day}, ${mon} ${date}, ${yr}`;
+      timeEl.textContent = `${h}:${m}:${s} ${ampm}`;
+    }
+
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAdminTopbarClock);
+  } else {
+    initAdminTopbarClock();
+  }
+})();
+
+/* ============================================================
+   UNIFIED CUSTOM FILTER DROPDOWN ENHANCER (ADMIN SIDE)
+   Upgrades native filter <select> controls to rounded pill +
+   floating popover panel while keeping <select> events intact.
+   ============================================================ */
+(function () {
+  const FILTER_SELECT_SELECTOR = [
+    'select.history-select',
+    'select.job-logs-select',
+    'select.report-select',
+    'select.recent-edit-filter-select:not(#principalReqEditCategory)',
+    '#pScCreditTypeFilter',
+    '#pScStatusFilter',
+    '#pLrStatusFilter'
+  ].join(', ');
+
+  function closeAllDropdowns(exceptWrap) {
+    document.querySelectorAll('.persys-filter-dd.is-open').forEach(function (w) {
+      if (w !== exceptWrap) {
+        w.classList.remove('is-open');
+        const b = w.querySelector('.persys-filter-dd-btn');
+        if (b) b.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  function enhanceSelect(selectEl) {
+    if (!selectEl || selectEl.dataset.persysDdEnhanced === '1') return;
+    selectEl.dataset.persysDdEnhanced = '1';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'persys-filter-dd';
+    if (selectEl.classList.contains('report-select')) {
+      wrap.classList.add('persys-filter-dd--full');
+    }
+
+    const parent = selectEl.parentNode;
+    if (!parent) return;
+    parent.insertBefore(wrap, selectEl);
+    wrap.appendChild(selectEl);
+    selectEl.classList.add('persys-filter-dd-native');
+    selectEl.setAttribute('tabindex', '-1');
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'persys-filter-dd-btn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    if (selectEl.getAttribute('aria-label')) {
+      btn.setAttribute('aria-label', selectEl.getAttribute('aria-label'));
+    }
+
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'persys-filter-dd-label';
+
+    const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    chevron.setAttribute('viewBox', '0 0 24 24');
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.setAttribute('class', 'persys-filter-dd-chevron');
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    poly.setAttribute('points', '6 9 12 15 18 9');
+    chevron.appendChild(poly);
+
+    btn.append(labelSpan, chevron);
+
+    const panel = document.createElement('div');
+    panel.className = 'persys-filter-dd-panel';
+    panel.setAttribute('role', 'listbox');
+
+    wrap.append(btn, panel);
+
+    function syncFromSelect() {
+      const options = Array.from(selectEl.options || []);
+      const selectedOpt = options[selectEl.selectedIndex] || options[0];
+      labelSpan.textContent = selectedOpt ? selectedOpt.textContent.trim() : 'Select';
+      btn.disabled = !!selectEl.disabled;
+
+      panel.replaceChildren();
+      options.forEach(function (opt) {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'persys-filter-dd-item';
+        item.setAttribute('role', 'option');
+        item.textContent = opt.textContent.trim();
+        item.disabled = !!opt.disabled;
+        const isSel = opt.value === selectEl.value;
+        item.setAttribute('aria-selected', isSel ? 'true' : 'false');
+        if (isSel) item.classList.add('is-selected');
+
+        item.addEventListener('click', function () {
+          if (opt.disabled) return;
+          const changed = selectEl.value !== opt.value;
+          selectEl.value = opt.value;
+          wrap.classList.remove('is-open');
+          btn.setAttribute('aria-expanded', 'false');
+          syncFromSelect();
+          if (changed) {
+            selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          btn.focus();
+        });
+
+        panel.appendChild(item);
+      });
+    }
+
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (btn.disabled) return;
+      const willOpen = !wrap.classList.contains('is-open');
+      closeAllDropdowns(wrap);
+      if (willOpen) {
+        syncFromSelect();
+        wrap.classList.add('is-open');
+        btn.setAttribute('aria-expanded', 'true');
+
+        // Auto-flip right alignment if popover would overflow viewport right edge
+        wrap.classList.remove('is-align-right');
+        const rect = panel.getBoundingClientRect();
+        if (rect.right > window.innerWidth - 12) {
+          wrap.classList.add('is-align-right');
+        }
+      } else {
+        wrap.classList.remove('is-open');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    selectEl.addEventListener('change', syncFromSelect);
+
+    // Keep synced when options are dynamically populated (e.g. Holidays/Job Logs filters)
+    const mo = new MutationObserver(syncFromSelect);
+    mo.observe(selectEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+
+    syncFromSelect();
+  }
+
+  function initAllFilterDropdowns() {
+    document.querySelectorAll(FILTER_SELECT_SELECTOR).forEach(enhanceSelect);
+  }
+
+  document.addEventListener('click', function () {
+    closeAllDropdowns(null);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      closeAllDropdowns(null);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAllFilterDropdowns);
+  } else {
+    initAllFilterDropdowns();
+  }
+})();
