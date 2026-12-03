@@ -554,25 +554,25 @@ function openDashboardRequestModal(req) {
   const ridEl = document.getElementById("dashModalRequestId");
   if (ridEl) ridEl.value = req.leave_request_id || "";
 
-  setText("dashRequestNumber", req.request_number || req.leave_request_id);
-  setText("dashStatusText", req.status || "Pending");
+  const statusLow = String(req.status || "pending").toLowerCase();
+  const dispStatus = statusLow === "rejected" ? "Disapproved" : (req.status || "Pending");
+  modal.dataset.status = statusLow;
+
+  setText("dashRequestNumber", req.request_number || `#${req.leave_request_id}`);
+  setText("dashStatusText", dispStatus);
   setText("dashEmployeeName", buildFullName(req));
   setText("dashEmployeeNumber", req.employee_number || "—");
   setText("dashPosition", req.position || req.personnel_type || "—");
   setText("dashLeaveType", req.leave_type_name || "—");
   setText("dashReason", req.reason_details || "Not provided");
-  setText("dashStartDate", formatDateLong(req.start_datetime));
-  setText("dashEndDate", formatDateLong(req.end_datetime));
+  setText("dashStartDate", req.start_datetime ? formatDateLong(req.start_datetime) : "TBD");
+  setText("dashEndDate", req.end_datetime ? formatDateLong(req.end_datetime) : "TBD");
   setText(
     "dashTotalDays",
-    req.total_leave_days ? `${req.total_leave_days} Days` : "—"
+    req.total_leave_days !== undefined && req.total_leave_days !== null
+      ? `${req.total_leave_days} Days`
+      : "—"
   );
-  setText("dashCreditType", req.credit_type_name || "Not selected");
-
-  const statusBadge = document.getElementById("dashModalStatusBadge");
-  if (statusBadge) {
-    statusBadge.textContent = `Status: ${req.status || "Pending"}`;
-  }
 
   checkDashboardLeaveOverlaps(req);
 

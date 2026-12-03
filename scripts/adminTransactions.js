@@ -16,8 +16,9 @@ let rowsPerPage = 5;
 let allRequests = [];
 let filteredRows = [];
 let currentPage = 1;
-let filterStatus = 'all';
-let filterType = 'all';
+let filterDate = 'all';
+let filterLeaveType = 'all';
+const exitingRequestIds = new Set();
 
 // ── Leave Reports state ──────────────────────────────────────────
 let leaveReportRows = [];
@@ -49,12 +50,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       await loadCachedHolidaysMap();
     }
     if (changedDomains.includes('leave_requests')) {
+      // Skip live re-render while a row is mid-exit animation so the 1s fade-out finishes smoothly
+      if (exitingRequestIds.size > 0) return;
       const savedPage = typeof currentPage === 'number' ? currentPage : 1;
       const savedRepPage = typeof reportCurrentPage === 'number' ? reportCurrentPage : 1;
       await loadTransactions();
       if (typeof currentPage === 'number') {
         currentPage = savedPage;
-        if (typeof renderTablePage === 'function') renderTablePage();
+        renderPage();
       }
       if (typeof reportCurrentPage === 'number') {
         reportCurrentPage = savedRepPage;
@@ -638,6 +641,7 @@ async function loadTransactions() {
     allRequests = requests || [];
     currentPage = 1;
     reportCurrentPage = 1;
+    populateLeaveTypeFilterOptions();
     applyFilters();
     rebuildAndRenderLeaveReports();
 
@@ -668,25 +672,96 @@ async function loadTransactions() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   FILTERS
+   FILTERS (Pending requests only — Date + Leave Type + Search)
 ═══════════════════════════════════════════════════════════════ */
+
+function populateLeaveTypeFilterOptions() {
+  const panel = document.getElementById('typeDropPanel');
+  const btn = document.getElementById('typeDropBtn');
+  if (!panel) return;
+
+  const pendingTypes = Array.from(
+    new Set(
+      allRequests
+        .filter(r => String(r.status || '').toLowerCase() === 'pending')
+        .map(r => String(r.leave_type_name || '').trim())
+        .filter(Boolean)
+    )
+  ).sort((a, b) => a.localeCompare(b));
+
+  // Reset filter if previously chosen type no longer has pending requests
+  if (
+    filterLeaveType !== 'all' &&
+    !pendingTypes.some(t => t.toLowerCase() === filterLeaveType)
+  ) {
+    filterLeaveType = 'all';
+    if (btn && btn.childNodes[0]) {
+      btn.childNodes[0].textContent = 'Leave Type: All ';
+    }
+  }
+
+  panel.replaceChildren();
+
+  const allBtn = document.createElement('button');
+  allBtn.type = 'button';
+  allBtn.setAttribute('role', 'option');
+  allBtn.dataset.value = 'all';
+  allBtn.textContent = 'All Leave Types';
+  panel.appendChild(allBtn);
+
+  pendingTypes.forEach(typeName => {
+    const opt = document.createElement('button');
+    opt.type = 'button';
+    opt.setAttribute('role', 'option');
+    opt.dataset.value = typeName.toLowerCase();
+    opt.textContent = typeName;
+    panel.appendChild(opt);
+  });
+}
+
+function matchesDateFilter(dateStr, rangeKey) {
+  if (!rangeKey || rangeKey === 'all') return true;
+  const filed = parseLocalDateYMD(dateStr);
+  if (!filed) return false;
+
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.floor((today.getTime() - filed.getTime()) / 86400000);
+
+  if (rangeKey === 'today') {
+    return diffDays === 0;
+  }
+  if (rangeKey === 'last7') {
+    return diffDays >= 0 && diffDays <= 7;
+  }
+  if (rangeKey === 'month') {
+    return filed.getFullYear() === today.getFullYear() && filed.getMonth() === today.getMonth();
+  }
+  if (rangeKey === 'last30') {
+    return diffDays >= 0 && diffDays <= 30;
+  }
+  return true;
+}
 
 function applyFilters() {
   const term = (document.getElementById('txSearch')?.value ?? '').trim().toLowerCase();
 
   filteredRows = allRequests.filter(r => {
-    const name = buildName(r).toLowerCase();
-    const type = (r.leave_type_name ?? '').toLowerCase();
     const status = (r.status ?? '').toLowerCase();
-    const credit = (r.credit_type_name ?? 'not selected').toLowerCase();
+    // Leave Request Transactions displays only Pending requests (Approved/Disapproved live in History & Leave Reports)
+    if (status !== 'pending') return false;
+
+    const name = buildName(r).toLowerCase();
+    const leaveType = (r.leave_type_name ?? '').trim().toLowerCase();
     const reqNum = (r.request_number ?? '').toLowerCase();
+    const dateFiled = formatDate(r.date_filed).toLowerCase();
 
     const matchSearch = !term ||
-      [name, type, status, credit, reqNum].some(v => v.includes(term));
-    const matchStatus = filterStatus === 'all' || status === filterStatus;
-    const matchType = filterType === 'all' || credit.includes(filterType);
+      [name, leaveType, reqNum, dateFiled].some(v => v.includes(term));
+    const matchDate = matchesDateFilter(r.date_filed, filterDate);
+    const matchLeaveType = filterLeaveType === 'all' || leaveType === filterLeaveType;
 
-    return matchSearch && matchStatus && matchType;
+    return matchSearch && matchDate && matchLeaveType;
   });
 
   currentPage = 1;
@@ -714,13 +789,14 @@ function renderTableRows(rows, tbody, totalCount) {
   tbody.replaceChildren();
 
   if (totalCount === 0) {
+    const hasAnyPending = allRequests.some(r => String(r.status || '').toLowerCase() === 'pending');
     const tr = document.createElement('tr');
     const td = document.createElement('td');
     td.colSpan = 7;
     td.style.cssText = 'text-align:center;padding:32px;color:#9ca3af;font-style:italic;';
-    td.textContent = allRequests.length > 0
-      ? 'No transactions match the current filter.'
-      : 'No leave requests found.';
+    td.textContent = hasAnyPending
+      ? 'No pending leave requests match the current filter.'
+      : 'All caught up! No pending leave requests.';
     tr.appendChild(td);
     tbody.appendChild(tr);
     return;
@@ -1127,14 +1203,36 @@ async function inlineDecision(r, targetStatus) {
       delete rowPoolState[rid];
     }
 
-    // Re-render from filtered slice (preserves page + filters) and refresh Leave Reports
-    applyFilters();
+    // Immediately refresh Leave Reports below & queue email notifications
     rebuildAndRenderLeaveReports();
-
-    window.PERSYSLiveSync?.notifyChange(['leave_requests', 'service_credits']);
 
     if (window.PERSYSEmailQueue && typeof window.PERSYSEmailQueue.notifyQueued === 'function') {
       window.PERSYSEmailQueue.notifyQueued();
+    }
+
+    // Animate the decided row out smoothly (~1s) before removing it from Pending table
+    if (tr) {
+      exitingRequestIds.add(rid);
+
+      const statusBadge = tr.querySelector('.tx-status-badge');
+      if (statusBadge) {
+        statusBadge.className = `tx-status-badge ${isApprove ? 'tx-status-approved' : 'tx-status-rejected'}`;
+        statusBadge.innerHTML =
+          `<span class="tx-status-dot-inline" aria-hidden="true"></span>${isApprove ? 'Approved' : 'Disapproved'}`;
+      }
+
+      tr.classList.add(isApprove ? 'tx-row-exit--approved' : 'tx-row-exit--rejected');
+
+      setTimeout(() => {
+        exitingRequestIds.delete(rid);
+        populateLeaveTypeFilterOptions();
+        applyFilters();
+        window.PERSYSLiveSync?.notifyChange(['leave_requests', 'service_credits']);
+      }, 1000);
+    } else {
+      populateLeaveTypeFilterOptions();
+      applyFilters();
+      window.PERSYSLiveSync?.notifyChange(['leave_requests', 'service_credits']);
     }
 
   } catch (err) {
@@ -1264,47 +1362,17 @@ function openModal(r) {
   if (ridEl) ridEl.value = r.leave_request_id;
 
   // Populate read-only fields
-  setText('txRequestNumber', r.request_number);
+  const dispStatus = statusLow === 'rejected' ? 'Disapproved' : (r.status || 'Pending');
+  setText('txRequestNumber', r.request_number || `#${r.leave_request_id}`);
+  setText('txStatusText', dispStatus);
   setText('txEmployeeName', buildName(r));
-  setText('txEmployeeNumber', r.employee_number);
-  setText('txPosition', r.position);
-  setText('txLeaveType', r.leave_type_name);
+  setText('txEmployeeNumber', r.employee_number || '—');
+  setText('txPosition', r.position || '—');
+  setText('txLeaveType', r.leave_type_name || '—');
   setText('txReason', r.reason_details || 'Not provided');
   setText('txStartDate', r.start_datetime ? formatDateLong(r.start_datetime) : 'TBD');
   setText('txEndDate', r.end_datetime ? formatDateLong(r.end_datetime) : 'TBD');
-  setText('txTotalDays', `${r.total_leave_days} Days`);
-  const noDeduction = isNoDeductionLeaveType(r.leave_type_name);
-  setText(
-    'txCreditType',
-    noDeduction
-      ? 'No credit deduction (Statutory Leave)'
-      : (r.credit_type_name ?? 'Not selected')
-  );
-
-  // Credit balance / deduction (read-only computed display)
-  const creditId = r.credit_type_id;
-  if (noDeduction && statusLow === 'approved') {
-    setText('txCurrentBalance', '—');
-    setText('txDeductionAmount', '0.00 Days (No deduction)');
-    setText('txRemainingBalance', '—');
-  } else if (creditId && statusLow === 'approved') {
-    const balance =
-      creditId == 1 ? Number(r.local_balance) :
-        creditId == 2 ? Number(r.national_balance) :
-          creditId == 3 ? Number(r.wellness_balance) : NaN;
-    const leaveDays = Number(r.total_leave_days ?? 0);
-    setText('txCurrentBalance', Number.isFinite(balance) ? `${balance.toFixed(2)} Days` : '—');
-    setText('txDeductionAmount', `- ${leaveDays.toFixed(2)} Days`);
-    setText('txRemainingBalance', Number.isFinite(balance) ? `${(balance - leaveDays).toFixed(2)} Days` : '—');
-  } else {
-    setText('txCurrentBalance', '—');
-    setText('txDeductionAmount', '—');
-    setText('txRemainingBalance', '—');
-  }
-
-  // Audit trail
-  setText('txReviewedBy', r.reviewer_name || '—');
-  setText('txReviewedAt', r.reviewed_at ? formatDateLong(r.reviewed_at) : '—');
+  setText('txTotalDays', r.total_leave_days !== undefined && r.total_leave_days !== null ? `${r.total_leave_days} Days` : '—');
 
   // Disapproval notes (only shown when disapproved/rejected and notes were provided)
   const disBox = document.getElementById('txDisapprovalNotesBox');
@@ -1318,19 +1386,6 @@ function openModal(r) {
       disTxt.textContent = '';
       disBox.style.display = 'none';
     }
-  }
-
-  // Footer status badge
-  const statusBadge = document.getElementById('txModalStatusBadge');
-  if (statusBadge) {
-    statusBadge.textContent = `Status: ${r.status ?? '—'}`;
-    statusBadge.className = `tx-modal-status-pill tx-status-${statusLow}`;
-  }
-
-  // Form 6 button — hidden for rejected
-  const form6Btn = document.getElementById('txModalForm6');
-  if (form6Btn) {
-    form6Btn.style.display = statusLow === 'rejected' ? 'none' : 'inline-flex';
   }
 
   checkLeaveOverlapsForModal(r);
@@ -1506,25 +1561,38 @@ function wireFilters() {
     });
   });
 
-  document.querySelectorAll('.tx-dropdown-panel button').forEach(opt => {
-    opt.addEventListener('click', e => {
-      e.stopPropagation();
-      const wrap = opt.closest('.tx-filter-wrap');
-      const value = opt.textContent.trim().toLowerCase();
+  // Delegate option clicks so dynamically populated Leave Type options work seamlessly
+  filterWraps.forEach(wrap => {
+    const panel = wrap.querySelector('.tx-dropdown-panel');
+    if (!panel) return;
 
-      if (wrap.id === 'statusDropWrap') {
-        filterStatus = value;
-        document.getElementById('statusDropBtn').childNodes[0].textContent =
-          'Status: ' + opt.textContent.trim() + ' ';
+    panel.addEventListener('click', e => {
+      const opt = e.target.closest('button[role="option"]');
+      if (!opt) return;
+      e.stopPropagation();
+
+      const rawVal = (opt.dataset.value || opt.textContent.trim()).toLowerCase();
+      const labelText = opt.textContent.trim();
+
+      if (wrap.id === 'dateDropWrap') {
+        filterDate = rawVal;
+        const btn = document.getElementById('dateDropBtn');
+        if (btn && btn.childNodes[0]) {
+          btn.childNodes[0].textContent =
+            rawVal === 'all' ? 'Date: All ' : `Date: ${labelText} `;
+        }
       }
       if (wrap.id === 'typeDropWrap') {
-        filterType = value;
-        document.getElementById('typeDropBtn').childNodes[0].textContent =
-          'Type: ' + opt.textContent.trim() + ' ';
+        filterLeaveType = rawVal;
+        const btn = document.getElementById('typeDropBtn');
+        if (btn && btn.childNodes[0]) {
+          btn.childNodes[0].textContent =
+            rawVal === 'all' ? 'Leave Type: All ' : `Leave Type: ${labelText} `;
+        }
       }
 
       wrap.classList.remove('is-open');
-      wrap.querySelector('.tx-filter-btn').setAttribute('aria-expanded', 'false');
+      wrap.querySelector('.tx-filter-btn')?.setAttribute('aria-expanded', 'false');
       applyFilters();
     });
   });

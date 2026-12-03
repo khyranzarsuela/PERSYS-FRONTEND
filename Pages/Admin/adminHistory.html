@@ -1034,67 +1034,79 @@
     aria-labelledby="scUploadDetailModalTitle"
     tabindex="-1"
   >
-    <div class="tx-modal" id="scUploadDetailModal" tabindex="-1">
+    <div class="tx-modal tx-modal--modern" id="scUploadDetailModal" tabindex="-1">
       <button type="button" class="tx-modal-close" id="scUploadDetailCloseBtn" aria-label="Close">&#10005;</button>
 
-      <h2 class="tx-modal-title" id="scUploadDetailModalTitle">Service Credit Upload Details</h2>
-
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Upload Type</span>
-        <span class="tx-detail-value">
+      <!-- Header: Title + Upload Type Badge -->
+      <div class="tx-modern-header">
+        <h2 class="tx-modal-title" id="scUploadDetailModalTitle">Service Credit Upload Details</h2>
+        <div class="tx-modern-meta-bar">
           <span class="sc-upload-type-badge" id="scDetailUploadType">—</span>
-        </span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">File Name</span>
-        <span class="tx-detail-value" id="scDetailFileName">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Date Uploaded</span>
-        <span class="tx-detail-value" id="scDetailDateUploaded">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Uploaded By</span>
-        <span class="tx-detail-value" id="scDetailUploadedBy">—</span>
+        </div>
       </div>
 
-      <div class="tx-divider"></div>
-
-      <h3 class="tx-section-heading">Personnel Information</h3>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Employee Number</span>
-        <span class="tx-detail-value" id="scDetailEmployeeNumber">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Employee Name</span>
-        <span class="tx-detail-value" id="scDetailEmployeeName">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Role</span>
-        <span class="tx-detail-value" id="scDetailRole">—</span>
-      </div>
-
-      <div class="tx-divider"></div>
-
-      <h3 class="tx-section-heading">Activity &amp; Credits</h3>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Name of Activity</span>
-        <span class="tx-detail-value" id="scDetailActivityName">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Activity Dates</span>
-        <span class="tx-detail-value" id="scDetailActivityDates">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Credit Type</span>
-        <span class="tx-detail-value" id="scDetailCreditType">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Added Credits</span>
-        <span class="tx-detail-value sc-credits-highlight" id="scDetailAddedCredits">—</span>
+      <!-- Upload Information Card -->
+      <div class="tx-modern-section">
+        <h3 class="tx-modern-section-title">Upload Information</h3>
+        <div class="tx-modern-grid">
+          <div class="tx-modern-field tx-modern-field--full">
+            <span class="tx-modern-field-label">File Name</span>
+            <span class="tx-modern-field-value" id="scDetailFileName">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Date Uploaded</span>
+            <span class="tx-modern-field-value" id="scDetailDateUploaded">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Uploaded By</span>
+            <span class="tx-modern-field-value" id="scDetailUploadedBy">—</span>
+          </div>
+        </div>
       </div>
 
-      <div class="tx-modal-footer" style="justify-content: flex-end;">
+      <!-- Personnel Information Card -->
+      <div class="tx-modern-section">
+        <h3 class="tx-modern-section-title">Personnel Information</h3>
+        <div class="tx-modern-grid">
+          <div class="tx-modern-field tx-modern-field--full">
+            <span class="tx-modern-field-label">Employee Name</span>
+            <span class="tx-modern-field-value" id="scDetailEmployeeName">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Employee Number</span>
+            <span class="tx-modern-field-value" id="scDetailEmployeeNumber">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Role</span>
+            <span class="tx-modern-field-value" id="scDetailRole">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Activity & Credits Card -->
+      <div class="tx-modern-section" style="margin-bottom:0;">
+        <h3 class="tx-modern-section-title">Activity &amp; Credits</h3>
+        <div class="tx-modern-grid">
+          <div class="tx-modern-field tx-modern-field--full">
+            <span class="tx-modern-field-label">Name of Activity</span>
+            <span class="tx-modern-field-value" id="scDetailActivityName">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Activity Dates</span>
+            <span class="tx-modern-field-value" id="scDetailActivityDates">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Credit Type</span>
+            <span class="tx-modern-field-value" id="scDetailCreditType">—</span>
+          </div>
+          <div class="tx-modern-field tx-modern-field--full">
+            <span class="tx-modern-field-label">Added Credits</span>
+            <span class="tx-modern-field-value sc-credits-highlight" id="scDetailAddedCredits">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tx-modal-footer">
         <button type="button" class="tx-modal-close-btn" id="scUploadDetailFooterCloseBtn">
           Close
         </button>
@@ -1113,121 +1125,95 @@
     aria-labelledby="txModalTitle"
     tabindex="-1"
   >
-    <div class="tx-modal" id="txModal" data-status="approved" tabindex="-1">
+    <div class="tx-modal tx-modal--modern" id="txModal" data-status="approved" tabindex="-1">
 
       <input type="hidden" id="txModalRequestId" value="" />
 
       <button type="button" class="tx-modal-close" id="txModalClose" aria-label="Close">&#10005;</button>
 
-      <h2 class="tx-modal-title" id="txModalTitle">Request Details</h2>
-
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Transaction #</span>
-        <span class="tx-detail-value" id="txRequestNumber">—</span>
-      </div>
-      <div class="tx-detail-row" style="margin-bottom:4px;">
-        <span class="tx-detail-label">Status</span>
-        <span class="tx-detail-value">
-          <span class="tx-status-dot" aria-hidden="true"></span>
-          <span class="tx-status-text" id="txStatusText"></span>
-        </span>
-      </div>
-
-      <div class="tx-divider"></div>
-
-      <h3 class="tx-section-heading">Employee Information</h3>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Employee Name</span>
-        <span class="tx-detail-value" id="txEmployeeName">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Employee Number</span>
-        <span class="tx-detail-value" id="txEmployeeNumber">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Position</span>
-        <span class="tx-detail-value" id="txPosition">—</span>
-      </div>
-
-      <h3 class="tx-section-heading">Request Information</h3>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Leave Type</span>
-        <span class="tx-detail-value" id="txLeaveType">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Reason</span>
-        <span class="tx-detail-value" id="txReason">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Start Date</span>
-        <span class="tx-detail-value" id="txStartDate">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">End Date</span>
-        <span class="tx-detail-value" id="txEndDate">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Total Days</span>
-        <span class="tx-detail-value" id="txTotalDays">—</span>
-      </div>
-
-      <h3 class="tx-section-heading">Service Credit Information</h3>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Credit Type</span>
-        <span class="tx-detail-value" id="txCreditType">Not selected</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Current Balance</span>
-        <span class="tx-detail-value" id="txCurrentBalance">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Deduction</span>
-        <span class="tx-detail-value" id="txDeductionAmount">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Remaining Balance</span>
-        <span class="tx-detail-value" id="txRemainingBalance">—</span>
-      </div>
-
-      <h3 class="tx-section-heading">Submitted Document</h3>
-
-      <button type="button" class="tx-btn-download" id="txModalForm6">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="8" y1="13" x2="16" y2="13"/>
-          <line x1="8" y1="17" x2="12" y2="17"/>
-        </svg>
-        Generate / Print Form 6
-      </button>
-
-      <p class="tx-doc-pending-note">
-        This file is available for download and print.
-      </p>
-
-      <div class="tx-doc-unavailable" aria-live="polite">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-        </svg>
-        File download and print not available for disapproved requests.
-      </div>
-
-      <div class="tx-audit" aria-live="polite">
-        <div class="tx-audit-row">
-          <span class="tx-audit-label">Reviewed By:</span>
-          <span class="tx-audit-value" id="txReviewedBy">—</span>
+      <!-- Header: Title + Transaction # + Status Pill -->
+      <div class="tx-modern-header">
+        <h2 class="tx-modal-title" id="txModalTitle">Request Details</h2>
+        <div class="tx-modern-meta-bar">
+          <span class="tx-modern-id-chip" id="txRequestNumber">—</span>
+          <span class="tx-modern-status-badge" id="txModalStatusBadge">
+            <span class="tx-status-dot" aria-hidden="true"></span>
+            <span class="tx-status-text" id="txStatusText">Approved</span>
+          </span>
         </div>
-        <div class="tx-audit-row">
-          <span class="tx-audit-label">Reviewed On:</span>
-          <span class="tx-audit-value" id="txReviewedAt">—</span>
+      </div>
+
+      <!-- Employee Information Card -->
+      <div class="tx-modern-section">
+        <h3 class="tx-modern-section-title">Employee Information</h3>
+        <div class="tx-modern-grid">
+          <div class="tx-modern-field tx-modern-field--full">
+            <span class="tx-modern-field-label">Employee Name</span>
+            <span class="tx-modern-field-value" id="txEmployeeName">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Employee Number</span>
+            <span class="tx-modern-field-value" id="txEmployeeNumber">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Position</span>
+            <span class="tx-modern-field-value" id="txPosition">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Request Information Card -->
+      <div class="tx-modern-section">
+        <h3 class="tx-modern-section-title">Request Information</h3>
+        <div class="tx-modern-grid">
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Leave Type</span>
+            <span class="tx-modern-field-value" id="txLeaveType">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Total Days</span>
+            <span class="tx-modern-field-value" id="txTotalDays">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Start Date</span>
+            <span class="tx-modern-field-value" id="txStartDate">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">End Date</span>
+            <span class="tx-modern-field-value" id="txEndDate">—</span>
+          </div>
+        </div>
+
+        <div class="tx-modern-reason-box">
+          <span class="tx-modern-field-label">Reason</span>
+          <div class="tx-modern-field-value" id="txReason">—</div>
+        </div>
+      </div>
+
+      <!-- Review Audit Card -->
+      <div class="tx-modern-section" style="margin-bottom:0;">
+        <h3 class="tx-modern-section-title">Review Details</h3>
+        <div class="tx-modern-grid">
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Reviewed By</span>
+            <span class="tx-modern-field-value" id="txReviewedBy">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Reviewed On</span>
+            <span class="tx-modern-field-value" id="txReviewedAt">—</span>
+          </div>
+        </div>
+
+        <div
+          id="txDisapprovalNotesBox"
+          style="display:none;margin-top:12px;padding:10px 12px;border-radius:8px;background:#FEF2F2;border:1px solid #FECACA;border-left:4px solid #DC2626;color:#7F1D1D;font-size:0.82rem;line-height:1.45;"
+        >
+          <strong style="display:block;margin-bottom:3px;color:#991B1B;">Disapproval Notes:</strong>
+          <span id="txDisapprovalNotesText" style="white-space:pre-wrap;word-break:break-word;"></span>
         </div>
       </div>
 
       <div class="tx-modal-footer">
-        <span class="tx-modal-status-pill tx-status-approved" id="txModalStatusBadge">
-          Status: —
-        </span>
         <button type="button" class="tx-modal-close-btn" id="txModalCloseFooter">
           Close
         </button>

@@ -1735,3 +1735,172 @@ html[data-theme="dark"] .persys-live-toast--warning .persys-live-toast-icon {
   background: rgba(245, 158, 11, 0.2);
   color: #fbbf24;
 }
+
+/* ============================================================
+   UNIFIED CUSTOM FILTER DROPDOWN (USER SIDE)
+   ============================================================ */
+.persys-filter-dd {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.persys-filter-dd-native {
+  position: absolute !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+}
+
+.persys-filter-dd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  min-width: 132px;
+  min-height: 40px;
+  background: #ffffff;
+  color: #374151;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.25;
+  border: 1.5px solid #d0c8e8;
+  border-radius: 10px;
+  cursor: pointer;
+  box-sizing: border-box;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.persys-filter-dd-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.persys-filter-dd-btn:hover,
+.persys-filter-dd-btn:focus-visible,
+.persys-filter-dd.is-open .persys-filter-dd-btn {
+  border-color: #6B0FBA;
+  box-shadow: 0 0 0 3px rgba(107, 15, 186, 0.14);
+  outline: none;
+}
+
+.persys-filter-dd-chevron {
+  width: 13px;
+  height: 13px;
+  stroke: #374151;
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.persys-filter-dd.is-open .persys-filter-dd-chevron {
+  transform: rotate(180deg);
+}
+
+.persys-filter-dd-panel {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: 260px;
+  max-height: 260px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #e2dce8;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(24, 16, 48, 0.14);
+  z-index: 60;
+  padding: 4px 0;
+  box-sizing: border-box;
+}
+
+.persys-filter-dd.is-align-right .persys-filter-dd-panel {
+  left: auto;
+  right: 0;
+}
+
+.persys-filter-dd.is-open .persys-filter-dd-panel {
+  display: block;
+}
+
+.persys-filter-dd-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 16px;
+  text-align: left;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: #333333;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+  white-space: nowrap;
+}
+
+.persys-filter-dd-item:hover {
+  background: #f3eeff;
+  color: #4A0080;
+}
+
+.persys-filter-dd-item.is-selected {
+  background: #f5f0ff;
+  color: #6B0FBA;
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .persys-filter-dd-btn {
+  background: #2b2436;
+  border-color: #484052;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .persys-filter-dd-chevron {
+  stroke: #ffffff;
+}
+
+html[data-theme="dark"] .persys-filter-dd-btn:hover,
+html[data-theme="dark"] .persys-filter-dd-btn:focus-visible,
+html[data-theme="dark"] .persys-filter-dd.is-open .persys-filter-dd-btn {
+  border-color: #F5C518;
+  box-shadow: 0 0 0 3px rgba(245, 197, 24, 0.16);
+}
+
+html[data-theme="dark"] .persys-filter-dd-panel {
+  background: #26212e;
+  border-color: #484052;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .persys-filter-dd-item {
+  color: #f0ecf8;
+}
+
+html[data-theme="dark"] .persys-filter-dd-item:hover {
+  background: #362d47;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .persys-filter-dd-item.is-selected {
+  background: #3d3154;
+  color: #F5C518;
+}

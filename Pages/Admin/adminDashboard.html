@@ -2127,92 +2127,76 @@
   ══════════════════════════════════════════════════════ -->
   <div class="tx-modal-overlay" id="dashRequestModalOverlay" role="dialog" aria-modal="true"
     aria-labelledby="dashRequestModalTitle" tabindex="-1">
-    <div class="tx-modal" id="dashRequestModal" tabindex="-1">
+    <div class="tx-modal tx-modal--modern" id="dashRequestModal" data-status="pending" tabindex="-1">
       <input type="hidden" id="dashModalRequestId" value="" />
 
       <button type="button" class="tx-modal-close" id="dashModalClose" aria-label="Close">&#10005;</button>
 
-      <h2 class="tx-modal-title" id="dashRequestModalTitle">Request Details</h2>
-
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Transaction #</span>
-        <span class="tx-detail-value" id="dashRequestNumber">—</span>
-      </div>
-      <div class="tx-detail-row" style="margin-bottom:4px;">
-        <span class="tx-detail-label">Status</span>
-        <span class="tx-detail-value">
-          <span class="tx-status-dot" aria-hidden="true"></span>
-          <span class="tx-status-text" id="dashStatusText">Pending</span>
-        </span>
+      <!-- Header: Title + Transaction # + Status Pill -->
+      <div class="tx-modern-header">
+        <h2 class="tx-modal-title" id="dashRequestModalTitle">Request Details</h2>
+        <div class="tx-modern-meta-bar">
+          <span class="tx-modern-id-chip" id="dashRequestNumber">—</span>
+          <span class="tx-modern-status-badge" id="dashModalStatusBadge">
+            <span class="tx-status-dot" aria-hidden="true"></span>
+            <span class="tx-status-text" id="dashStatusText">Pending</span>
+          </span>
+        </div>
       </div>
 
-      <div class="tx-divider"></div>
+      <!-- Employee Information Card -->
+      <div class="tx-modern-section">
+        <h3 class="tx-modern-section-title">Employee Information</h3>
+        <div class="tx-modern-grid">
+          <div class="tx-modern-field tx-modern-field--full">
+            <span class="tx-modern-field-label">Employee Name</span>
+            <span class="tx-modern-field-value" id="dashEmployeeName">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Employee Number</span>
+            <span class="tx-modern-field-value" id="dashEmployeeNumber">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Position</span>
+            <span class="tx-modern-field-value" id="dashPosition">—</span>
+          </div>
+        </div>
+      </div>
 
-      <h3 class="tx-section-heading">Employee Information</h3>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Employee Name</span>
-        <span class="tx-detail-value" id="dashEmployeeName">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Employee Number</span>
-        <span class="tx-detail-value" id="dashEmployeeNumber">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Position</span>
-        <span class="tx-detail-value" id="dashPosition">—</span>
-      </div>
+      <!-- Request Information Card -->
+      <div class="tx-modern-section">
+        <h3 class="tx-modern-section-title">Request Information</h3>
+        <div class="tx-modern-grid">
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Leave Type</span>
+            <span class="tx-modern-field-value" id="dashLeaveType">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Total Days</span>
+            <span class="tx-modern-field-value" id="dashTotalDays">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Start Date</span>
+            <span class="tx-modern-field-value" id="dashStartDate">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">End Date</span>
+            <span class="tx-modern-field-value" id="dashEndDate">—</span>
+          </div>
+        </div>
 
-      <h3 class="tx-section-heading">Request Information</h3>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Leave Type</span>
-        <span class="tx-detail-value" id="dashLeaveType">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Reason</span>
-        <span class="tx-detail-value" id="dashReason">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Start Date</span>
-        <span class="tx-detail-value" id="dashStartDate">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">End Date</span>
-        <span class="tx-detail-value" id="dashEndDate">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Total Days</span>
-        <span class="tx-detail-value" id="dashTotalDays">—</span>
+        <div class="tx-modern-reason-box">
+          <span class="tx-modern-field-label">Reason</span>
+          <div class="tx-modern-field-value" id="dashReason">—</div>
+        </div>
       </div>
 
       <!-- Leave Overlap Warning Notice (Admin Review) -->
       <div id="dashOverlapWarningBanner"
-        style="display:none;margin:10px 0 14px;padding:10px 14px;border-radius:8px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-size:0.81rem;line-height:1.45;"
+        style="display:none;margin:0 0 14px;padding:10px 14px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-size:0.81rem;line-height:1.45;"
         role="status" aria-live="polite"></div>
 
-      <h3 class="tx-section-heading">Service Credit Information</h3>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Credit Type</span>
-        <span class="tx-detail-value" id="dashCreditType">Not selected</span>
-      </div>
-
-      <h3 class="tx-section-heading">Submitted Document</h3>
-      <button type="button" class="tx-btn-download" id="dashModalForm6">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
-          <polyline points="14 2 14 8 20 8" />
-          <line x1="8" y1="13" x2="16" y2="13" />
-          <line x1="8" y1="17" x2="12" y2="17" />
-        </svg>
-        Generate / Print Form 6
-      </button>
-      <p class="tx-doc-pending-note">
-        This file is available for download and print.
-      </p>
-
       <div class="tx-modal-footer">
-        <span class="tx-modal-status-pill" id="dashModalStatusBadge">
-          Status: Pending
-        </span>
         <button type="button" class="tx-modal-close-btn" id="dashModalCloseFooter">
           Close
         </button>

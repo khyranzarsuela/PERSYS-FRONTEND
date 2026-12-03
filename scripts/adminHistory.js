@@ -690,46 +690,31 @@ function openLeaveModal(r) {
   const ridEl = document.getElementById('txModalRequestId');
   if (ridEl) ridEl.value = r.leave_request_id;
 
-  setText('txRequestNumber', r.request_number);
+  setText('txRequestNumber', r.request_number || `#${r.leave_request_id}`);
   setText('txStatusText', displayStatusText);
   setText('txEmployeeName', buildName(r));
-  setText('txEmployeeNumber', r.employee_number);
-  setText('txPosition', r.position);
-  setText('txLeaveType', r.leave_type_name);
+  setText('txEmployeeNumber', r.employee_number || '—');
+  setText('txPosition', r.position || '—');
+  setText('txLeaveType', r.leave_type_name || '—');
   setText('txReason', r.reason_details || 'Not provided');
-  setText('txStartDate', formatDateLong(r.start_datetime));
-  setText('txEndDate', formatDateLong(r.end_datetime));
-  setText('txTotalDays', `${r.total_leave_days} Days`);
-  setText('txCreditType', r.credit_type_name ?? 'Not selected');
-
-  const creditId = r.credit_type_id;
-  if (creditId && isApproved) {
-    const balance =
-      creditId == 1 ? Number(r.local_balance) :
-      creditId == 2 ? Number(r.national_balance) :
-      creditId == 3 ? Number(r.wellness_balance) : NaN;
-    const leaveDays = Number(r.total_leave_days ?? 0);
-    setText('txCurrentBalance', Number.isFinite(balance) ? `${balance.toFixed(2)} Days` : '—');
-    setText('txDeductionAmount', `- ${leaveDays.toFixed(2)} Days`);
-    setText('txRemainingBalance', Number.isFinite(balance) ? `${(balance - leaveDays).toFixed(2)} Days` : '—');
-  } else {
-    setText('txCurrentBalance', '—');
-    setText('txDeductionAmount', '—');
-    setText('txRemainingBalance', '—');
-  }
+  setText('txStartDate', r.start_datetime ? formatDateLong(r.start_datetime) : 'TBD');
+  setText('txEndDate', r.end_datetime ? formatDateLong(r.end_datetime) : 'TBD');
+  setText('txTotalDays', r.total_leave_days !== undefined && r.total_leave_days !== null ? `${r.total_leave_days} Days` : '—');
 
   setText('txReviewedBy', r.reviewer_name || '—');
   setText('txReviewedAt', r.reviewed_at ? formatDateLong(r.reviewed_at) : '—');
 
-  const statusBadge = document.getElementById('txModalStatusBadge');
-  if (statusBadge) {
-    statusBadge.textContent = `Status: ${displayStatusText}`;
-    statusBadge.className = `tx-modal-status-pill tx-status-${modalStatusKey}`;
-  }
-
-  const form6Btn = document.getElementById('txModalForm6');
-  if (form6Btn) {
-    form6Btn.style.display = isApproved ? 'inline-flex' : 'none';
+  const disBox = document.getElementById('txDisapprovalNotesBox');
+  const disTxt = document.getElementById('txDisapprovalNotesText');
+  const cleanNotes = String(r.disapproval_notes || '').trim();
+  if (disBox && disTxt) {
+    if (!isApproved && cleanNotes !== '') {
+      disTxt.textContent = cleanNotes;
+      disBox.style.display = 'block';
+    } else {
+      disTxt.textContent = '';
+      disBox.style.display = 'none';
+    }
   }
 
   overlay.classList.add('is-open');

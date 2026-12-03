@@ -250,3 +250,153 @@
   tick();
   setInterval(tick, 1000);
 })();
+
+/* ============================================================
+   UNIFIED CUSTOM FILTER DROPDOWN ENHANCER (USER SIDE)
+   Upgrades User filter <select> controls (#uLrStatusFilter,
+   #scHistoryTypeFilter, #scHistoryStatusFilter) to match the
+   rounded pill + popover dropdown UI used across PERSYS.
+   ============================================================ */
+(function () {
+  const USER_FILTER_SELECTORS = [
+    '#uLrStatusFilter',
+    '#scHistoryTypeFilter',
+    '#scHistoryStatusFilter'
+  ].join(', ');
+
+  function closeAllUserDropdowns(exceptWrap) {
+    document.querySelectorAll('.persys-filter-dd.is-open').forEach(function (w) {
+      if (w !== exceptWrap) {
+        w.classList.remove('is-open');
+        const b = w.querySelector('.persys-filter-dd-btn');
+        if (b) b.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  function enhanceUserSelect(selectEl) {
+    if (!selectEl || selectEl.dataset.persysDdEnhanced === '1') return;
+    selectEl.dataset.persysDdEnhanced = '1';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'persys-filter-dd';
+
+    const parent = selectEl.parentNode;
+    if (!parent) return;
+    parent.insertBefore(wrap, selectEl);
+    wrap.appendChild(selectEl);
+    selectEl.classList.add('persys-filter-dd-native');
+    selectEl.setAttribute('tabindex', '-1');
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'persys-filter-dd-btn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    if (selectEl.getAttribute('aria-label')) {
+      btn.setAttribute('aria-label', selectEl.getAttribute('aria-label'));
+    }
+
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'persys-filter-dd-label';
+
+    const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    chevron.setAttribute('viewBox', '0 0 24 24');
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.setAttribute('class', 'persys-filter-dd-chevron');
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    poly.setAttribute('points', '6 9 12 15 18 9');
+    chevron.appendChild(poly);
+
+    btn.append(labelSpan, chevron);
+
+    const panel = document.createElement('div');
+    panel.className = 'persys-filter-dd-panel';
+    panel.setAttribute('role', 'listbox');
+
+    wrap.append(btn, panel);
+
+    function syncFromSelect() {
+      const options = Array.from(selectEl.options || []);
+      const selectedOpt = options[selectEl.selectedIndex] || options[0];
+      labelSpan.textContent = selectedOpt ? selectedOpt.textContent.trim() : 'All';
+      btn.disabled = !!selectEl.disabled;
+
+      panel.replaceChildren();
+      options.forEach(function (opt) {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'persys-filter-dd-item';
+        item.setAttribute('role', 'option');
+        item.textContent = opt.textContent.trim();
+        item.disabled = !!opt.disabled;
+        const isSel = opt.value === selectEl.value;
+        item.setAttribute('aria-selected', isSel ? 'true' : 'false');
+        if (isSel) item.classList.add('is-selected');
+
+        item.addEventListener('click', function () {
+          if (opt.disabled) return;
+          const changed = selectEl.value !== opt.value;
+          selectEl.value = opt.value;
+          wrap.classList.remove('is-open');
+          btn.setAttribute('aria-expanded', 'false');
+          syncFromSelect();
+          if (changed) {
+            selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          btn.focus();
+        });
+
+        panel.appendChild(item);
+      });
+    }
+
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (btn.disabled) return;
+      const willOpen = !wrap.classList.contains('is-open');
+      closeAllUserDropdowns(wrap);
+      if (willOpen) {
+        syncFromSelect();
+        wrap.classList.add('is-open');
+        btn.setAttribute('aria-expanded', 'true');
+
+        wrap.classList.remove('is-align-right');
+        const rect = panel.getBoundingClientRect();
+        if (rect.right > window.innerWidth - 12) {
+          wrap.classList.add('is-align-right');
+        }
+      } else {
+        wrap.classList.remove('is-open');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    selectEl.addEventListener('change', syncFromSelect);
+
+    const mo = new MutationObserver(syncFromSelect);
+    mo.observe(selectEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+
+    syncFromSelect();
+  }
+
+  function initUserFilterDropdowns() {
+    document.querySelectorAll(USER_FILTER_SELECTORS).forEach(enhanceUserSelect);
+  }
+
+  document.addEventListener('click', function () {
+    closeAllUserDropdowns(null);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      closeAllUserDropdowns(null);
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initUserFilterDropdowns);
+  } else {
+    initUserFilterDropdowns();
+  }
+})();

@@ -72,17 +72,80 @@
     }
 
     .tx-card-header {
-      background: #2D0057;
-      padding: 16px 24px;
+      background: #ffffff;
+      padding: 20px 24px 14px;
+      border-bottom: 1px solid #ede8f7;
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
 
     .tx-card-header-title {
-      font-size: 0.9375rem;
+      font-size: 1.0625rem;
       font-weight: 700;
-      color: #fff;
+      color: #1a1a1a;
+      margin: 0;
+    }
+
+    html[data-theme="dark"] .tx-card-header {
+      background: #26212e;
+      border-bottom-color: #3a314a;
+    }
+
+    html[data-theme="dark"] .tx-card-header-title {
+      color: #ffffff;
+    }
+
+    /* Smooth ~1s exit animation when Admin approves/disapproves a pending request */
+    @keyframes txRowFadeOutApproved {
+      0% {
+        background-color: #dcfce7;
+        opacity: 1;
+        transform: translateX(0);
+      }
+      35% {
+        background-color: #dcfce7;
+        opacity: 0.96;
+        transform: translateX(0);
+      }
+      100% {
+        background-color: #f0fdf4;
+        opacity: 0;
+        transform: translateX(28px);
+      }
+    }
+
+    @keyframes txRowFadeOutRejected {
+      0% {
+        background-color: #fee2e2;
+        opacity: 1;
+        transform: translateX(0);
+      }
+      35% {
+        background-color: #fee2e2;
+        opacity: 0.96;
+        transform: translateX(0);
+      }
+      100% {
+        background-color: #fef2f2;
+        opacity: 0;
+        transform: translateX(28px);
+      }
+    }
+
+    .tx-table tbody tr.tx-row-exit--approved {
+      animation: txRowFadeOutApproved 1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      pointer-events: none;
+    }
+
+    .tx-table tbody tr.tx-row-exit--rejected {
+      animation: txRowFadeOutRejected 1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      pointer-events: none;
+    }
+
+    .tx-table tbody tr.tx-row-exit--approved td,
+    .tx-table tbody tr.tx-row-exit--rejected td {
+      background: transparent !important;
     }
 
     .tx-card-body { padding: 24px 24px 28px; }
@@ -1042,8 +1105,8 @@
                 <input
                   type="search"
                   id="txSearch"
-                  placeholder="Search by name, leave type, status…"
-                  aria-label="Search transactions"
+                  placeholder="Search by request ID, name, leave type…"
+                  aria-label="Search pending transactions"
                   autocomplete="off"
                 />
                 <svg class="tx-search-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -1052,37 +1115,35 @@
                 </svg>
               </div>
 
-              <!-- Status dropdown -->
-              <div class="tx-filter-wrap" id="statusDropWrap">
-                <button type="button" class="tx-filter-btn" id="statusDropBtn"
+              <!-- Date filter dropdown -->
+              <div class="tx-filter-wrap" id="dateDropWrap">
+                <button type="button" class="tx-filter-btn" id="dateDropBtn"
                         aria-haspopup="listbox" aria-expanded="false">
-                  Status
+                  Date: All
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <polyline points="6 9 12 15 18 9"/>
                   </svg>
                 </button>
-                <div class="tx-dropdown-panel" role="listbox" id="statusDropPanel">
-                  <button type="button" role="option">All</button>
-                  <button type="button" role="option">Pending</button>
-                  <button type="button" role="option">Approved</button>
-                  <button type="button" role="option">Disapproved</button>
+                <div class="tx-dropdown-panel" role="listbox" id="dateDropPanel">
+                  <button type="button" role="option" data-value="all">All Dates</button>
+                  <button type="button" role="option" data-value="today">Today</button>
+                  <button type="button" role="option" data-value="last7">Last 7 Days</button>
+                  <button type="button" role="option" data-value="month">This Month</button>
+                  <button type="button" role="option" data-value="last30">Last 30 Days</button>
                 </div>
               </div>
 
-              <!-- Type dropdown -->
+              <!-- Leave Type filter dropdown (dynamically populated from pending leave types) -->
               <div class="tx-filter-wrap" id="typeDropWrap">
                 <button type="button" class="tx-filter-btn" id="typeDropBtn"
                         aria-haspopup="listbox" aria-expanded="false">
-                  Type
+                  Leave Type: All
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <polyline points="6 9 12 15 18 9"/>
                   </svg>
                 </button>
                 <div class="tx-dropdown-panel" role="listbox" id="typeDropPanel">
-                  <button type="button" role="option">All</button>
-                  <button type="button" role="option">Local</button>
-                  <button type="button" role="option">National</button>
-                  <button type="button" role="option">Wellness</button>
+                  <button type="button" role="option" data-value="all">All Leave Types</button>
                 </div>
               </div>
 
@@ -1669,144 +1730,91 @@
     aria-labelledby="txModalTitle"
     tabindex="-1"
   >
-    <div class="tx-modal" id="txModal" data-status="pending" tabindex="-1">
+    <div class="tx-modal tx-modal--modern" id="txModal" data-status="pending" tabindex="-1">
 
-      <!-- Hidden input stores request id for Form 6 -->
+      <!-- Hidden input stores request id -->
       <input type="hidden" id="txModalRequestId" value="" />
 
       <button type="button" class="tx-modal-close" id="txModalClose" aria-label="Close">&#10005;</button>
 
-      <h2 class="tx-modal-title" id="txModalTitle">Request Details</h2>
-
-      <!-- Transaction Number + Status dot -->
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Transaction #</span>
-        <span class="tx-detail-value" id="txRequestNumber">—</span>
-      </div>
-      <div class="tx-detail-row" style="margin-bottom:4px;">
-        <span class="tx-detail-label">Status</span>
-        <span class="tx-detail-value">
-          <span class="tx-status-dot" aria-hidden="true"></span>
-          <span class="tx-status-text" id="txStatusText"></span>
-        </span>
+      <!-- Header: Title + Transaction # + Status Pill -->
+      <div class="tx-modern-header">
+        <h2 class="tx-modal-title" id="txModalTitle">Request Details</h2>
+        <div class="tx-modern-meta-bar">
+          <span class="tx-modern-id-chip" id="txRequestNumber">—</span>
+          <span class="tx-modern-status-badge" id="txModalStatusBadge">
+            <span class="tx-status-dot" aria-hidden="true"></span>
+            <span class="tx-status-text" id="txStatusText">Pending</span>
+          </span>
+        </div>
       </div>
 
-      <div class="tx-divider"></div>
+      <!-- Employee Information Card -->
+      <div class="tx-modern-section">
+        <h3 class="tx-modern-section-title">Employee Information</h3>
+        <div class="tx-modern-grid">
+          <div class="tx-modern-field tx-modern-field--full">
+            <span class="tx-modern-field-label">Employee Name</span>
+            <span class="tx-modern-field-value" id="txEmployeeName">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Employee Number</span>
+            <span class="tx-modern-field-value" id="txEmployeeNumber">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Position</span>
+            <span class="tx-modern-field-value" id="txPosition">—</span>
+          </div>
+        </div>
+      </div>
 
-      <!-- Employee Information -->
-      <h3 class="tx-section-heading">Employee Information</h3>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Employee Name</span>
-        <span class="tx-detail-value" id="txEmployeeName">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Employee Number</span>
-        <span class="tx-detail-value" id="txEmployeeNumber">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Position</span>
-        <span class="tx-detail-value" id="txPosition">—</span>
-      </div>
+      <!-- Request Information Card -->
+      <div class="tx-modern-section">
+        <h3 class="tx-modern-section-title">Request Information</h3>
+        <div class="tx-modern-grid">
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Leave Type</span>
+            <span class="tx-modern-field-value" id="txLeaveType">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Total Days</span>
+            <span class="tx-modern-field-value" id="txTotalDays">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">Start Date</span>
+            <span class="tx-modern-field-value" id="txStartDate">—</span>
+          </div>
+          <div class="tx-modern-field">
+            <span class="tx-modern-field-label">End Date</span>
+            <span class="tx-modern-field-value" id="txEndDate">—</span>
+          </div>
+        </div>
 
-      <!-- Request Information -->
-      <h3 class="tx-section-heading">Request Information</h3>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Leave Type</span>
-        <span class="tx-detail-value" id="txLeaveType">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Reason</span>
-        <span class="tx-detail-value" id="txReason">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Start Date</span>
-        <span class="tx-detail-value" id="txStartDate">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">End Date</span>
-        <span class="tx-detail-value" id="txEndDate">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Total Days</span>
-        <span class="tx-detail-value" id="txTotalDays">—</span>
+        <div class="tx-modern-reason-box">
+          <span class="tx-modern-field-label">Reason</span>
+          <div class="tx-modern-field-value" id="txReason">—</div>
+        </div>
       </div>
 
       <!-- Leave Overlap Warning Notice (Admin Review) -->
       <div
         id="txOverlapWarningBanner"
-        style="display:none;margin:10px 0 14px;padding:10px 14px;border-radius:8px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-size:0.81rem;line-height:1.45;"
+        style="display:none;margin:0 0 14px;padding:10px 14px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-size:0.81rem;line-height:1.45;"
         role="status"
         aria-live="polite"
       ></div>
 
-      <!-- Service Credit Information -->
-      <h3 class="tx-section-heading">Service Credit Information</h3>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Credit Type</span>
-        <span class="tx-detail-value" id="txCreditType">Not selected</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Current Balance</span>
-        <span class="tx-detail-value" id="txCurrentBalance">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Deduction</span>
-        <span class="tx-detail-value" id="txDeductionAmount">—</span>
-      </div>
-      <div class="tx-detail-row">
-        <span class="tx-detail-label">Remaining Balance</span>
-        <span class="tx-detail-value" id="txRemainingBalance">—</span>
+      <!-- Disapproval Notes (shown only if disapproved with notes) -->
+      <div
+        id="txDisapprovalNotesBox"
+        style="display:none;margin:0 0 14px;padding:10px 12px;border-radius:10px;background:#FEF2F2;border:1px solid #FECACA;border-left:4px solid #DC2626;color:#7F1D1D;font-size:0.82rem;line-height:1.45;"
+      >
+        <strong style="display:block;margin-bottom:3px;color:#991B1B;">Disapproval Notes:</strong>
+        <span id="txDisapprovalNotesText" style="white-space:pre-wrap;word-break:break-word;"></span>
       </div>
 
-      <!-- Submitted Document / Form 6 -->
-      <h3 class="tx-section-heading">Submitted Document</h3>
-
-      <button type="button" class="tx-btn-download" id="txModalForm6">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="8" y1="13" x2="16" y2="13"/>
-          <line x1="8" y1="17" x2="12" y2="17"/>
-        </svg>
-        Generate / Print Form 6
-      </button>
-
-      <p class="tx-doc-pending-note">
-        This file is available for download and print.
-      </p>
-
-      <div class="tx-doc-unavailable" aria-live="polite">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-        </svg>
-        File download and print not available for rejected requests.
-      </div>
-
-      <!-- Audit trail (Approved / Rejected) -->
-      <div class="tx-audit" aria-live="polite">
-        <div class="tx-audit-row">
-          <span class="tx-audit-label">Reviewed By:</span>
-          <span class="tx-audit-value" id="txReviewedBy">—</span>
-        </div>
-        <div class="tx-audit-row">
-          <span class="tx-audit-label">Reviewed On:</span>
-          <span class="tx-audit-value" id="txReviewedAt">—</span>
-        </div>
-        <div
-          id="txDisapprovalNotesBox"
-          style="display:none;margin-top:10px;padding:10px 12px;border-radius:8px;background:#FEF2F2;border:1px solid #FECACA;border-left:4px solid #DC2626;color:#7F1D1D;font-size:0.82rem;line-height:1.45;"
-        >
-          <strong style="display:block;margin-bottom:3px;color:#991B1B;">Disapproval Notes:</strong>
-          <span id="txDisapprovalNotesText" style="white-space:pre-wrap;word-break:break-word;"></span>
-        </div>
-      </div>
-
-      <!-- Modal footer — status pill left, Close button right -->
+      <!-- Modal footer -->
       <div class="tx-modal-footer">
-        <span class="tx-modal-status-pill tx-status-pending" id="txModalStatusBadge">
-          Status: —
-        </span>
         <button type="button" class="tx-modal-close-btn" id="txModalCloseFooter">
           Close
         </button>
