@@ -403,8 +403,8 @@
 (function () {
   'use strict';
 
-  const API_BASE = window.PERSYS_CONFIG && window.PERSYS_CONFIG.API_BASE_URL;
-  if (!API_BASE) return;
+  if (!window.PERSYS_CONFIG || typeof window.PERSYS_CONFIG.API_BASE_URL !== 'string') return;
+  const API_BASE = window.PERSYS_CONFIG.API_BASE_URL;
 
   const QUEUE_API = `${API_BASE}/api/admin/emailQueue.php`;
   const SETTINGS_HREF = 'adminSettings.html#systemJobsSection';
