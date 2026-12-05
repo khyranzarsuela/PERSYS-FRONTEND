@@ -181,6 +181,7 @@
     const now = new Date();
     let currentYear = now.getFullYear();
     let currentMonth = now.getMonth(); // 0-11
+    let selectedDateYmd = "";
     let currentSource = "local_fallback";
     let currentEvents = [];
 
@@ -217,6 +218,13 @@
             <span class="persys-gcal-month-label" data-gcal-month-label>—</span>
             <button type="button" class="persys-gcal-nav-btn" data-gcal-next aria-label="Next month">Next &#8250;</button>
             <button type="button" class="persys-gcal-nav-btn" data-gcal-today>Today</button>
+            <input
+              type="date"
+              class="persys-gcal-date-picker"
+              data-gcal-date-picker
+              aria-label="Filter calendar by date"
+              title="Select a date to view its full month"
+            />
           </div>
 
           <div class="persys-gcal-legend" aria-label="Calendar event legend">
@@ -224,7 +232,7 @@
               <span class="persys-gcal-legend-swatch swatch-leave" aria-hidden="true"></span>
               <span data-gcal-leave-legend>Approved Leave</span>
             </span>
-            <span class="persys-gcal-legend-item">
+            <span class="persys-gcal-legend-item" data-gcal-credit-legend-item>
               <span class="persys-gcal-legend-swatch swatch-credit" aria-hidden="true"></span>
               Service Credits Uploaded
             </span>
@@ -251,6 +259,7 @@
     const prevBtn       = container.querySelector("[data-gcal-prev]");
     const nextBtn       = container.querySelector("[data-gcal-next]");
     const todayBtn      = container.querySelector("[data-gcal-today]");
+    const datePickerEl  = container.querySelector("[data-gcal-date-picker]");
 
     prevBtn?.addEventListener("click", () => {
       currentMonth--;
@@ -258,6 +267,8 @@
         currentMonth = 11;
         currentYear--;
       }
+      selectedDateYmd = "";
+      if (datePickerEl) datePickerEl.value = "";
       fetchAndRenderMonth();
     });
 
@@ -267,6 +278,8 @@
         currentMonth = 0;
         currentYear++;
       }
+      selectedDateYmd = "";
+      if (datePickerEl) datePickerEl.value = "";
       fetchAndRenderMonth();
     });
 
@@ -274,6 +287,25 @@
       const today = new Date();
       currentYear = today.getFullYear();
       currentMonth = today.getMonth();
+      selectedDateYmd = toYMD(currentYear, currentMonth, today.getDate());
+      if (datePickerEl) datePickerEl.value = selectedDateYmd;
+      fetchAndRenderMonth();
+    });
+
+    datePickerEl?.addEventListener("change", () => {
+      const raw = String(datePickerEl.value || "").trim();
+      const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) {
+        selectedDateYmd = "";
+        fetchAndRenderMonth();
+        return;
+      }
+      const pickedYear = Number(m[1]);
+      const pickedMonth0 = Number(m[2]) - 1;
+      if (pickedMonth0 < 0 || pickedMonth0 > 11) return;
+      currentYear = pickedYear;
+      currentMonth = pickedMonth0;
+      selectedDateYmd = raw;
       fetchAndRenderMonth();
     });
 
@@ -316,15 +348,19 @@
           const isPersonalScope = result.data.scope === "personal_leaves";
           const subtitleEl = container.querySelector("[data-gcal-subtitle]");
           const leaveLegendEl = container.querySelector("[data-gcal-leave-legend]");
+          const creditLegendItemEl = container.querySelector("[data-gcal-credit-legend-item]");
           if (subtitleEl) {
             subtitleEl.textContent = isPersonalScope
-              ? "My Approved Leaves, Service Credit Upload Dates & Holidays"
+              ? "My Approved Leaves & Holidays"
               : "School-wide Approved Leaves, Service Credit Upload Dates & Holidays";
           }
           if (leaveLegendEl) {
             leaveLegendEl.textContent = isPersonalScope
               ? "My Approved Leave"
               : "Approved Leave";
+          }
+          if (creditLegendItemEl) {
+            creditLegendItemEl.style.display = isPersonalScope ? "none" : "";
           }
         } else {
           currentSource = "local_fallback";
@@ -374,13 +410,15 @@
         const cellDate  = cursor.getDate();
         const cellYmd   = toYMD(cellYear, cellMonth, cellDate);
 
-        const isOutside = cellMonth !== currentMonth;
-        const isToday   = cellYmd === todayYmd;
+        const isOutside  = cellMonth !== currentMonth;
+        const isToday    = cellYmd === todayYmd;
+        const isSelected = Boolean(selectedDateYmd && cellYmd === selectedDateYmd);
 
         const cell = document.createElement("div");
         cell.className = "persys-gcal-cell"
           + (isOutside ? " is-outside-month" : "")
-          + (isToday ? " is-today" : "");
+          + (isToday ? " is-today" : "")
+          + (isSelected ? " is-selected-date" : "");
         cell.setAttribute("role", "gridcell");
 
         const header = document.createElement("div");
@@ -435,8 +473,8 @@
 
     fetchAndRenderMonth();
 
-    // Real-time live sync when holidays change or leave requests are approved/updated
-    window.PERSYSLiveSync?.subscribe(["holidays", "leave_requests"], () => {
+    // Real-time live sync when holidays, leaves, or service credit uploads change
+    window.PERSYSLiveSync?.subscribe(["holidays", "leave_requests", "service_credits"], () => {
       fetchAndRenderMonth();
     });
 

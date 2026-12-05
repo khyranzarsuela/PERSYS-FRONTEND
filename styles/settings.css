@@ -183,12 +183,24 @@ html[data-theme="dark"] .btn-reset-defaults:hover {
   color: #1A1A2E;
 }
 
-/* ── Main 2-Column Settings Grid ───────────────────────────── */
+/* ── Main 2-Column Settings Grid (Theme Mode + Font Size side-by-side) ── */
 .settings-main-grid {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
-  align-items: start;
+  align-items: stretch;
+  width: 100%;
+}
+
+.settings-main-grid > .settings-panel-card {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 960px) {
+  .settings-main-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .settings-col {

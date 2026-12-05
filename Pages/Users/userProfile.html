@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -79,6 +80,434 @@
       opacity: 0.6;
       cursor: wait;
     }
+
+    .quick-actions-card {
+      background: var(--clr-purple-topbar);
+      border-radius: 14px;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 4px 18px rgba(107, 15, 186, 0.25);
+    }
+
+    .quick-action-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      color: white;
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .quick-action-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .quick-action-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .quick-action-btn-icon {
+      width: 36px;
+      height: 36px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .quick-action-btn-icon svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: #fff;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .quick-action-chevron {
+      width: 16px;
+      height: 16px;
+      stroke: rgba(255, 255, 255, 0.6);
+      fill: none;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================
+       REQUEST EDIT PROFILE MODAL (User Side)
+       ========================================================= */
+    .edit-req-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 10, 35, 0.58);
+      backdrop-filter: blur(3px);
+      z-index: 160;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    .edit-req-modal-overlay[hidden] {
+      display: none !important;
+    }
+
+    .edit-req-modal-box {
+      width: min(640px, calc(100vw - 32px));
+      max-height: calc(100dvh - 36px);
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 22px 64px rgba(0, 0, 0, 0.28);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+
+    .edit-req-modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 20px 26px 16px;
+      border-bottom: 1px solid #e8e1f0;
+      flex-shrink: 0;
+    }
+
+    .edit-req-modal-header h2 {
+      margin: 0 0 4px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #1A1A2E;
+    }
+
+    .edit-req-modal-header p {
+      margin: 0;
+      font-size: 0.84rem;
+      color: #6b7280;
+    }
+
+    .edit-req-close-x {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      line-height: 1;
+      color: #6b7280;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .edit-req-close-x:hover {
+      background: #f3eeff;
+      color: #6B0FBA;
+    }
+
+    .edit-req-modal-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 20px 26px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .edit-req-notice {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .edit-req-notice[hidden] {
+      display: none !important;
+    }
+
+    .edit-req-notice.is-error {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+    }
+
+    .edit-req-notice.is-success {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #15803d;
+    }
+
+    .edit-req-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .edit-req-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .edit-req-field label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #1f2937;
+    }
+
+    .edit-req-select,
+    .edit-req-textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1.5px solid #d5cfe6;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #1f2937;
+      font: inherit;
+      font-size: 0.875rem;
+      box-sizing: border-box;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .edit-req-textarea {
+      min-height: 105px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .edit-req-select:focus,
+    .edit-req-textarea:focus {
+      border-color: #6B0FBA;
+      box-shadow: 0 0 0 3px rgba(107, 15, 186, 0.12);
+    }
+
+    .edit-req-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: #6b7280;
+    }
+
+    .edit-req-form-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .btn-edit-req-cancel {
+      padding: 9px 18px;
+      border: 1.5px solid #d0c8e8;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #374151;
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-edit-req-cancel:hover {
+      background: #f3eeff;
+      border-color: #6B0FBA;
+      color: #6B0FBA;
+    }
+
+    .btn-edit-req-submit {
+      padding: 9px 22px;
+      border: none;
+      border-radius: 999px;
+      background: #1B8A4B;
+      color: #ffffff;
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, box-shadow 0.15s, opacity 0.15s;
+    }
+
+    .btn-edit-req-submit:hover:not(:disabled) {
+      background: #15703C;
+      box-shadow: 0 3px 10px rgba(27, 138, 75, 0.32);
+    }
+
+    .btn-edit-req-submit:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    /* My Edit Requests History Section inside Modal */
+    .my-edit-reqs-section {
+      border-top: 1px solid #e8e1f0;
+      padding-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .my-edit-reqs-heading {
+      margin: 0;
+      font-size: 0.925rem;
+      font-weight: 800;
+      color: #1A1A2E;
+    }
+
+    .my-edit-reqs-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 210px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .my-edit-req-card {
+      padding: 12px 14px;
+      border: 1px solid #e5dff5;
+      border-radius: 10px;
+      background: #faf8ff;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .my-edit-req-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .my-edit-req-id-cat {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #5b21b6;
+    }
+
+    .my-edit-req-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .my-edit-req-badge.is-pending {
+      background: #FFF8E1;
+      color: #92400E;
+    }
+
+    .my-edit-req-badge.is-resolved {
+      background: #DCFCE7;
+      color: #15803D;
+    }
+
+    .my-edit-req-badge.is-declined {
+      background: #FEE2E2;
+      color: #B91C1C;
+    }
+
+    .my-edit-req-msg {
+      margin: 0;
+      font-size: 0.84rem;
+      color: #1f2937;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .my-edit-req-note {
+      margin: 2px 0 0;
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: #ede9fe;
+      color: #4c1d95;
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
+
+    .my-edit-req-date {
+      font-size: 0.73rem;
+      color: #6b7280;
+    }
+
+    html[data-theme="dark"] .edit-req-modal-box {
+      background: #221d2b;
+      border: 1px solid #3d344e;
+    }
+
+    html[data-theme="dark"] .edit-req-modal-header {
+      border-bottom-color: #3a314a;
+    }
+
+    html[data-theme="dark"] .edit-req-modal-header h2,
+    html[data-theme="dark"] .my-edit-reqs-heading {
+      color: #ffffff;
+    }
+
+    html[data-theme="dark"] .edit-req-modal-header p,
+    html[data-theme="dark"] .my-edit-req-date {
+      color: #b8aed0;
+    }
+
+    html[data-theme="dark"] .edit-req-field label {
+      color: #e5dff5;
+    }
+
+    html[data-theme="dark"] .edit-req-select,
+    html[data-theme="dark"] .edit-req-textarea {
+      background: #2b2436;
+      border-color: #484052;
+      color: #ffffff;
+    }
+
+    html[data-theme="dark"] .my-edit-reqs-section {
+      border-top-color: #3a314a;
+    }
+
+    html[data-theme="dark"] .my-edit-req-card {
+      background: #2b2436;
+      border-color: #484052;
+    }
+
+    html[data-theme="dark"] .my-edit-req-id-cat {
+      color: #F5C518;
+    }
+
+    html[data-theme="dark"] .my-edit-req-msg {
+      color: #f5f2fa;
+    }
+
+    html[data-theme="dark"] .my-edit-req-note {
+      background: #36284d;
+      color: #e9d5ff;
+    }
   </style>
 
   <!-- apiConfig must load first so PERSYS_CONFIG is available to userGuard -->
@@ -86,6 +515,7 @@
   <script src="../../scripts/userGuard.js"></script>
   <link rel="stylesheet" href="../../styles/switchAccount.css" />
 </head>
+
 <body>
 
   <!-- ======================================================
@@ -103,11 +533,7 @@
     <aside class="sidebar" id="sidebar" aria-label="User navigation">
 
       <!-- User profile block — populated by userProfile.js -->
-      <img
-        class="sidebar-avatar"
-        src="https://placehold.co/72x72/6B0FBA/FFFFFF?text=U"
-        alt="User profile photo"
-      />
+      <img class="sidebar-avatar" src="https://placehold.co/72x72/6B0FBA/FFFFFF?text=U" alt="User profile photo" />
       <p class="sidebar-name" id="profileSidebarName">Loading...</p>
       <p class="sidebar-role" id="profileSidebarRole">Loading...</p>
 
@@ -122,10 +548,10 @@
             <a href="userDashboard.html" class="nav-item">
               <span class="nav-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
-                  <rect x="3"  y="3"  width="7" height="7" rx="1"/>
-                  <rect x="14" y="3"  width="7" height="7" rx="1"/>
-                  <rect x="3"  y="14" width="7" height="7" rx="1"/>
-                  <rect x="14" y="14" width="7" height="7" rx="1"/>
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                  <rect x="14" y="14" width="7" height="7" rx="1" />
                 </svg>
               </span>
               My Dashboard
@@ -137,8 +563,8 @@
             <a href="userProfile.html" class="nav-item active" aria-current="page">
               <span class="nav-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
-                  <circle cx="12" cy="8" r="4"/>
-                  <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
                 </svg>
               </span>
               Profile
@@ -150,8 +576,8 @@
             <a href="userServiceCredits.html" class="nav-item">
               <span class="nav-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
-                  <circle cx="12" cy="9" r="5"/>
-                  <path d="M7.5 14.5L5 21l7-2.5L19 21l-2.5-6.5"/>
+                  <circle cx="12" cy="9" r="5" />
+                  <path d="M7.5 14.5L5 21l7-2.5L19 21l-2.5-6.5" />
                 </svg>
               </span>
               Service Credits
@@ -163,10 +589,10 @@
             <a href="userRequest.html" class="nav-item">
               <span class="nav-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
-                  <rect x="4" y="2" width="16" height="20" rx="2"/>
-                  <line x1="8"  y1="7"  x2="16" y2="7"/>
-                  <line x1="8"  y1="11" x2="16" y2="11"/>
-                  <line x1="8"  y1="15" x2="12" y2="15"/>
+                  <rect x="4" y="2" width="16" height="20" rx="2" />
+                  <line x1="8" y1="7" x2="16" y2="7" />
+                  <line x1="8" y1="11" x2="16" y2="11" />
+                  <line x1="8" y1="15" x2="12" y2="15" />
                 </svg>
               </span>
               Request
@@ -178,7 +604,7 @@
             <a href="userSettings.html" class="nav-item">
               <span class="nav-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="3"/>
+                  <circle cx="12" cy="12" r="3" />
                   <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83
                            2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33
                            1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09
@@ -193,7 +619,7 @@
                            1.65 1.65 0 0 0 1.82-.33l.06-.06
                            a2 2 0 0 1 2.83 2.83l-.06.06
                            A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1
-                           H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+                           H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
                 </svg>
               </span>
               Settings
@@ -207,9 +633,9 @@
       <div class="sidebar-logout-container">
         <button type="button" class="btn-logout sidebar-logout">
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-            <polyline points="16 17 21 12 16 7"/>
-            <line x1="21" y1="12" x2="9" y2="12"/>
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
           </svg>
           <span>Logout</span>
         </button>
@@ -225,8 +651,8 @@
       <header class="topbar" role="banner">
         <span class="topbar-person-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="8" r="4"/>
-            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
           </svg>
         </span>
         <h1 class="topbar-title">Profile</h1>
@@ -239,14 +665,8 @@
           </div>
 
           <!-- Mobile hamburger -->
-          <button
-            class="hamburger"
-            id="hamburger"
-            type="button"
-            aria-controls="sidebar"
-            aria-expanded="false"
-            aria-label="Toggle navigation menu"
-          >
+          <button class="hamburger" id="hamburger" type="button" aria-controls="sidebar" aria-expanded="false"
+            aria-label="Toggle navigation menu">
             <span></span>
             <span></span>
             <span></span>
@@ -263,11 +683,7 @@
 
           <div class="profile-hero-content">
             <!-- Avatar initials circle — populated by userProfile.js -->
-            <div
-              class="profile-hero-avatar"
-              id="profileAvatarInitials"
-              aria-hidden="true"
-            >U</div>
+            <div class="profile-hero-avatar" id="profileAvatarInitials" aria-hidden="true">U</div>
 
             <div class="profile-hero-details">
               <span class="profile-hero-eyebrow">PERSONNEL PROFILE</span>
@@ -287,13 +703,9 @@
               </div>
             </div>
 
-            <button
-              class="profile-edit-btn profile-hero-edit"
-              id="btnOpenEditProfile"
-              type="button"
-              title="Edit your profile picture and banner"
-            >
-              ✎ Edit Profile
+            <button class="profile-edit-btn profile-hero-edit" id="btnOpenEditProfile" type="button"
+              title="Edit your profile picture and banner">
+              ✎ Edit
             </button>
           </div>
         </section>
@@ -375,10 +787,7 @@
           </section>
 
           <!-- ACCOUNT INFORMATION panel (full width) ────────── -->
-          <section
-            class="profile-panel profile-panel-wide"
-            aria-labelledby="accountInfoTitle"
-          >
+          <section class="profile-panel profile-panel-wide" aria-labelledby="accountInfoTitle">
             <div class="profile-panel-header">
               <div class="profile-panel-heading">
                 <span class="profile-panel-icon" aria-hidden="true">♧</span>
@@ -419,36 +828,21 @@
   <!-- ── END APP SHELL ─────────────────────────────────── -->
 
   <!-- ── EDIT PROFILE MODAL (User Profile Picture & Banner Only) ── -->
-  <div
-    class="profile-modal-overlay"
-    id="editProfileModalOverlay"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="editProfileModalTitle"
-    hidden
-  >
+  <div class="profile-modal-overlay" id="editProfileModalOverlay" role="dialog" aria-modal="true"
+    aria-labelledby="editProfileModalTitle" hidden>
     <div class="profile-modal-box">
       <div class="profile-modal-header">
         <div>
           <h2 id="editProfileModalTitle">Edit Profile</h2>
           <p>Update your profile picture and cover banner.</p>
         </div>
-        <button
-          type="button"
-          class="profile-modal-close-x"
-          id="btnCloseEditProfileX"
-          aria-label="Close"
-        >&times;</button>
+        <button type="button" class="profile-modal-close-x" id="btnCloseEditProfileX"
+          aria-label="Close">&times;</button>
       </div>
 
       <form id="editProfileForm" novalidate>
         <div class="profile-modal-body">
-          <div
-            id="editProfileFormNotice"
-            class="profile-modal-notice"
-            hidden
-            role="alert"
-          ></div>
+          <div id="editProfileFormNotice" class="profile-modal-notice" hidden role="alert"></div>
 
           <section class="profile-modal-section">
             <h3 class="profile-modal-section-title">Profile Appearance</h3>
@@ -458,13 +852,8 @@
                 <div class="profile-media-preview-row">
                   <div class="profile-avatar-preview" id="epAvatarPreview" aria-label="Profile picture preview">U</div>
                   <div class="profile-media-controls">
-                    <input
-                      type="file"
-                      id="ep_profile_picture"
-                      name="profile_picture"
-                      accept="image/jpeg,image/png,image/webp"
-                      class="profile-file-input"
-                    />
+                    <input type="file" id="ep_profile_picture" name="profile_picture"
+                      accept="image/jpeg,image/png,image/webp" class="profile-file-input" />
                     <input type="hidden" id="ep_remove_profile_picture" name="remove_profile_picture" value="0" />
                     <div class="profile-media-footer-row">
                       <small class="profile-field-hint">JPG, PNG, or WebP up to 2 MB.</small>
@@ -481,13 +870,8 @@
                 <div class="profile-banner-preview" id="epBannerPreview" aria-label="Profile banner preview">
                   <span class="profile-banner-preview-badge" id="epBannerPreviewBadge">Default Banner</span>
                 </div>
-                <input
-                  type="file"
-                  id="ep_banner_image"
-                  name="banner_image"
-                  accept="image/jpeg,image/png,image/webp"
-                  class="profile-file-input"
-                />
+                <input type="file" id="ep_banner_image" name="banner_image" accept="image/jpeg,image/png,image/webp"
+                  class="profile-file-input" />
                 <input type="hidden" id="ep_remove_banner_image" name="remove_banner_image" value="0" />
                 <div class="profile-media-footer-row">
                   <small class="profile-field-hint">JPG, PNG, or WebP up to 5 MB.</small>
@@ -498,21 +882,31 @@
               </div>
             </div>
           </section>
+
+          <div class="quick-actions-card">
+            <button type="button" class="quick-action-btn" id="btnQuickRequestEditProfile">
+              <div class="quick-action-btn-left">
+                <div class="quick-action-btn-icon">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                  </svg>
+                </div>
+                Request Edit Profile
+              </div>
+              <svg class="quick-action-chevron" viewBox="0 0 24 24">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          </div>
         </div>
 
+
         <div class="profile-modal-footer">
-          <button
-            type="button"
-            id="btnCancelEditProfile"
-            class="profile-modal-btn-cancel"
-          >
+          <button type="button" id="btnCancelEditProfile" class="profile-modal-btn-cancel">
             Cancel
           </button>
-          <button
-            type="submit"
-            id="btnSaveEditProfile"
-            class="profile-modal-btn-save"
-          >
+          <button type="submit" id="btnSaveEditProfile" class="profile-modal-btn-save">
             Save Changes
           </button>
         </div>
@@ -520,15 +914,72 @@
     </div>
   </div>
 
+
+  <!-- ══════════════════════════════════════════════════════
+       REQUEST EDIT PROFILE MODAL (User Side)
+  ══════════════════════════════════════════════════════ -->
+  <div class="edit-req-modal-overlay" id="requestEditProfileModalOverlay" role="dialog" aria-modal="true"
+    aria-labelledby="requestEditProfileModalTitle" hidden>
+    <div class="edit-req-modal-box">
+      <div class="edit-req-modal-header">
+        <div>
+          <h2 id="requestEditProfileModalTitle">Request Edit Profile</h2>
+          <p>Send a message to the administrator describing what needs to be updated on your profile.</p>
+        </div>
+        <button type="button" class="edit-req-close-x" id="btnCloseRequestEditProfileX"
+          aria-label="Close">&times;</button>
+      </div>
+
+      <div class="edit-req-modal-body">
+        <div id="requestEditProfileNotice" class="edit-req-notice" hidden role="alert"></div>
+
+        <form id="requestEditProfileForm" class="edit-req-form" novalidate>
+          <div class="edit-req-field">
+            <label for="editReqCategory">Section to Update *</label>
+            <select id="editReqCategory" name="category" class="edit-req-select" required>
+              <option value="Personal Information">Personal Information</option>
+              <option value="Employee Information">Employee Information</option>
+              <option value="Both">Both (Personal &amp; Employee Information)</option>
+            </select>
+          </div>
+
+          <div class="edit-req-field">
+            <label for="editReqMessage">Request Note / Message *</label>
+            <textarea id="editReqMessage" name="message" class="edit-req-textarea" minlength="5" maxlength="1000"
+              placeholder="Describe the exact fields you need changed and their updated values (e.g., Please update my last name to Santos-Dela Cruz and my position to Teacher III)..."
+              required></textarea>
+            <div class="edit-req-meta-row">
+              <span>Please keep details accurate so the administrator can verify and update your record.</span>
+              <span id="editReqCharCount">0 / 1000</span>
+            </div>
+          </div>
+
+          <div class="edit-req-form-actions">
+            <button type="button" class="btn-edit-req-cancel" id="btnCancelRequestEditProfile">
+              Cancel
+            </button>
+            <button type="submit" class="btn-edit-req-submit" id="btnSubmitRequestEditProfile">
+              Send Request
+            </button>
+          </div>
+        </form>
+
+        <!-- My Edit Requests History -->
+        <section class="my-edit-reqs-section" aria-labelledby="myEditReqsHeading">
+          <h3 class="my-edit-reqs-heading" id="myEditReqsHeading">My Submitted Edit Requests</h3>
+          <div class="my-edit-reqs-list" id="myEditRequestsList">
+            <p style="font-size:0.825rem; color:#9ca3af; font-style:italic; margin:0;">
+              Loading your requests...
+            </p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
   <!-- Global Logout Confirmation Modal -->
-  <div
-    class="modal-overlay"
-    id="logoutModal"
-    style="display: none;"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="logoutModalTitle"
-  >
+  <div class="modal-overlay" id="logoutModal" style="display: none;" role="dialog" aria-modal="true"
+    aria-labelledby="logoutModalTitle">
     <div class="modal-box">
       <div class="modal-header">
         <h2 id="logoutModalTitle">Log Out</h2>
@@ -554,4 +1005,5 @@
   <script src="../../scripts/settings.js"></script>
   <script src="../../scripts/switchAccount.js"></script>
 </body>
+
 </html>

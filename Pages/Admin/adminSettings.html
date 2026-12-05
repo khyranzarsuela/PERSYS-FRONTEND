@@ -240,264 +240,133 @@
           </button>
         </section>
 
-        <!-- ── 2-COLUMN SETTINGS GRID ─────────────────────── -->
+        <!-- ── 2-COLUMN SETTINGS GRID (Theme Mode + Font Size inline) ── -->
         <div class="settings-main-grid">
 
-          <!-- LEFT COLUMN: Theme + Typography Controls -->
-          <div class="settings-col">
-
-            <!-- CARD 1: APPEARANCE / THEME -->
-            <section class="settings-panel-card" aria-labelledby="themeSectionTitle">
-              <div class="settings-panel-header">
-                <div class="settings-panel-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="5" />
-                    <line x1="12" y1="1" x2="12" y2="3" />
-                    <line x1="12" y1="21" x2="12" y2="23" />
-                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-                    <line x1="1" y1="12" x2="3" y2="12" />
-                    <line x1="21" y1="12" x2="23" y2="12" />
-                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-                  </svg>
-                </div>
-                <div class="settings-panel-title-wrap">
-                  <h3 class="settings-panel-title" id="themeSectionTitle">Theme Mode</h3>
-                  <p class="settings-panel-desc">Choose between a bright daytime workspace or a low-glare dark
-                    interface.</p>
-                </div>
-              </div>
-
-              <div class="theme-cards-grid" role="group" aria-label="Select color theme">
-                <!-- Light Mode Option -->
-                <button type="button" class="mode-option selected" data-mode="light" aria-pressed="true">
-                  <div class="theme-mini-preview theme-mini-preview--light" aria-hidden="true">
-                    <div class="theme-mini-sidebar">
-                      <span class="theme-mini-dot"></span>
-                      <span class="theme-mini-bar"></span>
-                      <span class="theme-mini-bar"></span>
-                    </div>
-                    <div class="theme-mini-body">
-                      <div class="theme-mini-topbar"></div>
-                      <div class="theme-mini-cards">
-                        <div class="theme-mini-card"></div>
-                        <div class="theme-mini-card"></div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mode-option-footer">
-                    <div class="mode-option-label-group">
-                      <svg class="mode-option-icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="12" cy="12" r="5" />
-                        <line x1="12" y1="1" x2="12" y2="3" />
-                        <line x1="12" y1="21" x2="12" y2="23" />
-                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-                        <line x1="1" y1="12" x2="3" y2="12" />
-                        <line x1="21" y1="12" x2="23" y2="12" />
-                      </svg>
-                      <span class="mode-option-name">Light Mode</span>
-                    </div>
-                    <span class="mode-radio" aria-hidden="true"></span>
-                  </div>
-                  <!-- <p class="mode-option-sub">Default crisp white cards &amp; soft lavender background</p> -->
-                </button>
-
-                <!-- Dark Mode Option -->
-                <button type="button" class="mode-option" data-mode="dark" aria-pressed="false">
-                  <div class="theme-mini-preview theme-mini-preview--dark" aria-hidden="true">
-                    <div class="theme-mini-sidebar">
-                      <span class="theme-mini-dot"></span>
-                      <span class="theme-mini-bar"></span>
-                      <span class="theme-mini-bar"></span>
-                    </div>
-                    <div class="theme-mini-body">
-                      <div class="theme-mini-topbar"></div>
-                      <div class="theme-mini-cards">
-                        <div class="theme-mini-card"></div>
-                        <div class="theme-mini-card"></div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="mode-option-footer">
-                    <div class="mode-option-label-group">
-                      <svg class="mode-option-icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                      </svg>
-                      <span class="mode-option-name">Dark Mode</span>
-                    </div>
-                    <span class="mode-radio" aria-hidden="true"></span>
-                  </div>
-                  <!-- <p class="mode-option-sub">Deep plum surfaces built for comfortable low-light viewing</p> -->
-                </button>
-              </div>
-            </section>
-
-            <!-- CARD 2: TYPOGRAPHY & LETTER SPACING -->
-            <section class="settings-panel-card" aria-labelledby="typographySectionTitle">
-              <div class="settings-panel-header">
-                <div class="settings-panel-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <polyline points="4 7 4 4 20 4 20 7" />
-                    <line x1="9" y1="20" x2="15" y2="20" />
-                    <line x1="12" y1="4" x2="12" y2="20" />
-                  </svg>
-                </div>
-                <div class="settings-panel-title-wrap">
-                  <h3 class="settings-panel-title" id="typographySectionTitle">Font Size &amp; Letter Spacing</h3>
-                  <p class="settings-panel-desc">Fine-tune text scale and character spacing for optimal readability.</p>
-                </div>
-              </div>
-
-              <!-- Font Size Control -->
-              <div class="control-section">
-                <div class="control-header">
-                  <div class="control-title-wrap">
-                    <!-- <label for="fontSizeSlider" class="control-title">Font Size</label>
-                    <span class="control-hint">Scales text across all dashboards, tables, and dialogs (12px –
-                      24px)</span> -->
-                  </div>
-                  <span class="val-badge" id="fontSizeVal">16px</span>
-                </div>
-
-                <input type="range" id="fontSizeSlider" class="settings-range-slider" min="12" max="24" step="1"
-                  value="16" aria-label="Font size in pixels" />
-                <div class="range-scale-labels" aria-hidden="true">
-                  <!-- <span>12px (Compact)</span>
-                  <span>16px (Default)</span>
-                  <span>20px (Large)</span>
-                  <span>24px (Max)</span> -->
-                </div>
-
-                <div class="preset-pills-row" role="group" aria-label="Font size presets">
-                  <button type="button" class="preset-pill font-preset-btn" data-size="13">Small (13px)</button>
-                  <button type="button" class="preset-pill font-preset-btn is-active" data-size="16">Default
-                    (16px)</button>
-                  <button type="button" class="preset-pill font-preset-btn" data-size="19">Large (19px)</button>
-                  <button type="button" class="preset-pill font-preset-btn" data-size="22">Extra Large (22px)</button>
-                </div>
-              </div>
-
-              <div class="settings-section-divider" role="separator"></div>
-
-              <!-- Letter Spacing Control -->
-              <!-- <div class="control-section">
-                <div class="control-header">
-                  <div class="control-title-wrap">
-                    <label for="textSpacingSlider" class="control-title">Letter Spacing</label>
-                    <span class="control-hint">Adjusts horizontal tracking and line breathing room (0px – 5px)</span>
-                  </div>
-                  <span class="val-badge" id="textSpacingVal">0px</span>
-                </div>
-
-                <input type="range" id="textSpacingSlider" class="settings-range-slider" min="0" max="5" step="0.5"
-                  value="0" aria-label="Letter spacing in pixels" />
-                <div class="range-scale-labels" aria-hidden="true">
-                  <span>0px (Normal)</span>
-                  <span>1.5px (Relaxed)</span>
-                  <span>3px (Wide)</span>
-                  <span>5px (Max)</span>
-                </div>
-
-                <div class="preset-pills-row" role="group" aria-label="Letter spacing presets">
-                  <button type="button" class="preset-pill spacing-preset-btn is-active" data-spacing="0">Normal
-                    (0px)</button>
-                  <button type="button" class="preset-pill spacing-preset-btn" data-spacing="1">Relaxed (1px)</button>
-                  <button type="button" class="preset-pill spacing-preset-btn" data-spacing="2">Wide (2px)</button>
-                  <button type="button" class="preset-pill spacing-preset-btn" data-spacing="3.5">Extra Wide
-                    (3.5px)</button>
-                </div>
-              </div> -->
-
-            </section>
-
-          </div>
-
-          <!-- RIGHT COLUMN: Live Preview + Cookie Summary -->
-          <div class="settings-col">
-
-            <!-- CARD 3: LIVE INTERACTIVE PREVIEW -->
-            <section class="settings-panel-card" aria-labelledby="livePreviewTitle">
-              <div class="settings-panel-header">
-                <div class="settings-panel-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                </div>
-                <div class="settings-panel-title-wrap">
-                  <h3 class="settings-panel-title" id="livePreviewTitle">Live Readability Preview</h3>
-                  <p class="settings-panel-desc">See how your selected theme, font size, and letter spacing look in real
-                    time.</p>
-                </div>
-              </div>
-
-              <div class="live-preview-stage">
-                <div class="live-preview-top">
-                  <span class="live-preview-tag" id="livePreviewThemeTag">Live Preview • Light Mode</span>
-                  <div class="live-preview-badges">
-                    <span class="live-preview-badge-posted">POSTED</span>
-                    <span class="live-preview-badge-local">Local</span>
-                  </div>
-                </div>
-
-                <h4 class="live-preview-heading">Service Credit &amp; Leave Management</h4>
-                <p class="live-preview-text">
-                  Good news! Your newly added service credits and leave records are automatically formatted using your
-                  preferred text size and character spacing.
-                </p>
-
-                <div class="live-preview-sample-row">
-                  <span class="live-preview-sample-name">Juan Santos Dela Cruz • Teaching</span>
-                  <span class="live-preview-sample-credit">+5.0 Credits</span>
-                </div>
-              </div>
-            </section>
-
-            <!-- CARD 4: ACTIVE COOKIE PREFERENCES SUMMARY -->
-            <section class="settings-panel-card" aria-labelledby="cookieSummaryTitle">
-              <div class="settings-panel-header">
-                <div class="settings-panel-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                  </svg>
-                </div>
-                <div class="settings-panel-title-wrap">
-                  <h3 class="settings-panel-title" id="cookieSummaryTitle">Active Browser Cookie Preferences</h3>
-                  <p class="settings-panel-desc">Stored locally in your browser cookies without modifying the database.
-                  </p>
-                </div>
-              </div>
-
-              <div class="pref-summary-grid">
-                <div class="pref-summary-item">
-                  <span class="pref-summary-label">Theme</span>
-                  <span class="pref-summary-val" id="summaryThemeVal">Light Mode</span>
-                </div>
-                <div class="pref-summary-item">
-                  <span class="pref-summary-label">Font Size</span>
-                  <span class="pref-summary-val" id="summaryFontVal">16px</span>
-                </div>
-                <div class="pref-summary-item">
-                  <span class="pref-summary-label">Letter Spacing</span>
-                  <span class="pref-summary-val" id="summarySpacingVal">0px (Normal)</span>
-                </div>
-              </div>
-
-              <div class="cookie-info-note">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="12" y1="16" x2="12" y2="12" />
-                  <line x1="12" y1="8" x2="12.01" y2="8" />
+          <!-- CARD 1: APPEARANCE / THEME -->
+          <section class="settings-panel-card" aria-labelledby="themeSectionTitle">
+            <div class="settings-panel-header">
+              <div class="settings-panel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="5" />
+                  <line x1="12" y1="1" x2="12" y2="3" />
+                  <line x1="12" y1="21" x2="12" y2="23" />
+                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                  <line x1="1" y1="12" x2="3" y2="12" />
+                  <line x1="21" y1="12" x2="23" y2="12" />
+                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
                 </svg>
-                <span>
-                  Your preferences are stored in browser with 1 year expiration.
-                </span>
               </div>
-            </section>
+              <div class="settings-panel-title-wrap">
+                <h3 class="settings-panel-title" id="themeSectionTitle">Theme Mode</h3>
+                <p class="settings-panel-desc">Choose between a bright daytime workspace or a low-glare dark interface.</p>
+              </div>
+            </div>
 
-          </div>
+            <div class="theme-cards-grid" role="group" aria-label="Select color theme">
+              <!-- Light Mode Option -->
+              <button type="button" class="mode-option selected" data-mode="light" aria-pressed="true">
+                <div class="theme-mini-preview theme-mini-preview--light" aria-hidden="true">
+                  <div class="theme-mini-sidebar">
+                    <span class="theme-mini-dot"></span>
+                    <span class="theme-mini-bar"></span>
+                    <span class="theme-mini-bar"></span>
+                  </div>
+                  <div class="theme-mini-body">
+                    <div class="theme-mini-topbar"></div>
+                    <div class="theme-mini-cards">
+                      <div class="theme-mini-card"></div>
+                      <div class="theme-mini-card"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="mode-option-footer">
+                  <div class="mode-option-label-group">
+                    <svg class="mode-option-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="12" cy="12" r="5" />
+                      <line x1="12" y1="1" x2="12" y2="3" />
+                      <line x1="12" y1="21" x2="12" y2="23" />
+                      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                      <line x1="1" y1="12" x2="3" y2="12" />
+                      <line x1="21" y1="12" x2="23" y2="12" />
+                    </svg>
+                    <span class="mode-option-name">Light Mode</span>
+                  </div>
+                  <span class="mode-radio" aria-hidden="true"></span>
+                </div>
+                <p class="mode-option-sub">Default crisp white cards &amp; soft lavender background</p>
+              </button>
+
+              <!-- Dark Mode Option -->
+              <button type="button" class="mode-option" data-mode="dark" aria-pressed="false">
+                <div class="theme-mini-preview theme-mini-preview--dark" aria-hidden="true">
+                  <div class="theme-mini-sidebar">
+                    <span class="theme-mini-dot"></span>
+                    <span class="theme-mini-bar"></span>
+                    <span class="theme-mini-bar"></span>
+                  </div>
+                  <div class="theme-mini-body">
+                    <div class="theme-mini-topbar"></div>
+                    <div class="theme-mini-cards">
+                      <div class="theme-mini-card"></div>
+                      <div class="theme-mini-card"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="mode-option-footer">
+                  <div class="mode-option-label-group">
+                    <svg class="mode-option-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                    </svg>
+                    <span class="mode-option-name">Dark Mode</span>
+                  </div>
+                  <span class="mode-radio" aria-hidden="true"></span>
+                </div>
+                <p class="mode-option-sub">Deep plum surfaces built for comfortable low-light viewing</p>
+              </button>
+            </div>
+          </section>
+
+          <!-- CARD 2: FONT SIZE -->
+          <section class="settings-panel-card" aria-labelledby="typographySectionTitle">
+            <div class="settings-panel-header">
+              <div class="settings-panel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <polyline points="4 7 4 4 20 4 20 7" />
+                  <line x1="9" y1="20" x2="15" y2="20" />
+                  <line x1="12" y1="4" x2="12" y2="20" />
+                </svg>
+              </div>
+              <div class="settings-panel-title-wrap">
+                <h3 class="settings-panel-title" id="typographySectionTitle">Font Size</h3>
+                <p class="settings-panel-desc">Fine-tune text scale for optimal readability.</p>
+              </div>
+            </div>
+
+            <!-- Font Size Control -->
+            <div class="control-section" style="margin: auto 0;">
+              <div class="control-header">
+                <div class="control-title-wrap">
+                  <label for="fontSizeSlider" class="control-title">Text Scale</label>
+                  <span class="control-hint">Scales text across all dashboards, tables, and dialogs (12px – 24px)</span>
+                </div>
+                <span class="val-badge" id="fontSizeVal">16px</span>
+              </div>
+
+              <input type="range" id="fontSizeSlider" class="settings-range-slider" min="12" max="24" step="1"
+                value="16" aria-label="Font size in pixels" />
+
+              <div class="preset-pills-row" role="group" aria-label="Font size presets">
+                <button type="button" class="preset-pill font-preset-btn" data-size="13">Small (13px)</button>
+                <button type="button" class="preset-pill font-preset-btn is-active" data-size="16">Default (16px)</button>
+                <button type="button" class="preset-pill font-preset-btn" data-size="19">Large (19px)</button>
+                <button type="button" class="preset-pill font-preset-btn" data-size="22">Extra Large (22px)</button>
+              </div>
+            </div>
+          </section>
 
         </div>
 
