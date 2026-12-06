@@ -956,6 +956,7 @@ function openAdminEditReqModal(req) {
   setText("adminEditReqCreatedAt", formatDateTimeReadable(req.created_at));
 
   const statusUpper = String(req.status || "PENDING").toUpperCase();
+  const isFinalized = statusUpper === "RESOLVED" || statusUpper === "DECLINED";
   let statusDisplay = statusUpper;
   if (req.resolved_by && req.resolved_at) {
     statusDisplay = `${statusUpper} (by ${req.resolved_by} on ${formatDateTimeReadable(req.resolved_at)})`;
@@ -970,6 +971,21 @@ function openAdminEditReqModal(req) {
   const noteInput = document.getElementById("adminEditReqNoteInput");
   if (noteInput) {
     noteInput.value = req.admin_note || "";
+    noteInput.readOnly = isFinalized;
+    noteInput.placeholder = isFinalized
+      ? "No admin note provided."
+      : "Add an optional note for the employee (e.g., Updated your contact number and civil status as requested)...";
+  }
+
+  // Finalized (RESOLVED / DECLINED) requests are strictly view-only
+  const editEmpBtn = document.getElementById("adminEditReqEditEmpBtn");
+  if (editEmpBtn) {
+    editEmpBtn.style.display = isFinalized ? "none" : "";
+  }
+
+  const actionsWrap = modal.querySelector(".edit-req-modal-actions");
+  if (actionsWrap) {
+    actionsWrap.style.display = isFinalized ? "none" : "";
   }
 
   hideAdminEditReqFeedback();
@@ -1008,11 +1024,13 @@ async function submitAdminEditReqDecision(newStatus) {
   const adminNote = noteInput ? noteInput.value.trim() : "";
   const resolveBtn = document.getElementById("btnResolveEditReq");
   const declineBtn = document.getElementById("btnDeclineEditReq");
+  const activeBtn = newStatus === "RESOLVED" ? resolveBtn : declineBtn;
 
   hideAdminEditReqFeedback();
 
   if (resolveBtn) resolveBtn.disabled = true;
   if (declineBtn) declineBtn.disabled = true;
+  if (activeBtn) activeBtn.classList.add("is-processing");
 
   try {
     const response = await fetch(ADMIN_PROFILE_EDIT_REQ_API, {
@@ -1036,10 +1054,14 @@ async function submitAdminEditReqDecision(newStatus) {
 
     showAdminEditReqFeedback(
       newStatus === "RESOLVED"
-        ? "Request marked as Resolved."
-        : "Request has been Declined.",
+        ? "Request marked as Resolved. An update email has been sent to the employee."
+        : "Request has been Declined. An update email has been sent to the employee.",
       false
     );
+
+    if (window.PERSYSEmailQueue && typeof window.PERSYSEmailQueue.notifyQueued === "function") {
+      window.PERSYSEmailQueue.notifyQueued();
+    }
 
     await loadRecentEditRequests();
     window.PERSYSLiveSync?.notifyChange(["profile_edit_requests"]);
@@ -1053,6 +1075,7 @@ async function submitAdminEditReqDecision(newStatus) {
   } finally {
     if (resolveBtn) resolveBtn.disabled = false;
     if (declineBtn) declineBtn.disabled = false;
+    if (activeBtn) activeBtn.classList.remove("is-processing");
   }
 }
 

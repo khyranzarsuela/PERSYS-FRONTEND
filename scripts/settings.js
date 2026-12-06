@@ -577,11 +577,20 @@
         triggerBackgroundSchedulerTick(jobsApiUrl);
       }, 60000);
 
-      // If on Admin Settings page (#systemJobsSection exists), wire System Jobs & Logs UI
+      // If on Admin Settings page (#systemJobsSection exists), show only when SHOW_SYSTEM_JOBS_UI=true in .env
+      var session = window.PERSYSAdminGuard.getSession ? window.PERSYSAdminGuard.getSession() : null;
+      var showJobsUi = Boolean(session && session.show_system_jobs_ui);
       var section = document.getElementById('systemJobsSection');
       if (section) {
-        wireSystemJobsSection(jobsApiUrl);
-        loadSystemJobsOverview(jobsApiUrl);
+        if (showJobsUi) {
+          section.hidden = false;
+          section.style.display = '';
+          wireSystemJobsSection(jobsApiUrl);
+          loadSystemJobsOverview(jobsApiUrl);
+        } else {
+          section.hidden = true;
+          section.style.display = 'none';
+        }
       }
 
       // If Philippine Holidays panel exists on Admin Settings, wire it
@@ -607,7 +616,8 @@
       return res.json().catch(function () { return null; });
     }).then(function (result) {
       if (result && result.success && result.data && Number(result.data.executed_count) > 0) {
-        if (document.getElementById('systemJobsSection')) {
+        var jobsSection = document.getElementById('systemJobsSection');
+        if (jobsSection && !jobsSection.hidden) {
           loadSystemJobsOverview(jobsApiUrl);
         }
       }
@@ -1330,7 +1340,8 @@
             showHolidayFeedback(result.message || 'Philippine holidays synced successfully.', false);
             loadHolidays();
             if (window.PERSYSLiveSync) window.PERSYSLiveSync.notifyChange(['holidays', 'jobs']);
-            if (jobsApiUrl && document.getElementById('systemJobsSection')) {
+            var jobsSection = document.getElementById('systemJobsSection');
+            if (jobsApiUrl && jobsSection && !jobsSection.hidden) {
               loadSystemJobsOverview(jobsApiUrl);
             }
           })

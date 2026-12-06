@@ -434,6 +434,11 @@
     root.className = 'peq-root';
     root.setAttribute('aria-live', 'polite');
 
+    const session = window.PERSYSAdminGuard && typeof window.PERSYSAdminGuard.getSession === 'function'
+      ? window.PERSYSAdminGuard.getSession()
+      : null;
+    const showSystemJobsLink = Boolean(session && session.show_system_jobs_ui);
+
     root.innerHTML =
       '<div class="peq-drawer" id="peqDrawer" role="region" aria-label="Email Queue Status" hidden>' +
         '<div class="peq-header">' +
@@ -458,7 +463,7 @@
         '</div>' +
         '<div class="peq-footer">' +
           '<span id="peqFooterSummary">Checking queue...</span>' +
-          '<a href="' + SETTINGS_HREF + '">System Jobs &amp; Logs</a>' +
+          (showSystemJobsLink ? '<a href="' + SETTINGS_HREF + '">System Jobs &amp; Logs</a>' : '') +
         '</div>' +
       '</div>' +
       '<button type="button" class="peq-pill-btn" id="peqPillBtn" aria-expanded="false" aria-controls="peqDrawer">' +
