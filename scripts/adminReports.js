@@ -243,8 +243,10 @@ async function downloadReportFile({
   const originalHtml = triggerBtn ? triggerBtn.innerHTML : '';
   if (triggerBtn) {
     triggerBtn.disabled = true;
+    triggerBtn.classList.add('is-processing');
     triggerBtn.textContent = 'Exporting...';
   }
+  window.PERSYSLoader?.showTopBar();
 
   try {
     const params = new URLSearchParams({
@@ -292,8 +294,10 @@ async function downloadReportFile({
     console.error('Report export error:', err);
     alert(err.message || 'Unable to export Excel report. Please try again.');
   } finally {
+    window.PERSYSLoader?.hideTopBar();
     if (triggerBtn) {
       triggerBtn.disabled = false;
+      triggerBtn.classList.remove('is-processing');
       triggerBtn.innerHTML = originalHtml;
     }
   }

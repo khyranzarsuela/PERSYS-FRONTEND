@@ -505,6 +505,224 @@
       color: #6B0FBA;
     }
 
+    #dashRequestModal .tx-modal-footer {
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-go-transactions {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 20px;
+      background: #1B8A4B;
+      border: 1.5px solid #1B8A4B;
+      border-radius: 8px;
+      color: #ffffff;
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .btn-go-transactions:hover {
+      background: #15703C;
+      border-color: #15703C;
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    /* =========================================================
+       STACKED EDIT EMPLOYEE INFORMATION MODAL (ABOVE EDIT REQ)
+       ========================================================= */
+    .dash-edit-emp-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 6, 30, 0.56);
+      backdrop-filter: blur(2px);
+      z-index: 260;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .dash-edit-emp-overlay.is-open {
+      display: flex;
+    }
+
+    .dash-edit-emp-modal {
+      background: #ffffff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 64px rgba(15, 6, 30, 0.34);
+      border: 1px solid rgba(107, 15, 186, 0.14);
+      overflow: hidden;
+      outline: none;
+    }
+
+    .dash-edit-emp-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 26px 16px;
+      border-bottom: 1px solid #eee9f7;
+    }
+
+    .dash-edit-emp-header h2 {
+      margin: 0 0 4px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #1A1A1A;
+    }
+
+    .dash-edit-emp-header p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: #6b7280;
+    }
+
+    .dash-edit-emp-form {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .dash-edit-emp-body {
+      padding: 20px 26px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .dash-edit-emp-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 18px;
+    }
+
+    .dash-edit-emp-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dash-edit-emp-field.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .dash-edit-emp-field label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #2d2640;
+    }
+
+    .dash-edit-emp-field input,
+    .dash-edit-emp-field select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1.5px solid #d8d0ea;
+      border-radius: 9px;
+      background: #ffffff;
+      color: #1f2937;
+      font: inherit;
+      font-size: 0.88rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .dash-edit-emp-field input:focus,
+    .dash-edit-emp-field select:focus {
+      outline: none;
+      border-color: #6B0FBA;
+      box-shadow: 0 0 0 3px rgba(107, 15, 186, 0.12);
+    }
+
+    .dash-edit-emp-field select:disabled {
+      background: #f3f1f9;
+      color: #6b7280;
+      cursor: not-allowed;
+    }
+
+    .dash-edit-emp-field small {
+      font-size: 0.74rem;
+      color: #6b7280;
+    }
+
+    .dash-edit-emp-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 16px 26px;
+      border-top: 1px solid #eee9f7;
+      background: #faf9fd;
+    }
+
+    .dash-edit-emp-cancel {
+      padding: 9px 20px;
+      border-radius: 8px;
+      border: 1.5px solid #d0c8e8;
+      background: #ffffff;
+      color: #4b5563;
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .dash-edit-emp-cancel:hover {
+      background: #f3eeff;
+      border-color: #6B0FBA;
+      color: #6B0FBA;
+    }
+
+    .dash-edit-emp-save {
+      padding: 9px 22px;
+      border-radius: 8px;
+      border: none;
+      background: #1B8A4B;
+      color: #ffffff;
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .dash-edit-emp-save:hover:not(:disabled) {
+      background: #15703C;
+    }
+
+    .dash-edit-emp-save:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 640px) {
+      .dash-edit-emp-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .dash-edit-emp-header,
+      .dash-edit-emp-body,
+      .dash-edit-emp-footer {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+    }
+
     /* =========================================================
        RECENT EDIT REQUEST CARD (BOTTOM LEFT)
        ========================================================= */
@@ -1526,6 +1744,69 @@
     html[data-theme="dark"] .my-edit-req-date {
       color: #d0c9db;
     }
+
+    html[data-theme="dark"] .btn-go-transactions {
+      background: #1B8A4B;
+      border-color: #1B8A4B;
+      color: #ffffff;
+    }
+
+    html[data-theme="dark"] .btn-go-transactions:hover {
+      background: #15703C;
+      border-color: #15703C;
+    }
+
+    html[data-theme="dark"] .dash-edit-emp-modal {
+      background: #1e1926;
+      border-color: #3a314a;
+      color: #f3f0fa;
+    }
+
+    html[data-theme="dark"] .dash-edit-emp-header {
+      border-bottom-color: #3a314a;
+    }
+
+    html[data-theme="dark"] .dash-edit-emp-header h2 {
+      color: #ffffff;
+    }
+
+    html[data-theme="dark"] .dash-edit-emp-header p,
+    html[data-theme="dark"] .dash-edit-emp-field small {
+      color: #c4bad4;
+    }
+
+    html[data-theme="dark"] .dash-edit-emp-field label {
+      color: #e9e0f5;
+    }
+
+    html[data-theme="dark"] .dash-edit-emp-field input,
+    html[data-theme="dark"] .dash-edit-emp-field select {
+      background: #2b2436;
+      border-color: #463a59;
+      color: #ffffff;
+    }
+
+    html[data-theme="dark"] .dash-edit-emp-field select:disabled {
+      background: #231d2d;
+      color: #a99db9;
+    }
+
+    html[data-theme="dark"] .dash-edit-emp-footer {
+      background: #181320;
+      border-top-color: #3a314a;
+    }
+
+    html[data-theme="dark"] .dash-edit-emp-cancel {
+      background: #2b2436;
+      border-color: #463a59;
+      color: #e9e0f5;
+    }
+
+    html[data-theme="dark"] .dash-edit-emp-cancel:hover {
+      background: #352c43;
+      border-color: #a855f7;
+      color: #ffffff;
+    }
   </style>
 
   <script src="../../scripts/apiConfig.js"></script>
@@ -1546,8 +1827,8 @@
       <!-- Admin profile block -->
       <img class="sidebar-avatar" src="https://placehold.co/72x72/6B0FBA/FFFFFF?text=A" alt="Admin profile photo" />
 
-      <p class="sidebar-name" id="adminUsername">Loading...</p>
-      <p class="sidebar-role" id="adminRole">Loading...</p>
+      <p class="sidebar-name" id="adminUsername"><span class="skel skel-sidebar skel-sidebar-name" aria-label="Loading"></span></p>
+      <p class="sidebar-role" id="adminRole"><span class="skel skel-sidebar skel-sidebar-role" aria-label="Loading"></span></p>
 
       <div class="sidebar-divider" role="separator"></div>
 
@@ -1751,7 +2032,7 @@
                 </div>
                 <h2 class="stat-card-box-label">Active Teaching Personnel</h2>
               </div>
-              <p class="stat-card-box-number" data-stat="active-teaching">—</p>
+              <p class="stat-card-box-number" data-stat="active-teaching"><span class="skel skel-number" aria-label="Loading"></span></p>
             </article>
 
             <!-- Card 2 — Active Non-Teaching Personnel -->
@@ -1767,7 +2048,7 @@
                 </div>
                 <h2 class="stat-card-box-label">Active Non-Teaching Personnel</h2>
               </div>
-              <p class="stat-card-box-number" data-stat="active-nonteaching">—</p>
+              <p class="stat-card-box-number" data-stat="active-nonteaching"><span class="skel skel-number" aria-label="Loading"></span></p>
             </article>
 
             <!-- Card 3 — Pending Leave Request -->
@@ -1783,7 +2064,7 @@
                 </div>
                 <h2 class="stat-card-box-label">Pending Leave Request</h2>
               </div>
-              <p class="stat-card-box-number" data-stat="pending-leave">—</p>
+              <p class="stat-card-box-number" data-stat="pending-leave"><span class="skel skel-number" aria-label="Loading"></span></p>
             </article>
 
           </section>
@@ -1803,10 +2084,23 @@
                   </tr>
                 </thead>
                 <tbody id="pendingLeaveTableBody">
-                  <tr>
-                    <td colspan="4" style="text-align:center; padding:18px; color:#9ca3af;">
-                      Loading pending leave requests...
-                    </td>
+                  <tr class="skel-row" aria-hidden="true">
+                    <td><span class="skel skel-cell" style="width:72%"></span></td>
+                    <td><span class="skel skel-cell" style="width:82%"></span></td>
+                    <td><span class="skel skel-cell" style="width:88%"></span></td>
+                    <td><span class="skel skel-btn" style="width:60px;height:28px"></span></td>
+                  </tr>
+                  <tr class="skel-row" aria-hidden="true">
+                    <td><span class="skel skel-cell" style="width:68%"></span></td>
+                    <td><span class="skel skel-cell" style="width:78%"></span></td>
+                    <td><span class="skel skel-cell" style="width:80%"></span></td>
+                    <td><span class="skel skel-btn" style="width:60px;height:28px"></span></td>
+                  </tr>
+                  <tr class="skel-row" aria-hidden="true">
+                    <td><span class="skel skel-cell" style="width:74%"></span></td>
+                    <td><span class="skel skel-cell" style="width:80%"></span></td>
+                    <td><span class="skel skel-cell" style="width:72%"></span></td>
+                    <td><span class="skel skel-btn" style="width:60px;height:28px"></span></td>
                   </tr>
                 </tbody>
               </table>
@@ -1841,7 +2135,30 @@
             </div>
 
             <div class="recent-edit-list" id="recentEditRequestList" role="list">
-              <div class="recent-edit-empty">Loading profile edit requests...</div>
+              <div class="skel-list-item" aria-hidden="true">
+                <span class="skel skel-avatar"></span>
+                <div class="skel-list-body">
+                  <span class="skel skel-line" style="width:62%"></span>
+                  <span class="skel skel-line-sm" style="width:40%"></span>
+                </div>
+                <span class="skel skel-pill" style="width:54px;height:24px"></span>
+              </div>
+              <div class="skel-list-item" aria-hidden="true">
+                <span class="skel skel-avatar"></span>
+                <div class="skel-list-body">
+                  <span class="skel skel-line" style="width:74%"></span>
+                  <span class="skel skel-line-sm" style="width:36%"></span>
+                </div>
+                <span class="skel skel-pill" style="width:54px;height:24px"></span>
+              </div>
+              <div class="skel-list-item" aria-hidden="true">
+                <span class="skel skel-avatar"></span>
+                <div class="skel-list-body">
+                  <span class="skel skel-line" style="width:58%"></span>
+                  <span class="skel skel-line-sm" style="width:45%"></span>
+                </div>
+                <span class="skel skel-pill" style="width:54px;height:24px"></span>
+              </div>
             </div>
           </section>
 
@@ -2200,6 +2517,9 @@
         <button type="button" class="tx-modal-close-btn" id="dashModalCloseFooter">
           Close
         </button>
+        <a href="adminTransactions.html" class="btn-go-transactions" id="dashGoToTransactionsBtn">
+          Go to Leave Requests &rarr;
+        </a>
       </div>
     </div>
   </div>
@@ -2246,14 +2566,13 @@
       <h3 class="tx-section-heading">Requested Changes / Message</h3>
       <div class="edit-req-message-box" id="adminEditReqMessage">—</div>
 
-      <a href="adminEmployees.html" class="edit-req-jump-link" id="adminEditReqJumpLink">
+      <button type="button" class="edit-req-jump-link" id="adminEditReqEditEmpBtn" style="font:inherit;cursor:pointer;">
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-          <polyline points="15 3 21 3 21 9" />
-          <line x1="10" y1="14" x2="21" y2="3" />
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
         </svg>
-        Open Employees Page to Edit Record
-      </a>
+        <span id="adminEditReqEditEmpLabel">Edit Employee Information</span>
+      </button>
 
       <h3 class="tx-section-heading" style="margin-top: 4px;">Admin Note (Optional)</h3>
       <textarea class="edit-req-note-textarea" id="adminEditReqNoteInput" maxlength="500"
@@ -2275,6 +2594,108 @@
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       STACKED EDIT EMPLOYEE INFORMATION MODAL
+       Opens directly above Profile Edit Request modal so Admin
+       can update the record without leaving the Dashboard.
+  ══════════════════════════════════════════════════════ -->
+  <div class="dash-edit-emp-overlay" id="dashEditEmpModalOverlay" role="dialog" aria-modal="true"
+    aria-labelledby="dashEditEmpModalTitle" tabindex="-1">
+    <div class="dash-edit-emp-modal" id="dashEditEmpModal" tabindex="-1">
+      <div class="dash-edit-emp-header">
+        <div>
+          <h2 id="dashEditEmpModalTitle">Edit Employee Information</h2>
+          <p>Update the selected employee's personnel information.</p>
+        </div>
+        <button type="button" class="tx-modal-close" id="dashEditEmpCloseX" aria-label="Close"
+          style="position:static;">&#10005;</button>
+      </div>
+
+      <form id="dashEditEmpForm" class="dash-edit-emp-form" novalidate>
+        <input type="hidden" id="dash_ee_employee_id" name="employee_id" value="" />
+
+        <div class="dash-edit-emp-body">
+          <div class="edit-req-feedback" id="dashEditEmpFeedback" role="alert" style="margin-bottom:14px;"></div>
+
+          <div class="dash-edit-emp-grid">
+            <div class="dash-edit-emp-field">
+              <label for="dash_ee_last_name">Last Name *</label>
+              <input type="text" id="dash_ee_last_name" name="last_name" required />
+            </div>
+
+            <div class="dash-edit-emp-field">
+              <label for="dash_ee_first_name">First Name *</label>
+              <input type="text" id="dash_ee_first_name" name="first_name" required />
+            </div>
+
+            <div class="dash-edit-emp-field">
+              <label for="dash_ee_middle_name">Middle Name</label>
+              <input type="text" id="dash_ee_middle_name" name="middle_name" />
+            </div>
+
+            <div class="dash-edit-emp-field">
+              <label for="dash_ee_employee_number">Employee Number *</label>
+              <input type="text" id="dash_ee_employee_number" name="employee_number" required />
+            </div>
+
+            <div class="dash-edit-emp-field">
+              <label for="dash_ee_personnel_type">Personnel Type</label>
+              <select id="dash_ee_personnel_type" disabled>
+                <option value="Teaching">Teaching</option>
+                <option value="Non-Teaching">Non-Teaching</option>
+              </select>
+              <small>Personnel type is read-only and cannot be changed here.</small>
+            </div>
+
+            <div class="dash-edit-emp-field">
+              <label for="dash_ee_plantilla">Plantilla Item Number *</label>
+              <input type="text" id="dash_ee_plantilla" name="plantilla_item_number" required />
+            </div>
+
+            <div class="dash-edit-emp-field">
+              <label for="dash_ee_position">Position *</label>
+              <input type="text" id="dash_ee_position" name="position" required />
+            </div>
+
+            <div class="dash-edit-emp-field">
+              <label for="dash_ee_salary_grade">Salary Grade *</label>
+              <input type="number" id="dash_ee_salary_grade" name="salary_grade" min="1" step="1" required />
+            </div>
+
+            <div class="dash-edit-emp-field">
+              <label for="dash_ee_step_increment">Step Increment *</label>
+              <input type="number" id="dash_ee_step_increment" name="step_increment" min="1" step="1" required />
+            </div>
+
+            <div class="dash-edit-emp-field">
+              <label for="dash_ee_date_orig">Date of Original Appointment *</label>
+              <input type="date" id="dash_ee_date_orig" name="date_original_appointment" required />
+            </div>
+
+            <div class="dash-edit-emp-field">
+              <label for="dash_ee_date_promo">Date of Last Promotion</label>
+              <input type="date" id="dash_ee_date_promo" name="date_last_promotion" />
+            </div>
+
+            <div class="dash-edit-emp-field full-width">
+              <label for="dash_ee_deped_email">DepEd Email *</label>
+              <input type="email" id="dash_ee_deped_email" name="deped_email" required />
+            </div>
+          </div>
+        </div>
+
+        <div class="dash-edit-emp-footer">
+          <button type="button" id="dashEditEmpCancelBtn" class="dash-edit-emp-cancel">
+            Cancel
+          </button>
+          <button type="submit" id="dashEditEmpSaveBtn" class="dash-edit-emp-save">
+            Save Changes
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 

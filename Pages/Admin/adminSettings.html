@@ -8,6 +8,7 @@
   <link rel="icon" type="image/x-icon" href="../../assets/SAC logo.jpg" />
 
   <link rel="stylesheet" href="../../styles/admin.css" />
+  <link rel="stylesheet" href="../../styles/skeleton.css" />
   <link rel="stylesheet" href="../../styles/settings.css" />
   <link rel="stylesheet" href="../../styles/switchAccount.css" />
 
@@ -26,8 +27,8 @@
     <aside class="sidebar" id="sidebar" aria-label="Admin navigation">
 
       <img class="sidebar-avatar" src="https://placehold.co/72x72/6B0FBA/FFFFFF?text=A" alt="Admin profile photo" />
-      <p class="sidebar-name" id="adminUsername">Loading...</p>
-      <p class="sidebar-role" id="adminRole">Loading...</p>
+      <p class="sidebar-name" id="adminUsername"><span class="skel skel-sidebar skel-sidebar-name" aria-label="Loading"></span></p>
+      <p class="sidebar-role" id="adminRole"><span class="skel skel-sidebar skel-sidebar-role" aria-label="Loading"></span></p>
 
       <div class="sidebar-divider" role="separator"></div>
 
@@ -588,8 +589,17 @@
                   </tr>
                 </thead>
                 <tbody id="phHolidaysTableBody">
-                  <tr>
-                    <td colspan="4" class="jobs-empty-cell">Loading cached holidays...</td>
+                  <tr class="skel-row" aria-hidden="true">
+                    <td><span class="skel skel-cell" style="width:74%"></span></td>
+                    <td><span class="skel skel-cell" style="width:84%"></span></td>
+                    <td><span class="skel skel-badge" style="width:62px"></span></td>
+                    <td><span class="skel skel-btn" style="width:64px;height:26px"></span></td>
+                  </tr>
+                  <tr class="skel-row" aria-hidden="true">
+                    <td><span class="skel skel-cell" style="width:70%"></span></td>
+                    <td><span class="skel skel-cell" style="width:78%"></span></td>
+                    <td><span class="skel skel-badge" style="width:62px"></span></td>
+                    <td><span class="skel skel-btn" style="width:64px;height:26px"></span></td>
                   </tr>
                 </tbody>
               </table>
@@ -700,8 +710,29 @@
                   </tr>
                 </thead>
                 <tbody id="scheduledJobsTableBody">
-                  <tr>
-                    <td colspan="6" class="jobs-empty-cell">Loading scheduled jobs...</td>
+                  <tr class="skel-row" aria-hidden="true">
+                    <td><span class="skel skel-cell" style="width:82%"></span></td>
+                    <td><span class="skel skel-cell" style="width:70%"></span></td>
+                    <td><span class="skel skel-cell" style="width:74%"></span></td>
+                    <td><span class="skel skel-badge" style="width:68px"></span></td>
+                    <td><span class="skel skel-cell" style="width:45%"></span></td>
+                    <td><span class="skel skel-btn" style="width:72px;height:28px"></span></td>
+                  </tr>
+                  <tr class="skel-row" aria-hidden="true">
+                    <td><span class="skel skel-cell" style="width:76%"></span></td>
+                    <td><span class="skel skel-cell" style="width:66%"></span></td>
+                    <td><span class="skel skel-cell" style="width:72%"></span></td>
+                    <td><span class="skel skel-badge" style="width:68px"></span></td>
+                    <td><span class="skel skel-cell" style="width:45%"></span></td>
+                    <td><span class="skel skel-btn" style="width:72px;height:28px"></span></td>
+                  </tr>
+                  <tr class="skel-row" aria-hidden="true">
+                    <td><span class="skel skel-cell" style="width:80%"></span></td>
+                    <td><span class="skel skel-cell" style="width:68%"></span></td>
+                    <td><span class="skel skel-cell" style="width:70%"></span></td>
+                    <td><span class="skel skel-badge" style="width:68px"></span></td>
+                    <td><span class="skel skel-cell" style="width:45%"></span></td>
+                    <td><span class="skel skel-btn" style="width:72px;height:28px"></span></td>
                   </tr>
                 </tbody>
               </table>
@@ -763,8 +794,21 @@
                   </tr>
                 </thead>
                 <tbody id="jobLogsTableBody">
-                  <tr>
-                    <td colspan="6" class="jobs-empty-cell">Loading job execution logs...</td>
+                  <tr class="skel-row" aria-hidden="true">
+                    <td><span class="skel skel-cell" style="width:78%"></span></td>
+                    <td><span class="skel skel-cell" style="width:82%"></span></td>
+                    <td><span class="skel skel-badge" style="width:64px"></span></td>
+                    <td><span class="skel skel-badge" style="width:64px"></span></td>
+                    <td><span class="skel skel-cell" style="width:42%"></span></td>
+                    <td><span class="skel skel-cell" style="width:88%"></span></td>
+                  </tr>
+                  <tr class="skel-row" aria-hidden="true">
+                    <td><span class="skel skel-cell" style="width:74%"></span></td>
+                    <td><span class="skel skel-cell" style="width:76%"></span></td>
+                    <td><span class="skel skel-badge" style="width:64px"></span></td>
+                    <td><span class="skel skel-badge" style="width:64px"></span></td>
+                    <td><span class="skel skel-cell" style="width:42%"></span></td>
+                    <td><span class="skel skel-cell" style="width:82%"></span></td>
                   </tr>
                 </tbody>
               </table>

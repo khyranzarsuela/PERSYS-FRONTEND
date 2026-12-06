@@ -20,9 +20,128 @@
   const LOGIN_URL = `${BASE}/index.html`;
   const ERROR_URL = `${BASE}/error.html`;
   const ADMIN_DASHBOARD_URL = `${BASE}/Pages/Admin/adminDashboard.html`;
+  const LOGO_URL = `${BASE}/assets/SAC%20logo.jpg`;
 
-  // Hide protected page content while the session is checked.
-  document.documentElement.style.visibility = "hidden";
+  // Synchronously apply persisted Dark Mode before first paint (zero white flash)
+  function applyEarlyTheme() {
+    try {
+      let theme = null;
+      const parts = (document.cookie || "").split(";");
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i].trim();
+        if (p.indexOf("persysTheme=") === 0) {
+          theme = decodeURIComponent(p.substring("persysTheme=".length));
+          break;
+        }
+      }
+      if (!theme) theme = localStorage.getItem("persysTheme");
+      if (theme === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    } catch (_) { /* ignore */ }
+  }
+  applyEarlyTheme();
+
+  // Hide protected body content behind the branded PERSYS loading splash while auth runs
+  const guardStyle = document.createElement("style");
+  guardStyle.id = "persys-guard-hide";
+  guardStyle.textContent =
+    "body { visibility: hidden !important; }" +
+    "#persysPageLoader { position:fixed; inset:0; z-index:99999; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:#f3eefc; }" +
+    "html[data-theme='dark'] #persysPageLoader { background:#130e1e; }";
+  (document.head || document.documentElement).appendChild(guardStyle);
+
+  const topProgress = document.createElement("div");
+  topProgress.id = "persysTopProgress";
+  topProgress.className = "persys-top-progress is-active";
+  topProgress.setAttribute("aria-hidden", "true");
+  topProgress.innerHTML = '<div class="persys-top-progress-bar"></div>';
+  document.documentElement.appendChild(topProgress);
+
+  const pageLoader = document.createElement("div");
+  pageLoader.id = "persysPageLoader";
+  pageLoader.className = "persys-page-loader";
+  pageLoader.setAttribute("role", "status");
+  pageLoader.setAttribute("aria-live", "polite");
+  pageLoader.setAttribute("aria-label", "Loading PERSYS workspace");
+  pageLoader.innerHTML =
+    '<div class="persys-loader-emblem" aria-hidden="true">' +
+      '<div class="persys-loader-ring-outer"></div>' +
+      '<div class="persys-loader-ring-inner"></div>' +
+      '<img class="persys-loader-logo" src="' + LOGO_URL + '" alt="" />' +
+    '</div>' +
+    '<div class="persys-loader-brand">' +
+      '<p class="persys-loader-title">PERSYS</p>' +
+      '<div class="persys-loader-status">' +
+        '<span>Loading workspace</span>' +
+        '<span class="persys-dots" aria-hidden="true"><span></span><span></span><span></span></span>' +
+      '</div>' +
+    '</div>';
+  document.documentElement.appendChild(pageLoader);
+
+  function showTopBar() {
+    topProgress.classList.remove("is-finishing");
+    topProgress.classList.add("is-active");
+  }
+
+  function hideTopBar() {
+    topProgress.classList.add("is-finishing");
+    setTimeout(() => {
+      topProgress.classList.remove("is-active", "is-finishing");
+    }, 240);
+  }
+
+  function revealProtectedPage() {
+    guardStyle.remove();
+    document.documentElement.style.visibility = "visible";
+    hideTopBar();
+    pageLoader.classList.add("is-done");
+    setTimeout(() => {
+      if (pageLoader.parentNode) pageLoader.parentNode.removeChild(pageLoader);
+    }, 320);
+  }
+
+  // Show top progress bar immediately when navigating between internal PERSYS pages
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    const link = e.target?.closest?.("a[href]");
+    if (!link) return;
+    const href = link.getAttribute("href") || "";
+    if (!href || href.startsWith("#") || href.startsWith("javascript:") || link.target === "_blank" || link.hasAttribute("download")) return;
+    try {
+      const dest = new URL(link.href, window.location.href);
+      if (dest.origin === window.location.origin && dest.href !== window.location.href) {
+        showTopBar();
+      }
+    } catch (_) { /* ignore */ }
+  });
+
+  window.addEventListener("pageshow", () => {
+    hideTopBar();
+  });
+
+  window.PERSYSLoader = {
+    showTopBar,
+    hideTopBar,
+    setButtonLoading(btn, isLoading, loadingText) {
+      if (!btn) return;
+      if (isLoading) {
+        if (!btn.dataset.persysOrigHtml) {
+          btn.dataset.persysOrigHtml = btn.innerHTML;
+        }
+        btn.disabled = true;
+        btn.classList.add("is-processing");
+        if (loadingText) btn.textContent = loadingText;
+      } else {
+        btn.disabled = false;
+        btn.classList.remove("is-processing");
+        if (btn.dataset.persysOrigHtml !== undefined) {
+          btn.innerHTML = btn.dataset.persysOrigHtml;
+          delete btn.dataset.persysOrigHtml;
+        }
+      }
+    }
+  };
 
   let sessionData = null;
 
@@ -67,7 +186,7 @@
       if (activeView === "user" && (isUserRole || isAdmin)) {
         sessionData = data;
         applySidebarAvatar(data);
-        document.documentElement.style.visibility = "visible";
+        revealProtectedPage();
         return true;
       }
 

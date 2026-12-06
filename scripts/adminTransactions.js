@@ -1268,8 +1268,10 @@ async function openForm6(rid, triggerBtn = null) {
   const originalHtml = triggerBtn ? triggerBtn.innerHTML : '';
   if (triggerBtn) {
     triggerBtn.disabled = true;
+    triggerBtn.classList.add('is-processing');
     triggerBtn.textContent = 'Generating...';
   }
+  window.PERSYSLoader?.showTopBar();
 
   try {
     const url = `${FORM6_BASE}?request_id=${encodeURIComponent(rid)}`;
@@ -1318,8 +1320,10 @@ async function openForm6(rid, triggerBtn = null) {
       alert(errMsg);
     }
   } finally {
+    window.PERSYSLoader?.hideTopBar();
     if (triggerBtn) {
       triggerBtn.disabled = false;
+      triggerBtn.classList.remove('is-processing');
       triggerBtn.innerHTML = originalHtml;
     }
   }

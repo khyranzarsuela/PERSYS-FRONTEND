@@ -17,6 +17,10 @@ const USER_PROFILE_EDIT_REQ_API =
   `${window.PERSYS_CONFIG.API_BASE_URL}/api/user/profileEditRequests.php`;
 const CALENDAR_OVERLAPS_API =
   `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/calendarOverlaps.php`;
+const EMPLOYEES_API =
+  `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/employees.php`;
+const UPDATE_EMPLOYEE_API =
+  `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/updateEmployee.php`;
 
 let dashboardPendingRequests = [];
 let adminProfileEditRequests = [];
@@ -766,6 +770,11 @@ function wireAdminEditRequestSection() {
   });
 
   document.addEventListener("keydown", (e) => {
+    const empOverlay = document.getElementById("dashEditEmpModalOverlay");
+    if (e.key === "Escape" && empOverlay?.classList.contains("is-open")) {
+      closeDashEditEmployeeModal();
+      return;
+    }
     if (e.key === "Escape" && overlay?.classList.contains("is-open")) {
       closeAdminEditReqModal();
     }
@@ -778,6 +787,8 @@ function wireAdminEditRequestSection() {
   declineBtn?.addEventListener("click", () => {
     submitAdminEditReqDecision("DECLINED");
   });
+
+  wireDashEditEmployeeModal();
 }
 
 async function loadRecentEditRequests() {
@@ -961,14 +972,6 @@ function openAdminEditReqModal(req) {
     noteInput.value = req.admin_note || "";
   }
 
-  const jumpLink = document.getElementById("adminEditReqJumpLink");
-  if (jumpLink) {
-    const empParam = encodeURIComponent(req.employee_id || req.employee_name || "");
-    jumpLink.href = empParam
-      ? `adminEmployees.html?search=${empParam}`
-      : "adminEmployees.html";
-  }
-
   hideAdminEditReqFeedback();
 
   overlay.classList.add("is-open");
@@ -977,6 +980,7 @@ function openAdminEditReqModal(req) {
 }
 
 function closeAdminEditReqModal() {
+  closeDashEditEmployeeModal();
   document.getElementById("adminEditReqModalOverlay")?.classList.remove("is-open");
   document.body.style.overflow = "";
   activeEditRequestRecord = null;
@@ -1064,4 +1068,272 @@ function formatDateTimeReadable(isoStr) {
     minute: "2-digit",
     hour12: true
   });
+}
+
+/* =========================================================
+   STACKED EDIT EMPLOYEE INFORMATION MODAL (ON DASHBOARD)
+   Opens directly on top of Profile Edit Request modal.
+   Saving or cancelling closes ONLY this modal so Admin can
+   still Decline or Mark as Resolved in the request modal.
+   ========================================================= */
+let dashEditEmpWired = false;
+
+function wireDashEditEmployeeModal() {
+  if (dashEditEmpWired) return;
+  dashEditEmpWired = true;
+
+  const openBtn = document.getElementById("adminEditReqEditEmpBtn");
+  const overlay = document.getElementById("dashEditEmpModalOverlay");
+  const closeXBtn = document.getElementById("dashEditEmpCloseX");
+  const cancelBtn = document.getElementById("dashEditEmpCancelBtn");
+  const form = document.getElementById("dashEditEmpForm");
+
+  openBtn?.addEventListener("click", () => {
+    if (!activeEditRequestRecord) return;
+    openDashEditEmployeeModalForRequest(activeEditRequestRecord);
+  });
+
+  closeXBtn?.addEventListener("click", closeDashEditEmployeeModal);
+  cancelBtn?.addEventListener("click", closeDashEditEmployeeModal);
+
+  overlay?.addEventListener("click", (e) => {
+    if (e.target === overlay) {
+      closeDashEditEmployeeModal();
+    }
+  });
+
+  form?.addEventListener("submit", handleDashEditEmployeeSubmit);
+}
+
+function showDashEditEmpFeedback(message, isError = false) {
+  const fb = document.getElementById("dashEditEmpFeedback");
+  if (!fb) return;
+  fb.textContent = message;
+  fb.className = `edit-req-feedback ${isError ? "is-error" : "is-success"}`;
+}
+
+function hideDashEditEmpFeedback() {
+  const fb = document.getElementById("dashEditEmpFeedback");
+  if (!fb) return;
+  fb.textContent = "";
+  fb.className = "edit-req-feedback";
+}
+
+function normalizeDateForInput(val) {
+  if (!val) return "";
+  const str = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+    return str.slice(0, 10);
+  }
+  return "";
+}
+
+async function openDashEditEmployeeModalForRequest(req) {
+  const openBtn = document.getElementById("adminEditReqEditEmpBtn");
+  const openLabel = document.getElementById("adminEditReqEditEmpLabel");
+  const overlay = document.getElementById("dashEditEmpModalOverlay");
+  const modal = document.getElementById("dashEditEmpModal");
+  if (!overlay || !modal) return;
+
+  hideAdminEditReqFeedback();
+  hideDashEditEmpFeedback();
+
+  const origLabel = openLabel ? openLabel.textContent : "Edit Employee Information";
+  if (openBtn) openBtn.disabled = true;
+  if (openLabel) openLabel.textContent = "Loading employee record...";
+
+  try {
+    const response = await fetch(EMPLOYEES_API, {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+      headers: { Accept: "application/json" }
+    });
+
+    if (response.status === 401 || response.status === 403) {
+      await window.PERSYSApiErrors.handleResponse(response);
+      return;
+    }
+
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result || !result.success) {
+      throw new Error(result?.message || "Unable to load employee records.");
+    }
+
+    const teaching = Array.isArray(result.data?.teaching) ? result.data.teaching : [];
+    const nonTeaching = Array.isArray(result.data?.non_teaching) ? result.data.non_teaching : [];
+    const allEmployees = [...teaching, ...nonTeaching];
+
+    const targetIdRaw = String(req.employee_id ?? "").trim();
+    const targetUpper = targetIdRaw.toUpperCase();
+    const targetNameNorm = String(req.employee_name || "").trim().toLowerCase().replace(/\s+/g, " ");
+
+    const matched =
+      allEmployees.find((e) => String(e.employee_number || "").trim().toUpperCase() === targetUpper && targetUpper !== "") ||
+      allEmployees.find((e) => String(e.employee_id ?? "").trim() === targetIdRaw && targetIdRaw !== "") ||
+      allEmployees.find((e) => {
+        const fullWithMid = [e.first_name, e.middle_name, e.last_name].filter(Boolean).join(" ").toLowerCase().replace(/\s+/g, " ");
+        const fullNoMid = [e.first_name, e.last_name].filter(Boolean).join(" ").toLowerCase().replace(/\s+/g, " ");
+        return targetNameNorm !== "" && (fullWithMid === targetNameNorm || fullNoMid === targetNameNorm);
+      });
+
+    if (!matched) {
+      showAdminEditReqFeedback(
+        `Could not find an active employee record for "${req.employee_name || req.employee_id || "this request"}".`,
+        true
+      );
+      return;
+    }
+
+    const setVal = (id, value) => {
+      const el = document.getElementById(id);
+      if (el) el.value = value ?? "";
+    };
+
+    setVal("dash_ee_employee_id", String(matched.employee_id ?? ""));
+    setVal("dash_ee_last_name", matched.last_name || "");
+    setVal("dash_ee_first_name", matched.first_name || "");
+    setVal("dash_ee_middle_name", matched.middle_name || "");
+    setVal("dash_ee_employee_number", matched.employee_number || "");
+    setVal("dash_ee_personnel_type", matched.personnel_type || "Teaching");
+    setVal("dash_ee_plantilla", matched.plantilla_item_number || "");
+    setVal("dash_ee_position", matched.position || "");
+    setVal("dash_ee_salary_grade", matched.salary_grade ?? "");
+    setVal("dash_ee_step_increment", matched.step_increment ?? "");
+    setVal("dash_ee_date_orig", normalizeDateForInput(matched.date_original_appointment));
+    setVal("dash_ee_date_promo", normalizeDateForInput(matched.date_last_promotion));
+    setVal("dash_ee_deped_email", matched.deped_email || "");
+
+    overlay.classList.add("is-open");
+    document.body.style.overflow = "hidden";
+    modal.focus();
+  } catch (err) {
+    console.error("Error loading employee for inline edit:", err);
+    showAdminEditReqFeedback(err.message || "Unable to load employee record.", true);
+  } finally {
+    if (openBtn) openBtn.disabled = false;
+    if (openLabel) openLabel.textContent = origLabel;
+  }
+}
+
+function closeDashEditEmployeeModal() {
+  const overlay = document.getElementById("dashEditEmpModalOverlay");
+  if (!overlay) return;
+  overlay.classList.remove("is-open");
+  hideDashEditEmpFeedback();
+
+  // Keep body scroll locked if Profile Edit Request modal is still open underneath
+  const parentOverlay = document.getElementById("adminEditReqModalOverlay");
+  if (parentOverlay?.classList.contains("is-open")) {
+    document.body.style.overflow = "hidden";
+    document.getElementById("adminEditReqModal")?.focus();
+  } else {
+    document.body.style.overflow = "";
+  }
+}
+
+async function handleDashEditEmployeeSubmit(event) {
+  event.preventDefault();
+
+  const form = event.currentTarget;
+  const saveBtn = document.getElementById("dashEditEmpSaveBtn");
+  const cancelBtn = document.getElementById("dashEditEmpCancelBtn");
+  hideDashEditEmpFeedback();
+
+  const employeeId = (document.getElementById("dash_ee_employee_id")?.value || "").trim();
+  if (!employeeId) {
+    showDashEditEmpFeedback("Invalid employee record selected.", true);
+    return;
+  }
+
+  const requiredChecks = [
+    ["dash_ee_last_name", "Last name is required."],
+    ["dash_ee_first_name", "First name is required."],
+    ["dash_ee_employee_number", "Employee number is required."],
+    ["dash_ee_plantilla", "Plantilla item number is required."],
+    ["dash_ee_position", "Position is required."],
+    ["dash_ee_salary_grade", "Salary grade is required."],
+    ["dash_ee_step_increment", "Step increment is required."],
+    ["dash_ee_date_orig", "Date of original appointment is required."],
+    ["dash_ee_deped_email", "DepEd email is required."]
+  ];
+
+  for (const [fieldId, msg] of requiredChecks) {
+    const val = (document.getElementById(fieldId)?.value || "").trim();
+    if (!val) {
+      showDashEditEmpFeedback(msg, true);
+      document.getElementById(fieldId)?.focus();
+      return;
+    }
+  }
+
+  const origText = saveBtn ? saveBtn.textContent : "Save Changes";
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.classList.add("is-processing");
+    saveBtn.textContent = "Saving...";
+  }
+  if (cancelBtn) cancelBtn.disabled = true;
+
+  try {
+    const formData = new FormData(form);
+    const response = await fetch(UPDATE_EMPLOYEE_API, {
+      method: "POST",
+      credentials: "include",
+      body: formData,
+      headers: { Accept: "application/json" }
+    });
+
+    if (response.status === 401 || response.status === 403) {
+      await window.PERSYSApiErrors.handleResponse(response);
+      return;
+    }
+
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result || !result.success) {
+      throw new Error(result?.message || `Unable to save employee changes (HTTP ${response.status}).`);
+    }
+
+    // Update displayed employee info inside the underlying Profile Edit Request modal
+    const updatedFirst = (document.getElementById("dash_ee_first_name")?.value || "").trim();
+    const updatedMiddle = (document.getElementById("dash_ee_middle_name")?.value || "").trim();
+    const updatedLast = (document.getElementById("dash_ee_last_name")?.value || "").trim();
+    const updatedEmpNo = (document.getElementById("dash_ee_employee_number")?.value || "").trim();
+    const updatedFullName = [updatedFirst, updatedMiddle, updatedLast].filter(Boolean).join(" ");
+
+    if (updatedFullName) {
+      setText("adminEditReqEmpName", updatedFullName);
+      if (activeEditRequestRecord) {
+        activeEditRequestRecord.employee_name = updatedFullName;
+      }
+    }
+    if (updatedEmpNo) {
+      setText("adminEditReqEmpId", updatedEmpNo);
+      if (activeEditRequestRecord) {
+        activeEditRequestRecord.employee_id = updatedEmpNo;
+      }
+    }
+
+    // Close ONLY the Edit Employee Information modal; keep Profile Edit Request modal open
+    closeDashEditEmployeeModal();
+    showAdminEditReqFeedback(
+      "Employee information updated successfully. You may now mark this request as Resolved or Decline it.",
+      false
+    );
+
+    // Refresh dashboard data & notify other tabs
+    loadDashboard();
+    loadRecentEditRequests();
+    window.PERSYSLiveSync?.notifyChange(["employees", "profile"]);
+  } catch (err) {
+    console.error("Error updating employee from dashboard modal:", err);
+    showDashEditEmpFeedback(err.message || "Unable to save employee changes.", true);
+  } finally {
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.classList.remove("is-processing");
+      saveBtn.textContent = origText;
+    }
+    if (cancelBtn) cancelBtn.disabled = false;
+  }
 }

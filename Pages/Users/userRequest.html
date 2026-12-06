@@ -878,8 +878,8 @@
     <aside class="sidebar" id="sidebar" aria-label="User navigation">
 
       <img class="sidebar-avatar" src="https://placehold.co/72x72/6B0FBA/FFFFFF?text=U" alt="User profile photo" />
-      <p class="sidebar-name" id="userUsername">Loading...</p>
-      <p class="sidebar-role" id="userRole">Loading...</p>
+      <p class="sidebar-name" id="userUsername"><span class="skel skel-sidebar skel-sidebar-name" aria-label="Loading"></span></p>
+      <p class="sidebar-role" id="userRole"><span class="skel skel-sidebar skel-sidebar-role" aria-label="Loading"></span></p>
 
       <div class="sidebar-divider" role="separator"></div>
 
@@ -1128,9 +1128,29 @@
                 </tr>
               </thead>
               <tbody id="requestTableBody">
-                <tr>
-                  <td colspan="6" style="text-align:center;padding:24px;color:#9ca3af;">Loading your leave requests...
-                  </td>
+                <tr class="skel-row" aria-hidden="true">
+                  <td><span class="skel skel-cell" style="width:78%"></span></td>
+                  <td><span class="skel skel-cell" style="width:72%"></span></td>
+                  <td><span class="skel skel-cell" style="width:82%"></span></td>
+                  <td><span class="skel skel-cell" style="width:86%"></span></td>
+                  <td><span class="skel skel-cell" style="width:52%"></span></td>
+                  <td><span class="skel skel-badge" style="width:76px"></span></td>
+                </tr>
+                <tr class="skel-row" aria-hidden="true">
+                  <td><span class="skel skel-cell" style="width:74%"></span></td>
+                  <td><span class="skel skel-cell" style="width:68%"></span></td>
+                  <td><span class="skel skel-cell" style="width:78%"></span></td>
+                  <td><span class="skel skel-cell" style="width:80%"></span></td>
+                  <td><span class="skel skel-cell" style="width:50%"></span></td>
+                  <td><span class="skel skel-badge" style="width:76px"></span></td>
+                </tr>
+                <tr class="skel-row" aria-hidden="true">
+                  <td><span class="skel skel-cell" style="width:76%"></span></td>
+                  <td><span class="skel skel-cell" style="width:70%"></span></td>
+                  <td><span class="skel skel-cell" style="width:80%"></span></td>
+                  <td><span class="skel skel-cell" style="width:82%"></span></td>
+                  <td><span class="skel skel-cell" style="width:48%"></span></td>
+                  <td><span class="skel skel-badge" style="width:76px"></span></td>
                 </tr>
               </tbody>
             </table>

@@ -6,6 +6,7 @@
    ============================================================ */
 
 const TX_API = `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/transactions.php?include_archived=1`;
+const PROCESS_API = `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/processTransaction.php`;
 const SC_SUMMARY_API = `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/serviceCredits/summary.php?include_archived=1`;
 const FORM6_BASE = `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/generateForm6.php`;
 
@@ -20,6 +21,8 @@ let leaveHistoryRecords = [];
 let leaveFilteredRows = [];
 let leaveCurrentPage = 1;
 let leaveRowsPerPage = 5;
+let activeLeaveModalRecord = null;
+let selectedOverridePoolId = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
   const authorized = await window.PERSYSAdminGuard.ready;
@@ -48,13 +51,32 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (typeof renderScTable === 'function') renderScTable();
       window.PERSYSLiveSync.flashElement('#scHistoryTableBody');
     }
-    if (changedDomains.includes('leave_requests')) {
+    if (changedDomains.includes('leave_requests') || changedDomains.includes('service_credits')) {
       const savedLrPage = leaveCurrentPage;
+      const openReqId = activeLeaveModalRecord ? String(activeLeaveModalRecord.leave_request_id) : null;
+      const prevStatus = activeLeaveModalRecord ? String(activeLeaveModalRecord.status || '').toLowerCase() : null;
+
       await loadLeaveHistory();
       applyLeaveFilters();
-      leaveCurrentPage = savedLrPage;
+      const totalPages = Math.max(1, Math.ceil(leaveFilteredRows.length / leaveRowsPerPage));
+      leaveCurrentPage = Math.min(savedLrPage, totalPages);
       if (typeof renderLeaveTable === 'function') renderLeaveTable();
-      window.PERSYSLiveSync.flashElement('#leaveHistoryTableBody');
+      if (changedDomains.includes('leave_requests')) {
+        window.PERSYSLiveSync.flashElement('#leaveHistoryTableBody');
+      }
+
+      // Live-update open Request Details modal (status badge, Change button, audit details, balances)
+      if (openReqId && document.getElementById('txModalOverlay')?.classList.contains('is-open')) {
+        const refreshed = leaveHistoryRecords.find(x => String(x.leave_request_id) === openReqId);
+        if (refreshed) {
+          const nextStatus = String(refreshed.status || '').toLowerCase();
+          openLeaveModal(refreshed, { preserveFeedback: true, skipFocus: true });
+          if (prevStatus && prevStatus !== nextStatus) {
+            window.PERSYSLiveSync.flashElement('#txModalStatusBadge');
+            window.PERSYSLiveSync.flashElement('#txModalChangeStatusBtn');
+          }
+        }
+      }
     }
   });
 });
@@ -376,7 +398,9 @@ function openScDetailModal(rec) {
 
   overlay.classList.add('is-open');
   document.body.style.overflow = 'hidden';
-  modal.focus();
+  if (!options.skipFocus) {
+    modal.focus();
+  }
 }
 
 function closeScDetailModal() {
@@ -528,10 +552,15 @@ function buildLeaveHistoryRow(r) {
   // Col 5: Deduct From
   const tdDeduct = document.createElement('td');
   if (isApproved) {
-    const creditName = r.credit_type_name ?? 'Unknown pool';
     const deductSpan = document.createElement('span');
-    deductSpan.className = 'tx-deduct-static tx-deduct-approved';
-    deductSpan.textContent = `${creditName} (-${leaveDays.toFixed(2)} Days)`;
+    if (isNoDeductionLeaveType(r.leave_type_name) || (!r.credit_type_id && !r.credit_type_name)) {
+      deductSpan.className = 'tx-deduct-static tx-deduct-rejected';
+      deductSpan.textContent = 'No deduction';
+    } else {
+      const creditName = r.credit_type_name ?? 'Unknown pool';
+      deductSpan.className = 'tx-deduct-static tx-deduct-approved';
+      deductSpan.textContent = `${creditName} (-${leaveDays.toFixed(2)} Days)`;
+    }
     tdDeduct.appendChild(deductSpan);
   } else {
     const nd = document.createElement('span');
@@ -602,8 +631,10 @@ async function openForm6(r, triggerBtn = null) {
   const originalHtml = triggerBtn ? triggerBtn.innerHTML : '';
   if (triggerBtn) {
     triggerBtn.disabled = true;
+    triggerBtn.classList.add('is-processing');
     triggerBtn.textContent = 'Generating...';
   }
+  window.PERSYSLoader?.showTopBar();
 
   try {
     const rid = r.leave_request_id;
@@ -650,8 +681,10 @@ async function openForm6(r, triggerBtn = null) {
       alert(errMsg);
     }
   } finally {
+    window.PERSYSLoader?.hideTopBar();
     if (triggerBtn) {
       triggerBtn.disabled = false;
+      triggerBtn.classList.remove('is-processing');
       triggerBtn.innerHTML = originalHtml;
     }
   }
@@ -662,12 +695,27 @@ function wireLeaveDetailModal() {
   const closeBtn = document.getElementById('txModalClose');
   const modalCloseFooter = document.getElementById('txModalCloseFooter');
   const modalForm6Btn = document.getElementById('txModalForm6');
+  const changeStatusBtn = document.getElementById('txModalChangeStatusBtn');
 
   closeBtn?.addEventListener('click', closeLeaveModal);
   modalCloseFooter?.addEventListener('click', closeLeaveModal);
   overlay?.addEventListener('click', e => { if (e.target === overlay) closeLeaveModal(); });
+
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && overlay?.classList.contains('is-open')) closeLeaveModal();
+    if (e.key !== 'Escape') return;
+    const disOverlay = document.getElementById('historyDisapproveModalOverlay');
+    const appOverlay = document.getElementById('historyApproveModalOverlay');
+    if (disOverlay?.classList.contains('is-open')) {
+      closeHistoryDisapproveModal();
+      return;
+    }
+    if (appOverlay?.classList.contains('is-open')) {
+      closeHistoryApproveModal();
+      return;
+    }
+    if (overlay?.classList.contains('is-open')) {
+      closeLeaveModal();
+    }
   });
 
   modalForm6Btn?.addEventListener('click', () => {
@@ -675,9 +723,411 @@ function wireLeaveDetailModal() {
     const r = leaveHistoryRecords.find(x => String(x.leave_request_id) === String(ridEl?.value));
     if (r) openForm6(r, modalForm6Btn);
   });
+
+  changeStatusBtn?.addEventListener('click', () => {
+    if (!activeLeaveModalRecord) return;
+    const isApproved = String(activeLeaveModalRecord.status ?? '').toLowerCase() === 'approved';
+    if (isApproved) {
+      openHistoryDisapproveModal(activeLeaveModalRecord);
+    } else {
+      openHistoryApproveModal(activeLeaveModalRecord);
+    }
+  });
+
+  wireHistoryStatusConfirmModals();
 }
 
-function openLeaveModal(r) {
+function isNoDeductionLeaveType(leaveTypeName) {
+  const norm = String(leaveTypeName || '').trim().toLowerCase();
+  return norm.includes('maternity') || norm.includes('paternity');
+}
+
+function isNonTeachingPersonnel(personnelType) {
+  const norm = String(personnelType || '').trim().toLowerCase();
+  return norm === 'non-teaching' || norm === 'non teaching';
+}
+
+function setModalFeedback(elId, message, isError = false) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  if (!message) {
+    el.textContent = '';
+    el.className = 'tx-modal-feedback';
+    return;
+  }
+  el.textContent = message;
+  el.className = `tx-modal-feedback ${isError ? 'is-error' : 'is-success'}`;
+}
+
+function wireHistoryStatusConfirmModals() {
+  const disOverlay = document.getElementById('historyDisapproveModalOverlay');
+  const disCancel = document.getElementById('historyDisapproveCancelBtn');
+  const disConfirm = document.getElementById('historyDisapproveConfirmBtn');
+
+  disCancel?.addEventListener('click', closeHistoryDisapproveModal);
+  disOverlay?.addEventListener('click', e => {
+    if (e.target === disOverlay) closeHistoryDisapproveModal();
+  });
+  disConfirm?.addEventListener('click', () => {
+    if (!activeLeaveModalRecord) return;
+    const notes = (document.getElementById('historyDisapproveNotesInput')?.value || '').trim();
+    submitHistoryStatusChange({
+      targetStatus: 'Rejected',
+      disapprovalNotes: notes
+    });
+  });
+
+  const appOverlay = document.getElementById('historyApproveModalOverlay');
+  const appCancel = document.getElementById('historyApproveCancelBtn');
+  const appConfirm = document.getElementById('historyApproveConfirmBtn');
+
+  appCancel?.addEventListener('click', closeHistoryApproveModal);
+  appOverlay?.addEventListener('click', e => {
+    if (e.target === appOverlay) closeHistoryApproveModal();
+  });
+  appConfirm?.addEventListener('click', () => {
+    if (!activeLeaveModalRecord) return;
+    const noDeduction = isNoDeductionLeaveType(activeLeaveModalRecord.leave_type_name);
+    if (!noDeduction && !selectedOverridePoolId) {
+      setModalFeedback('historyApproveFeedback', 'Please select a service credit pool with sufficient balance.', true);
+      return;
+    }
+    submitHistoryStatusChange({
+      targetStatus: 'Approved',
+      creditTypeId: noDeduction ? null : selectedOverridePoolId
+    });
+  });
+}
+
+function openHistoryDisapproveModal(r) {
+  const overlay = document.getElementById('historyDisapproveModalOverlay');
+  const modal = document.getElementById('historyDisapproveModal');
+  const subtitle = document.getElementById('historyDisapproveSubtitle');
+  const creditNotice = document.getElementById('historyDisapproveCreditNotice');
+  const notesInput = document.getElementById('historyDisapproveNotesInput');
+  if (!overlay || !modal) return;
+
+  const reqLabel = r.request_number ? `${r.request_number} (${buildName(r)})` : buildName(r);
+  if (subtitle) {
+    subtitle.textContent = `Change leave request ${reqLabel} from Approved to Disapproved?`;
+  }
+
+  const leaveDays = Number(r.total_leave_days || 0);
+  const noDeduct = isNoDeductionLeaveType(r.leave_type_name);
+  if (creditNotice) {
+    if (!noDeduct && leaveDays > 0 && r.credit_type_id) {
+      const poolName = r.credit_type_name || 'Service';
+      creditNotice.textContent = `${leaveDays.toFixed(2)} ${poolName} service credit(s) will be refunded to the employee's balance. Google Calendar will be updated and the employee will be notified by email.`;
+    } else {
+      creditNotice.textContent = 'No service credits were deducted for this request. Any Google Calendar entry will be removed and the employee will be notified by email.';
+    }
+  }
+
+  if (notesInput) notesInput.value = '';
+  setModalFeedback('historyDisapproveFeedback', '');
+
+  overlay.classList.add('is-open');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => notesInput?.focus(), 20);
+}
+
+function closeHistoryDisapproveModal() {
+  document.getElementById('historyDisapproveModalOverlay')?.classList.remove('is-open');
+  setModalFeedback('historyDisapproveFeedback', '');
+  if (document.getElementById('txModalOverlay')?.classList.contains('is-open')) {
+    document.body.style.overflow = 'hidden';
+    document.getElementById('txModal')?.focus();
+  } else {
+    document.body.style.overflow = '';
+  }
+}
+
+function openHistoryApproveModal(r) {
+  const overlay = document.getElementById('historyApproveModalOverlay');
+  const modal = document.getElementById('historyApproveModal');
+  const subtitle = document.getElementById('historyApproveSubtitle');
+  const noDeductNotice = document.getElementById('historyApproveNoDeductNotice');
+  const poolSection = document.getElementById('historyApprovePoolSection');
+  const poolOptionsEl = document.getElementById('historyApprovePoolOptions');
+  const confirmBtn = document.getElementById('historyApproveConfirmBtn');
+  if (!overlay || !modal) return;
+
+  const reqLabel = r.request_number ? `${r.request_number} (${buildName(r)})` : buildName(r);
+  const leaveDays = Number(r.total_leave_days || 0);
+  const noDeduction = isNoDeductionLeaveType(r.leave_type_name);
+
+  if (subtitle) {
+    subtitle.textContent = `Change leave request ${reqLabel} from Disapproved to Approved?`;
+  }
+
+  setModalFeedback('historyApproveFeedback', '');
+  selectedOverridePoolId = null;
+
+  if (noDeduction) {
+    if (poolSection) poolSection.style.display = 'none';
+    if (noDeductNotice) {
+      noDeductNotice.style.display = 'block';
+      noDeductNotice.textContent = `${r.leave_type_name || 'This leave'} is approved with no service credit deduction. Any previous disapproval notes will be cleared, Google Calendar will be synced, and the employee will be notified by email.`;
+    }
+    if (confirmBtn) confirmBtn.disabled = false;
+  } else {
+    if (noDeductNotice) noDeductNotice.style.display = 'none';
+    if (poolSection) poolSection.style.display = 'block';
+    if (poolOptionsEl) {
+      poolOptionsEl.replaceChildren();
+      const nonTeaching = isNonTeachingPersonnel(r.personnel_type);
+      const pools = [
+        { id: 1, name: 'Local Service Credits', balance: Number(r.local_balance || 0), restricted: false },
+        { id: 2, name: 'National Service Credits', balance: Number(r.national_balance || 0), restricted: nonTeaching },
+        { id: 3, name: 'Wellness Service Credits', balance: Number(r.wellness_balance || 0), restricted: false }
+      ];
+
+      let firstEligibleId = null;
+
+      pools.forEach(pool => {
+        const insufficient = !pool.restricted && pool.balance < leaveDays;
+        const disabled = pool.restricted || insufficient || leaveDays <= 0;
+        if (!disabled && firstEligibleId === null) {
+          firstEligibleId = pool.id;
+        }
+
+        const label = document.createElement('label');
+        label.className = 'hist-pool-card' + (disabled ? ' is-disabled' : '');
+        label.dataset.poolId = String(pool.id);
+
+        const left = document.createElement('div');
+        left.className = 'hist-pool-left';
+
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'historyApprovePool';
+        radio.value = String(pool.id);
+        radio.disabled = disabled;
+
+        const textWrap = document.createElement('div');
+        const nameEl = document.createElement('div');
+        nameEl.className = 'hist-pool-name';
+        nameEl.textContent = pool.name;
+
+        const subEl = document.createElement('div');
+        subEl.className = 'hist-pool-sub';
+        if (pool.restricted) {
+          subEl.textContent = 'Not available for Non-Teaching personnel';
+        } else if (leaveDays <= 0) {
+          subEl.textContent = 'Invalid number of leave days';
+        } else if (insufficient) {
+          subEl.textContent = `Insufficient balance (requires ${leaveDays.toFixed(2)} days)`;
+        } else {
+          subEl.textContent = `Deducts ${leaveDays.toFixed(2)} days (${(pool.balance - leaveDays).toFixed(2)} remaining)`;
+        }
+
+        textWrap.append(nameEl, subEl);
+        left.append(radio, textWrap);
+
+        const balEl = document.createElement('div');
+        balEl.className = 'hist-pool-bal';
+        balEl.textContent = pool.restricted ? 'N/A' : `${pool.balance.toFixed(2)} days`;
+
+        label.append(left, balEl);
+
+        if (!disabled) {
+          radio.addEventListener('change', () => {
+            selectedOverridePoolId = pool.id;
+            poolOptionsEl.querySelectorAll('.hist-pool-card').forEach(c => {
+              c.classList.toggle('is-selected', c.dataset.poolId === String(pool.id));
+            });
+            setModalFeedback('historyApproveFeedback', '');
+          });
+        }
+
+        poolOptionsEl.appendChild(label);
+      });
+
+      if (firstEligibleId !== null) {
+        selectedOverridePoolId = firstEligibleId;
+        const defaultRadio = poolOptionsEl.querySelector(`input[value="${firstEligibleId}"]`);
+        if (defaultRadio) defaultRadio.checked = true;
+        poolOptionsEl.querySelector(`.hist-pool-card[data-pool-id="${firstEligibleId}"]`)?.classList.add('is-selected');
+        if (confirmBtn) confirmBtn.disabled = false;
+      } else {
+        if (confirmBtn) confirmBtn.disabled = true;
+        setModalFeedback(
+          'historyApproveFeedback',
+          `No eligible service credit pool has enough balance to cover ${leaveDays.toFixed(2)} day(s).`,
+          true
+        );
+      }
+    }
+  }
+
+  overlay.classList.add('is-open');
+  document.body.style.overflow = 'hidden';
+  if (!options.skipFocus) {
+    modal.focus();
+  }
+}
+
+function closeHistoryApproveModal() {
+  document.getElementById('historyApproveModalOverlay')?.classList.remove('is-open');
+  setModalFeedback('historyApproveFeedback', '');
+  selectedOverridePoolId = null;
+  if (document.getElementById('txModalOverlay')?.classList.contains('is-open')) {
+    document.body.style.overflow = 'hidden';
+    document.getElementById('txModal')?.focus();
+  } else {
+    document.body.style.overflow = '';
+  }
+}
+
+async function submitHistoryStatusChange({ targetStatus, creditTypeId = null, disapprovalNotes = '' }) {
+  if (!activeLeaveModalRecord) return;
+  const rid = activeLeaveModalRecord.leave_request_id;
+  const isApprove = targetStatus === 'Approved';
+
+  const confirmBtn = document.getElementById(isApprove ? 'historyApproveConfirmBtn' : 'historyDisapproveConfirmBtn');
+  const cancelBtn = document.getElementById(isApprove ? 'historyApproveCancelBtn' : 'historyDisapproveCancelBtn');
+  const feedbackId = isApprove ? 'historyApproveFeedback' : 'historyDisapproveFeedback';
+
+  const origText = confirmBtn ? confirmBtn.textContent : '';
+  if (confirmBtn) {
+    confirmBtn.disabled = true;
+    confirmBtn.classList.add('is-processing');
+    confirmBtn.textContent = 'Updating...';
+  }
+  if (cancelBtn) cancelBtn.disabled = true;
+  setModalFeedback(feedbackId, '');
+
+  try {
+    let response;
+    try {
+      response = await fetch(PROCESS_API, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          request_id: rid,
+          target_status: targetStatus,
+          allow_override: true,
+          credit_type_id: (isApprove && creditTypeId) ? creditTypeId : undefined,
+          disapproval_notes: !isApprove ? disapprovalNotes : undefined
+        })
+      });
+    } catch (networkErr) {
+      window.PERSYSApiErrors.handleNetworkError(networkErr);
+      return;
+    }
+
+    const checked = await window.PERSYSApiErrors.handleResponse(response);
+    if (!checked) return;
+
+    const result = await checked.json().catch(() => null);
+    if (!result || !result.success) {
+      setModalFeedback(feedbackId, result?.message || 'Unable to update leave request status.', true);
+      return;
+    }
+
+    // Immediately update the in-memory record & open Request Details modal (0ms live flip)
+    const poolNames = { 1: 'Local', 2: 'National', 3: 'Wellness' };
+    const noDeduction = isNoDeductionLeaveType(activeLeaveModalRecord.leave_type_name) || !!result.no_deduction;
+    const prevCreditTypeId = Number(activeLeaveModalRecord.credit_type_id || 0);
+    const leaveDaysNum = Number(activeLeaveModalRecord.total_leave_days || 0);
+
+    const immediateRecord = {
+      ...activeLeaveModalRecord,
+      status: targetStatus,
+      reviewed_at: new Date().toISOString()
+    };
+
+    if (isApprove) {
+      immediateRecord.disapproval_notes = null;
+      if (noDeduction) {
+        immediateRecord.credit_type_id = null;
+        immediateRecord.credit_type_name = null;
+      } else {
+        const chosenId = Number(result.credit_type_id || creditTypeId || 0);
+        immediateRecord.credit_type_id = chosenId || null;
+        immediateRecord.credit_type_name = result.credit_type_name || poolNames[chosenId] || 'Service Credits';
+        if (chosenId === 1) immediateRecord.local_balance = Math.max(0, Number(immediateRecord.local_balance || 0) - leaveDaysNum);
+        if (chosenId === 2) immediateRecord.national_balance = Math.max(0, Number(immediateRecord.national_balance || 0) - leaveDaysNum);
+        if (chosenId === 3) immediateRecord.wellness_balance = Math.max(0, Number(immediateRecord.wellness_balance || 0) - leaveDaysNum);
+      }
+    } else {
+      const refunded = Number(result.refunded_credits || 0);
+      immediateRecord.credit_type_id = null;
+      immediateRecord.credit_type_name = null;
+      immediateRecord.disapproval_notes = result.disapproval_notes ?? (disapprovalNotes || null);
+      if (refunded > 0) {
+        if (prevCreditTypeId === 1) immediateRecord.local_balance = Number(immediateRecord.local_balance || 0) + refunded;
+        if (prevCreditTypeId === 2) immediateRecord.national_balance = Number(immediateRecord.national_balance || 0) + refunded;
+        if (prevCreditTypeId === 3) immediateRecord.wellness_balance = Number(immediateRecord.wellness_balance || 0) + refunded;
+      }
+    }
+
+    const memIdx = leaveHistoryRecords.findIndex(x => String(x.leave_request_id) === String(rid));
+    if (memIdx !== -1) {
+      leaveHistoryRecords[memIdx] = immediateRecord;
+    }
+
+    // Flip Request Details modal (status pill, button label/color, notes) BEFORE closing confirm modal
+    openLeaveModal(immediateRecord, { preserveFeedback: true, skipFocus: true });
+    setModalFeedback(
+      'txModalStatusFeedback',
+      result.message || (isApprove ? 'Leave request changed to Approved.' : 'Leave request changed to Disapproved.'),
+      false
+    );
+
+    // Close the confirmation modal (keep Request Details modal open & already flipped)
+    if (isApprove) {
+      closeHistoryApproveModal();
+    } else {
+      closeHistoryDisapproveModal();
+    }
+
+    // Visually highlight the live-updated status badge and flipped action button
+    window.PERSYSLiveSync?.flashElement('#txModalStatusBadge');
+    window.PERSYSLiveSync?.flashElement('#txModalChangeStatusBtn');
+
+    // Immediately re-render the table behind the modal
+    const savedPage = leaveCurrentPage;
+    applyLeaveFilters();
+    const totalPagesNow = Math.max(1, Math.ceil(leaveFilteredRows.length / leaveRowsPerPage));
+    leaveCurrentPage = Math.min(savedPage, totalPagesNow);
+    renderLeaveTable();
+
+    // Trigger live email queue & cross-tab sync immediately
+    if (window.PERSYSEmailQueue && typeof window.PERSYSEmailQueue.notifyQueued === 'function') {
+      window.PERSYSEmailQueue.notifyQueued();
+    }
+    window.PERSYSLiveSync?.notifyChange(['leave_requests', 'service_credits']);
+
+    // Silently sync exact server timestamps, reviewer name, and live balances in the background
+    await loadLeaveHistory();
+    applyLeaveFilters();
+    const totalPagesAfter = Math.max(1, Math.ceil(leaveFilteredRows.length / leaveRowsPerPage));
+    leaveCurrentPage = Math.min(savedPage, totalPagesAfter);
+    renderLeaveTable();
+
+    const updatedRecord = leaveHistoryRecords.find(x => String(x.leave_request_id) === String(rid));
+    if (updatedRecord && document.getElementById('txModalOverlay')?.classList.contains('is-open')) {
+      openLeaveModal(updatedRecord, { preserveFeedback: true, skipFocus: true });
+    }
+  } catch (err) {
+    console.error('submitHistoryStatusChange error:', err);
+    setModalFeedback(feedbackId, 'A server error occurred. Please try again.', true);
+  } finally {
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.classList.remove('is-processing');
+      confirmBtn.textContent = origText;
+    }
+    if (cancelBtn) cancelBtn.disabled = false;
+  }
+}
+
+function openLeaveModal(r, options = {}) {
   const overlay = document.getElementById('txModalOverlay');
   const modal = document.getElementById('txModal');
   const rawStatusLow = String(r.status ?? 'approved').toLowerCase();
@@ -685,6 +1135,7 @@ function openLeaveModal(r) {
   const modalStatusKey = isApproved ? 'approved' : 'rejected';
   const displayStatusText = isApproved ? 'Approved' : 'Disapproved';
 
+  activeLeaveModalRecord = r;
   modal.dataset.status = modalStatusKey;
 
   const ridEl = document.getElementById('txModalRequestId');
@@ -717,14 +1168,35 @@ function openLeaveModal(r) {
     }
   }
 
+  const changeBtn = document.getElementById('txModalChangeStatusBtn');
+  if (changeBtn) {
+    if (isApproved) {
+      changeBtn.textContent = 'Change to Disapprove';
+      changeBtn.className = 'tx-btn-change-status is-disapprove';
+    } else {
+      changeBtn.textContent = 'Change to Approve';
+      changeBtn.className = 'tx-btn-change-status is-approve';
+    }
+  }
+
+  if (!options.preserveFeedback) {
+    setModalFeedback('txModalStatusFeedback', '');
+  }
+
   overlay.classList.add('is-open');
   document.body.style.overflow = 'hidden';
-  modal.focus();
+  if (!options.skipFocus) {
+    modal.focus();
+  }
 }
 
 function closeLeaveModal() {
+  document.getElementById('historyDisapproveModalOverlay')?.classList.remove('is-open');
+  document.getElementById('historyApproveModalOverlay')?.classList.remove('is-open');
   document.getElementById('txModalOverlay')?.classList.remove('is-open');
+  setModalFeedback('txModalStatusFeedback', '');
   document.body.style.overflow = '';
+  activeLeaveModalRecord = null;
 }
 
 /* ═══════════════════════════════════════════════════════════════

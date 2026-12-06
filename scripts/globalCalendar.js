@@ -324,10 +324,29 @@
       return { gridStart, gridEnd, startYmd, endYmd };
     }
 
+    function renderCalendarSkeleton() {
+      if (!gridEl) return;
+      const cellsHtml = Array.from({ length: 35 }, (_, idx) => {
+        const showPill = idx % 4 === 1 || idx % 7 === 3;
+        return (
+          '<div class="skel-calendar-cell" aria-hidden="true">' +
+            '<span class="skel skel-line-xs" style="width:24px;height:10px"></span>' +
+            (showPill ? '<span class="skel skel-line-xs" style="width:78%;height:12px;border-radius:5px"></span>' : '') +
+          '</div>'
+        );
+      }).join("");
+      gridEl.innerHTML = cellsHtml;
+    }
+
     async function fetchAndRenderMonth() {
       if (monthLabelEl) {
         monthLabelEl.textContent = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
       }
+
+      if (sourceTextEl) {
+        sourceTextEl.innerHTML = '<span class="persys-spinner persys-spinner--sm" style="margin-right:4px"></span>Syncing...';
+      }
+      renderCalendarSkeleton();
 
       const { gridStart, gridEnd, startYmd, endYmd } = computeGridRange(currentYear, currentMonth);
 
