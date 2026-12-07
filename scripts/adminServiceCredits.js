@@ -727,11 +727,38 @@ document.addEventListener("DOMContentLoaded", () => {
     // 6. EXCEL ROW VALIDATION
     // --------------------------------------------------
 
+    function isNonTeachingPersonnelType(personnelType) {
+        const norm = String(personnelType || "").trim().toLowerCase();
+        return norm === "non-teaching" || norm === "non teaching" || norm === "nt";
+    }
+
+    function findEmployeeByNumber(empNo) {
+        const target = String(empNo || "").trim().toLowerCase();
+        if (!target || !Array.isArray(employeesList) || !employeesList.length) return null;
+        return employeesList.find(
+            e => String(e.employee_number || "").trim().toLowerCase() === target
+        ) || null;
+    }
+
     function validateRow(row) {
         const errors = [];
 
-        if (!String(row.employee_number || "").trim()) {
+        const empNoTrim = String(row.employee_number || "").trim();
+        const matchedEmp = findEmployeeByNumber(empNoTrim);
+
+        // Keep row metadata synced when employee number is edited inline in the preview table
+        if (matchedEmp) {
+            row.employee_id = matchedEmp.employee_id;
+            row.database_employee_name = matchedEmp.employee_name || row.database_employee_name || "";
+            row.personnel_type = matchedEmp.personnel_type || row.personnel_type || "";
+        }
+
+        if (!empNoTrim) {
             errors.push("Employee number is required.");
+        } else if (employeesList.length > 0 && !matchedEmp) {
+            errors.push("Employee number does not exist in the system.");
+        } else if (employeesList.length === 0 && !row.employee_id) {
+            errors.push("Employee number does not exist in the system.");
         }
 
         if (!String(row.employee_name || "").trim()) {
@@ -780,6 +807,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!["LOCAL", "NATIONAL", "WELLNESS"].includes(nature)) {
             errors.push("Credit type must be LOCAL, NATIONAL, or WELLNESS.");
+        } else {
+            const resolvedPersonnelType = matchedEmp?.personnel_type || row.personnel_type || "";
+            if (nature === "NATIONAL" && isNonTeachingPersonnelType(resolvedPersonnelType)) {
+                errors.push("Non-Teaching personnel cannot receive National service credits.");
+            }
+            if (nature === "WELLNESS" && Number.isFinite(credits) && credits > 5) {
+                errors.push("Wellness service credits cannot exceed 5.00 credits per year.");
+            }
         }
 
         row.status = errors.length ? "invalid" : "valid";
