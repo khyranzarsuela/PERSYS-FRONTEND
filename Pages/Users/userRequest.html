@@ -580,6 +580,40 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .u-lr-pag-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #4b5563;
+      margin-right: 4px;
+    }
+
+    .u-lr-pag-select {
+      height: 32px;
+      padding: 0 8px;
+      border: 1.5px solid #e5dff5;
+      border-radius: 7px;
+      background: #ffffff;
+      color: #374151;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    html[data-theme="dark"] .u-lr-pag-label {
+      color: #d6c8eb;
+    }
+
+    html[data-theme="dark"] .u-lr-pag-select {
+      background: #26212e;
+      border-color: #3a314a;
+      color: #ffffff;
     }
 
     .u-lr-page-btn {

@@ -1379,6 +1379,7 @@
 
         if (addBtn) {
           addBtn.disabled = true;
+          addBtn.classList.add('is-processing');
           addBtn.textContent = 'Saving...';
         }
 
@@ -1405,7 +1406,26 @@
             addForm.reset();
             showHolidayFeedback(result.message || 'School / local holiday added.', false);
             loadHolidays();
-            if (window.PERSYSLiveSync) window.PERSYSLiveSync.notifyChange(['holidays']);
+
+            var recon = (result.data && result.data.reconciliation) || null;
+            var changedDomains = ['holidays'];
+            if (recon && (Number(recon.approved_adjusted_count) > 0 || Number(recon.pending_adjusted_count) > 0)) {
+              changedDomains.push('leave_requests');
+            }
+            if (recon && Number(recon.total_credits_refunded) > 0) {
+              changedDomains.push('service_credits');
+            }
+            if (window.PERSYSLiveSync) {
+              window.PERSYSLiveSync.notifyChange(changedDomains);
+            }
+            if (
+              recon &&
+              Number(recon.emails_queued) > 0 &&
+              window.PERSYSEmailQueue &&
+              typeof window.PERSYSEmailQueue.notifyQueued === 'function'
+            ) {
+              window.PERSYSEmailQueue.notifyQueued();
+            }
           })
           .catch(function () {
             showHolidayFeedback('Unable to reach server while saving holiday.', true);
@@ -1413,6 +1433,7 @@
           .finally(function () {
             if (addBtn) {
               addBtn.disabled = false;
+              addBtn.classList.remove('is-processing');
               addBtn.textContent = '+ Add Holiday';
             }
           });

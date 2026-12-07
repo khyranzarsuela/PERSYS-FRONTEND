@@ -1551,9 +1551,7 @@ function renderEmployeePagination(type, totalRecords, totalPages) {
     const perPageSelect = document.createElement("select");
     perPageSelect.className = "pagination-select";
 
-    const perPageOptions = (type === "teaching" || type === "nonTeaching")
-        ? [5, 10, 20, "all"]
-        : [5, 10, 20];
+    const perPageOptions = [5, 10, 20, "all"];
 
     perPageOptions.forEach(function (amount) {
         const option = document.createElement("option");

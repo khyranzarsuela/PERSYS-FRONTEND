@@ -195,8 +195,9 @@ function renderHistoryPage() {
 
   tbody.replaceChildren();
   const total = filteredTransactions.length;
-  const totalPages = Math.max(1, Math.ceil(total / rowsPerPage));
-  currentPage = Math.min(Math.max(1, currentPage), totalPages);
+  const showAll = rowsPerPage === "all";
+  const totalPages = showAll ? 1 : Math.max(1, Math.ceil(total / rowsPerPage));
+  currentPage = showAll ? 1 : Math.min(Math.max(1, currentPage), totalPages);
 
   if (total === 0) {
     const tr = document.createElement("tr");
@@ -212,8 +213,8 @@ function renderHistoryPage() {
     return;
   }
 
-  const start = (currentPage - 1) * rowsPerPage;
-  const slice = filteredTransactions.slice(start, start + rowsPerPage);
+  const start = showAll ? 0 : (currentPage - 1) * rowsPerPage;
+  const slice = showAll ? filteredTransactions : filteredTransactions.slice(start, start + rowsPerPage);
 
   slice.forEach(tx => {
     const tr = document.createElement("tr");
@@ -256,8 +257,9 @@ function renderHistoryPagination(page, totalPages, total, container) {
   }
   container.hidden = false;
 
-  const start = (page - 1) * rowsPerPage + 1;
-  const end = Math.min(page * rowsPerPage, total);
+  const showAll = rowsPerPage === "all";
+  const start = showAll ? 1 : (page - 1) * rowsPerPage + 1;
+  const end = showAll ? total : Math.min(page * rowsPerPage, total);
 
   const info = document.createElement("span");
   info.className = "u-sc-pag-info";
@@ -270,15 +272,15 @@ function renderHistoryPagination(page, totalPages, total, container) {
   sizeLabel.textContent = "Rows per page: ";
   const sizeSelect = document.createElement("select");
   sizeSelect.className = "u-sc-pag-select";
-  [5, 10, 20].forEach(n => {
+  [5, 10, 20, "all"].forEach(n => {
     const opt = document.createElement("option");
     opt.value = String(n);
-    opt.textContent = String(n);
+    opt.textContent = n === "all" ? "All" : String(n);
     if (n === rowsPerPage) opt.selected = true;
     sizeSelect.appendChild(opt);
   });
   sizeSelect.addEventListener("change", () => {
-    rowsPerPage = Number(sizeSelect.value) || 5;
+    rowsPerPage = sizeSelect.value === "all" ? "all" : (Number(sizeSelect.value) || 5);
     currentPage = 1;
     renderHistoryPage();
   });

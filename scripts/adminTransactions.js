@@ -75,6 +75,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 ═══════════════════════════════════════════════════════════════ */
 
 async function activatePrincipalLeaveRequestMode() {
+  loadCachedHolidaysMap();
   document.querySelectorAll('.tx-card, .tx-reports-card').forEach(el => {
     el.style.display = 'none';
   });
@@ -88,7 +89,7 @@ async function activatePrincipalLeaveRequestMode() {
   let myRequests = [];
   let filteredMyReqs = [];
   let pLrPage = 1;
-  const pLrPerPage = 5;
+  let pLrPerPage = 5;
 
   const searchInput = document.getElementById('pLrSearchInput');
   const statusSelect = document.getElementById('pLrStatusFilter');
@@ -140,15 +141,98 @@ async function activatePrincipalLeaveRequestMode() {
     }
     syncPrincipalDateRequirements();
   }
+  const P_MATERNITY_MAX_DAYS = 105;
+  const P_PATERNITY_MAX_WORKING_DAYS = 7;
+  function isPrincipalMaternity(name) {
+    return String(name || '').trim().toLowerCase().includes('maternity');
+  }
+  function isPrincipalPaternity(name) {
+    return String(name || '').trim().toLowerCase().includes('paternity');
+  }
+  function isPrincipalOptionalDate(_name) {
+    return false;
+  }
+  function addDaysToYMDLocal(ymd, delta) {
+    const parts = String(ymd || '').trim().slice(0, 10).split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return '';
+    const dt = new Date(parts[0], parts[1] - 1, parts[2] + delta);
+    if (isNaN(dt.getTime())) return '';
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+  }
+  function findEndDateForWorkingDaysPrincipal(startStr, targetWorkingDays) {
+    const parts = String(startStr || '').trim().slice(0, 10).split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return '';
+    const cur = new Date(parts[0], parts[1] - 1, parts[2]);
+    if (isNaN(cur.getTime())) return '';
+    const target = Math.max(1, Number(targetWorkingDays) || 1);
+    let counted = 0;
+    let safety = 0;
+    while (safety < 366) {
+      safety++;
+      const ymd = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+      const dow = cur.getDay();
+      if (dow !== 0 && dow !== 6 && !cachedHolidayMap.has(ymd)) {
+        counted++;
+        if (counted >= target) return ymd;
+      }
+      cur.setDate(cur.getDate() + 1);
+    }
+    return `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+  }
+  function countCalendarDaysLocal(startStr, endStr) {
+    const sp = String(startStr || '').trim().slice(0, 10).split('-').map(Number);
+    const ep = String(endStr || '').trim().slice(0, 10).split('-').map(Number);
+    if (sp.length !== 3 || ep.length !== 3 || sp.some(isNaN) || ep.some(isNaN)) return 0;
+    const sUtc = Date.UTC(sp[0], sp[1] - 1, sp[2]);
+    const eUtc = Date.UTC(ep[0], ep[1] - 1, ep[2]);
+    if (eUtc < sUtc) return 0;
+    return Math.round((eUtc - sUtc) / 86400000) + 1;
+  }
+
   function syncPrincipalDateRequirements() {
     const selectedText = typeSelect?.selectedOptions?.[0]?.text || '';
-    const isOpt = isNoDeductionLeaveType(selectedText);
+    const isMat = isPrincipalMaternity(selectedText);
+    const isPat = isPrincipalPaternity(selectedText);
+    const isOpt = isPrincipalOptionalDate(selectedText);
     if (startInput) startInput.required = !isOpt;
-    if (endInput) endInput.required = !isOpt;
+    if (endInput) {
+      endInput.required = !isOpt;
+      if (isMat && startInput?.value) {
+        const maxEnd = addDaysToYMDLocal(startInput.value, P_MATERNITY_MAX_DAYS - 1);
+        endInput.min = startInput.value;
+        endInput.max = maxEnd;
+        if (!endInput.value || endInput.value < startInput.value || endInput.value > maxEnd) {
+          endInput.value = maxEnd;
+        }
+      } else if (isPat && startInput?.value) {
+        const maxEnd = findEndDateForWorkingDaysPrincipal(startInput.value, P_PATERNITY_MAX_WORKING_DAYS);
+        endInput.min = startInput.value;
+        endInput.max = maxEnd;
+        if (!endInput.value || endInput.value < startInput.value || endInput.value > maxEnd) {
+          endInput.value = maxEnd;
+        }
+      } else if (!isMat && !isPat) {
+        endInput.removeAttribute('max');
+        if (startInput?.value) {
+          endInput.min = startInput.value;
+        } else {
+          endInput.removeAttribute('min');
+        }
+      }
+    }
     if (startOptHint) startOptHint.style.display = isOpt ? 'inline' : 'none';
     if (endOptHint) endOptHint.style.display = isOpt ? 'inline' : 'none';
-    if (isOpt && !startInput?.value && !endInput?.value) {
-      if (daysInput) daysInput.value = '0';
+    if (startInput?.value && endInput?.value && endInput.value >= startInput.value) {
+      syncTotalDays();
+    } else if (isMat && !startInput?.value) {
+      if (daysInput) daysInput.value = String(P_MATERNITY_MAX_DAYS);
+      if (holidayPreviewEl) {
+        holidayPreviewEl.style.display = 'none';
+        holidayPreviewEl.textContent = '';
+      }
+      if (submitBtn) submitBtn.disabled = false;
+    } else if (isPat && !startInput?.value) {
+      if (daysInput) daysInput.value = String(P_PATERNITY_MAX_WORKING_DAYS);
       if (holidayPreviewEl) {
         holidayPreviewEl.style.display = 'none';
         holidayPreviewEl.textContent = '';
@@ -181,6 +265,34 @@ async function activatePrincipalLeaveRequestMode() {
     const e = parseLocalDateYMD(endInput.value);
     if (!s || !e || e < s) return;
 
+    // Maternity Leave: counts ALL calendar days (working days, weekends & holidays), max 105 days
+    const selectedText = typeSelect?.selectedOptions?.[0]?.text || '';
+    if (isPrincipalMaternity(selectedText)) {
+      const calDays = countCalendarDaysLocal(startInput.value, endInput.value);
+      const maxEnd = addDaysToYMDLocal(startInput.value, P_MATERNITY_MAX_DAYS - 1);
+      if (daysInput) daysInput.value = String(calDays);
+      if (holidayPreviewEl) {
+        if (calDays > P_MATERNITY_MAX_DAYS) {
+          holidayPreviewEl.style.display = 'block';
+          holidayPreviewEl.style.background = '#FEF2F2';
+          holidayPreviewEl.style.color = '#B91C1C';
+          holidayPreviewEl.style.border = '1px solid #FCA5A5';
+          holidayPreviewEl.textContent =
+            `Maternity Leave cannot exceed ${P_MATERNITY_MAX_DAYS} calendar days (selected: ${calDays} days; max end date: ${maxEnd}).`;
+          if (submitBtn) submitBtn.disabled = true;
+        } else {
+          holidayPreviewEl.style.display = 'block';
+          holidayPreviewEl.style.background = '#F3EEFF';
+          holidayPreviewEl.style.color = '#4A0E8F';
+          holidayPreviewEl.style.border = '1px solid #D8C6F5';
+          holidayPreviewEl.textContent =
+            `${calDays} calendar day${calDays === 1 ? '' : 's'} (includes weekends & holidays • max ${P_MATERNITY_MAX_DAYS} days • no service credits deducted)`;
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      }
+      return;
+    }
+
     // Fallback weekday count first
     let weekdays = 0;
     const cur = new Date(s.getFullYear(), s.getMonth(), s.getDate());
@@ -204,6 +316,7 @@ async function activatePrincipalLeaveRequestMode() {
         if (daysInput) daysInput.value = String(netDays);
 
         if (holidayPreviewEl) {
+          const isPat = isPrincipalPaternity(selectedText);
           if (netDays <= 0) {
             holidayPreviewEl.style.display = 'block';
             holidayPreviewEl.style.background = '#FEF2F2';
@@ -213,20 +326,32 @@ async function activatePrincipalLeaveRequestMode() {
               result.data.zero_working_days_message ||
               'Selected dates contain 0 working days (weekend or holiday only).';
             if (submitBtn) submitBtn.disabled = true;
+          } else if (isPat && netDays > P_PATERNITY_MAX_WORKING_DAYS) {
+            holidayPreviewEl.style.display = 'block';
+            holidayPreviewEl.style.background = '#FEF2F2';
+            holidayPreviewEl.style.color = '#B91C1C';
+            holidayPreviewEl.style.border = '1px solid #FCA5A5';
+            holidayPreviewEl.textContent =
+              `Paternity Leave cannot exceed ${P_PATERNITY_MAX_WORKING_DAYS} working days (selected: ${netDays} working days; weekends & holidays excluded).`;
+            if (submitBtn) submitBtn.disabled = true;
           } else if (Array.isArray(result.data.excluded_holidays) && result.data.excluded_holidays.length > 0) {
             const listStr = result.data.excluded_holidays.map(h => `${h.name} (${h.date})`).join(', ');
             holidayPreviewEl.style.display = 'block';
             holidayPreviewEl.style.background = '#FFF1F2';
             holidayPreviewEl.style.color = '#9F1239';
             holidayPreviewEl.style.border = '1px solid #FECDD3';
-            holidayPreviewEl.textContent = `${netDays} working day(s) to be deducted • Excluded holiday(s): ${listStr}`;
+            holidayPreviewEl.textContent = isPat
+              ? `${netDays} working day(s) (max ${P_PATERNITY_MAX_WORKING_DAYS} working days • no service credits deducted) • Excluded holiday(s): ${listStr}`
+              : `${netDays} working day(s) to be deducted • Excluded holiday(s): ${listStr}`;
             if (submitBtn) submitBtn.disabled = false;
           } else {
             holidayPreviewEl.style.display = 'block';
             holidayPreviewEl.style.background = '#F3EEFF';
             holidayPreviewEl.style.color = '#4A0E8F';
             holidayPreviewEl.style.border = '1px solid #D8C6F5';
-            holidayPreviewEl.textContent = `${netDays} working day(s) to be deducted`;
+            holidayPreviewEl.textContent = isPat
+              ? `${netDays} working day(s) (excludes weekends & holidays • max ${P_PATERNITY_MAX_WORKING_DAYS} working days • no service credits deducted)`
+              : `${netDays} working day(s) to be deducted`;
             if (submitBtn) submitBtn.disabled = false;
           }
         }
@@ -237,8 +362,25 @@ async function activatePrincipalLeaveRequestMode() {
   }
 
   startInput?.addEventListener('change', () => {
-    if (endInput && (!endInput.value || endInput.value < startInput.value)) {
-      endInput.value = startInput.value;
+    const selectedText = typeSelect?.selectedOptions?.[0]?.text || '';
+    const isMat = isPrincipalMaternity(selectedText);
+    const isPat = isPrincipalPaternity(selectedText);
+    if (endInput && startInput.value) {
+      endInput.min = startInput.value;
+      if (isMat) {
+        const autoEnd = addDaysToYMDLocal(startInput.value, P_MATERNITY_MAX_DAYS - 1);
+        endInput.max = autoEnd;
+        endInput.value = autoEnd;
+      } else if (isPat) {
+        const autoEnd = findEndDateForWorkingDaysPrincipal(startInput.value, P_PATERNITY_MAX_WORKING_DAYS);
+        endInput.max = autoEnd;
+        endInput.value = autoEnd;
+      } else {
+        endInput.removeAttribute('max');
+        if (!endInput.value || endInput.value < startInput.value) {
+          endInput.value = startInput.value;
+        }
+      }
     }
     syncTotalDays();
   });
@@ -271,7 +413,9 @@ async function activatePrincipalLeaveRequestMode() {
   form?.addEventListener('submit', async e => {
     e.preventDefault();
     const selectedText = typeSelect?.selectedOptions?.[0]?.text || '';
-    const isOptDates = isNoDeductionLeaveType(selectedText);
+    const isMat = isPrincipalMaternity(selectedText);
+    const isPat = isPrincipalPaternity(selectedText);
+    const isOptDates = isPrincipalOptionalDate(selectedText);
     if (!typeSelect?.value) return;
 
     const sVal = startInput?.value || '';
@@ -289,6 +433,33 @@ async function activatePrincipalLeaveRequestMode() {
       }
     } else if (!sVal || !eVal) {
       return;
+    }
+
+    if (isMat) {
+      const calDays = countCalendarDaysLocal(sVal, eVal);
+      if (calDays <= 0 || calDays > P_MATERNITY_MAX_DAYS) {
+        if (feedbackEl) {
+          feedbackEl.style.display = 'block';
+          feedbackEl.style.background = '#FEF2F2';
+          feedbackEl.style.color = '#991B1B';
+          feedbackEl.style.border = '1px solid #FECACA';
+          feedbackEl.textContent = `Maternity Leave must be between 1 and ${P_MATERNITY_MAX_DAYS} calendar days.`;
+        }
+        return;
+      }
+      if (daysInput) daysInput.value = String(calDays);
+    } else if (isPat) {
+      const workingDays = Number(pLatestCalc?.net_working_days ?? daysInput?.value ?? 0);
+      if (workingDays <= 0 || workingDays > P_PATERNITY_MAX_WORKING_DAYS) {
+        if (feedbackEl) {
+          feedbackEl.style.display = 'block';
+          feedbackEl.style.background = '#FEF2F2';
+          feedbackEl.style.color = '#991B1B';
+          feedbackEl.style.border = '1px solid #FECACA';
+          feedbackEl.textContent = `Paternity Leave must be between 1 and ${P_PATERNITY_MAX_WORKING_DAYS} working days (weekends and holidays excluded).`;
+        }
+        return;
+      }
     }
 
     if (submitBtn) {
@@ -424,8 +595,9 @@ async function activatePrincipalLeaveRequestMode() {
 
     tbody.replaceChildren();
     const total = filteredMyReqs.length;
-    const totalPages = Math.max(1, Math.ceil(total / pLrPerPage));
-    pLrPage = Math.min(Math.max(1, pLrPage), totalPages);
+    const showAll = pLrPerPage === 'all';
+    const totalPages = showAll ? 1 : Math.max(1, Math.ceil(total / pLrPerPage));
+    pLrPage = showAll ? 1 : Math.min(Math.max(1, pLrPage), totalPages);
 
     if (total === 0) {
       tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:26px;color:#9ca3af;font-style:italic;">No leave requests found.</td></tr>`;
@@ -433,8 +605,8 @@ async function activatePrincipalLeaveRequestMode() {
       return;
     }
 
-    const start = (pLrPage - 1) * pLrPerPage;
-    const slice = filteredMyReqs.slice(start, start + pLrPerPage);
+    const start = showAll ? 0 : (pLrPage - 1) * pLrPerPage;
+    const slice = showAll ? filteredMyReqs : filteredMyReqs.slice(start, start + pLrPerPage);
 
     slice.forEach(r => {
       const tr = document.createElement('tr');
@@ -479,14 +651,47 @@ async function activatePrincipalLeaveRequestMode() {
     if (pagEl) {
       pagEl.hidden = false;
       pagEl.replaceChildren();
+      const dispStart = showAll ? 1 : start + 1;
+      const dispEnd = showAll ? total : Math.min(start + pLrPerPage, total);
       const info = document.createElement('div');
       info.className = 'pagination-info';
-      info.textContent = `Showing ${start + 1}–${Math.min(start + pLrPerPage, total)} of ${total} record(s)`;
+      info.textContent = `Showing ${dispStart}–${dispEnd} of ${total} record(s)`;
       const controls = document.createElement('div');
       controls.className = 'pagination-controls';
-      for (let i = 1; i <= totalPages; i++) {
-        controls.appendChild(makePagBtn(String(i), false, () => { pLrPage = i; renderPrincipalLeaveTable(); }, i === pLrPage));
+
+      const sizeLabel = document.createElement('label');
+      sizeLabel.textContent = 'Rows per page: ';
+      const sizeSelect = document.createElement('select');
+      sizeSelect.className = 'pagination-select';
+      sizeSelect.setAttribute('aria-label', 'Rows per page');
+      [5, 10, 20, 'all'].forEach(n => {
+        const opt = document.createElement('option');
+        opt.value = String(n);
+        opt.textContent = n === 'all' ? 'All' : String(n);
+        if (n === pLrPerPage) opt.selected = true;
+        sizeSelect.appendChild(opt);
+      });
+      sizeSelect.addEventListener('change', () => {
+        pLrPerPage = sizeSelect.value === 'all' ? 'all' : (Number(sizeSelect.value) || 5);
+        pLrPage = 1;
+        renderPrincipalLeaveTable();
+      });
+      sizeLabel.appendChild(sizeSelect);
+      controls.appendChild(sizeLabel);
+
+      controls.appendChild(makePagBtn('‹', pLrPage <= 1, () => { pLrPage--; renderPrincipalLeaveTable(); }));
+      for (const p of buildPageRange(pLrPage, totalPages)) {
+        if (p === '…') {
+          const span = document.createElement('span');
+          span.style.padding = '0 4px';
+          span.style.color = '#6B5E50';
+          span.textContent = '…';
+          controls.appendChild(span);
+        } else {
+          controls.appendChild(makePagBtn(String(p), false, () => { pLrPage = p; renderPrincipalLeaveTable(); }, p === pLrPage));
+        }
       }
+      controls.appendChild(makePagBtn('›', pLrPage >= totalPages, () => { pLrPage++; renderPrincipalLeaveTable(); }));
       pagEl.append(info, controls);
     }
   }
@@ -777,11 +982,12 @@ function renderPage() {
   const pagination = document.getElementById('txPagination');
 
   const total = filteredRows.length;
-  const totalPages = Math.max(1, Math.ceil(total / rowsPerPage));
-  currentPage = Math.min(Math.max(1, currentPage), totalPages);
+  const showAll = rowsPerPage === 'all';
+  const totalPages = showAll ? 1 : Math.max(1, Math.ceil(total / rowsPerPage));
+  currentPage = showAll ? 1 : Math.min(Math.max(1, currentPage), totalPages);
 
-  const start = (currentPage - 1) * rowsPerPage;
-  renderTableRows(filteredRows.slice(start, start + rowsPerPage), tbody, total);
+  const start = showAll ? 0 : (currentPage - 1) * rowsPerPage;
+  renderTableRows(showAll ? filteredRows : filteredRows.slice(start, start + rowsPerPage), tbody, total);
   renderPagination(currentPage, totalPages, pagination);
 }
 
@@ -1461,8 +1667,9 @@ function renderPagination(page, totalPages, container) {
   }
   container.hidden = false;
 
-  const start = (page - 1) * rowsPerPage + 1;
-  const end = Math.min(page * rowsPerPage, total);
+  const showAll = rowsPerPage === 'all';
+  const start = showAll ? 1 : (page - 1) * rowsPerPage + 1;
+  const end = showAll ? total : Math.min(page * rowsPerPage, total);
 
   const info = document.createElement('div');
   info.className = 'pagination-info';
@@ -1476,15 +1683,15 @@ function renderPagination(page, totalPages, container) {
   const sizeSelect = document.createElement('select');
   sizeSelect.className = 'pagination-select';
   sizeSelect.setAttribute('aria-label', 'Rows per page');
-  [5, 10, 20].forEach(n => {
+  [5, 10, 20, 'all'].forEach(n => {
     const opt = document.createElement('option');
     opt.value = String(n);
-    opt.textContent = String(n);
+    opt.textContent = n === 'all' ? 'All' : String(n);
     if (n === rowsPerPage) opt.selected = true;
     sizeSelect.appendChild(opt);
   });
   sizeSelect.addEventListener('change', () => {
-    rowsPerPage = Number(sizeSelect.value) || 5;
+    rowsPerPage = sizeSelect.value === 'all' ? 'all' : (Number(sizeSelect.value) || 5);
     currentPage = 1;
     renderPage();
   });
@@ -1689,6 +1896,25 @@ function expandApprovedLeaveReports(requests) {
       ? new Date(endDt.getFullYear(), endDt.getMonth(), endDt.getDate())
       : new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate());
 
+    // Maternity & Paternity Leave are compressed into a single date range row (e.g. December 7, 2026 - March 21, 2027)
+    const ltNorm = String(r.leave_type_name ?? '').trim().toLowerCase();
+    const isMaternityReport = typeOfLeave === 'MATERNITY' || ltNorm.includes('maternity');
+    const isPaternityReport = typeOfLeave === 'PATERNITY' || ltNorm.includes('paternity');
+    if (isMaternityReport || isPaternityReport) {
+      const fmtOpts = { month: 'long', day: 'numeric', year: 'numeric' };
+      const startLong = cursor.toLocaleDateString('en-US', fmtOpts);
+      const endLong = finalDt.toLocaleDateString('en-US', fmtOpts);
+      rows.push({
+        employee_number: empNumber,
+        employee_name: empName,
+        date_applied: dateApplied,
+        inclusive_date: startLong === endLong ? startLong : `${startLong} - ${endLong}`,
+        holiday_name: null,
+        type_of_leave: isMaternityReport ? 'MATERNITY' : 'PATERNITY',
+      });
+      continue;
+    }
+
     // Cap at 366 days per request as a safety guard against malformed dates
     let safety = 0;
     while (cursor <= finalDt && safety < 366) {
@@ -1716,8 +1942,9 @@ function renderLeaveReportsPage() {
   if (!tbody) return;
 
   const total = leaveReportRows.length;
-  const totalPages = Math.max(1, Math.ceil(total / reportRowsPerPage));
-  reportCurrentPage = Math.min(Math.max(1, reportCurrentPage), totalPages);
+  const showAll = reportRowsPerPage === 'all';
+  const totalPages = showAll ? 1 : Math.max(1, Math.ceil(total / reportRowsPerPage));
+  reportCurrentPage = showAll ? 1 : Math.min(Math.max(1, reportCurrentPage), totalPages);
 
   tbody.replaceChildren();
 
@@ -1733,8 +1960,8 @@ function renderLeaveReportsPage() {
     return;
   }
 
-  const start = (reportCurrentPage - 1) * reportRowsPerPage;
-  const pageSlice = leaveReportRows.slice(start, start + reportRowsPerPage);
+  const start = showAll ? 0 : (reportCurrentPage - 1) * reportRowsPerPage;
+  const pageSlice = showAll ? leaveReportRows : leaveReportRows.slice(start, start + reportRowsPerPage);
 
   for (const item of pageSlice) {
     const tr = document.createElement('tr');
@@ -1788,8 +2015,9 @@ function renderLeaveReportsPagination(page, totalPages, container) {
   }
   container.hidden = false;
 
-  const start = (page - 1) * reportRowsPerPage + 1;
-  const end = Math.min(page * reportRowsPerPage, total);
+  const showAll = reportRowsPerPage === 'all';
+  const start = showAll ? 1 : (page - 1) * reportRowsPerPage + 1;
+  const end = showAll ? total : Math.min(page * reportRowsPerPage, total);
 
   const info = document.createElement('div');
   info.className = 'pagination-info';
@@ -1803,15 +2031,15 @@ function renderLeaveReportsPagination(page, totalPages, container) {
   const sizeSelect = document.createElement('select');
   sizeSelect.className = 'pagination-select';
   sizeSelect.setAttribute('aria-label', 'Leave reports rows per page');
-  [5, 10, 20].forEach(n => {
+  [5, 10, 20, 'all'].forEach(n => {
     const opt = document.createElement('option');
     opt.value = String(n);
-    opt.textContent = String(n);
+    opt.textContent = n === 'all' ? 'All' : String(n);
     if (n === reportRowsPerPage) opt.selected = true;
     sizeSelect.appendChild(opt);
   });
   sizeSelect.addEventListener('change', () => {
-    reportRowsPerPage = Number(sizeSelect.value) || 5;
+    reportRowsPerPage = sizeSelect.value === 'all' ? 'all' : (Number(sizeSelect.value) || 5);
     reportCurrentPage = 1;
     renderLeaveReportsPage();
   });

@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       await loadLeaveHistory();
       applyLeaveFilters();
-      const totalPages = Math.max(1, Math.ceil(leaveFilteredRows.length / leaveRowsPerPage));
+      const totalPages = leaveRowsPerPage === 'all' ? 1 : Math.max(1, Math.ceil(leaveFilteredRows.length / leaveRowsPerPage));
       leaveCurrentPage = Math.min(savedLrPage, totalPages);
       if (typeof renderLeaveTable === 'function') renderLeaveTable();
       if (changedDomains.includes('leave_requests')) {
@@ -250,8 +250,9 @@ function renderScPage() {
   if (!tbody) return;
 
   const total = scFilteredRows.length;
-  const totalPages = Math.max(1, Math.ceil(total / scRowsPerPage));
-  scCurrentPage = Math.min(Math.max(1, scCurrentPage), totalPages);
+  const showAll = scRowsPerPage === 'all';
+  const totalPages = showAll ? 1 : Math.max(1, Math.ceil(total / scRowsPerPage));
+  scCurrentPage = showAll ? 1 : Math.min(Math.max(1, scCurrentPage), totalPages);
 
   tbody.replaceChildren();
 
@@ -269,8 +270,8 @@ function renderScPage() {
     return;
   }
 
-  const start = (scCurrentPage - 1) * scRowsPerPage;
-  const pageItems = scFilteredRows.slice(start, start + scRowsPerPage);
+  const start = showAll ? 0 : (scCurrentPage - 1) * scRowsPerPage;
+  const pageItems = showAll ? scFilteredRows : scFilteredRows.slice(start, start + scRowsPerPage);
 
   pageItems.forEach(rec => tbody.appendChild(buildScRow(rec)));
 
@@ -462,8 +463,9 @@ function renderLeavePage() {
   if (!tbody) return;
 
   const total = leaveFilteredRows.length;
-  const totalPages = Math.max(1, Math.ceil(total / leaveRowsPerPage));
-  leaveCurrentPage = Math.min(Math.max(1, leaveCurrentPage), totalPages);
+  const showAll = leaveRowsPerPage === 'all';
+  const totalPages = showAll ? 1 : Math.max(1, Math.ceil(total / leaveRowsPerPage));
+  leaveCurrentPage = showAll ? 1 : Math.min(Math.max(1, leaveCurrentPage), totalPages);
 
   tbody.replaceChildren();
 
@@ -481,8 +483,8 @@ function renderLeavePage() {
     return;
   }
 
-  const start = (leaveCurrentPage - 1) * leaveRowsPerPage;
-  const pageItems = leaveFilteredRows.slice(start, start + leaveRowsPerPage);
+  const start = showAll ? 0 : (leaveCurrentPage - 1) * leaveRowsPerPage;
+  const pageItems = showAll ? leaveFilteredRows : leaveFilteredRows.slice(start, start + leaveRowsPerPage);
 
   pageItems.forEach(r => tbody.appendChild(buildLeaveHistoryRow(r)));
 
@@ -1093,7 +1095,7 @@ async function submitHistoryStatusChange({ targetStatus, creditTypeId = null, di
     // Immediately re-render the table behind the modal
     const savedPage = leaveCurrentPage;
     applyLeaveFilters();
-    const totalPagesNow = Math.max(1, Math.ceil(leaveFilteredRows.length / leaveRowsPerPage));
+    const totalPagesNow = leaveRowsPerPage === 'all' ? 1 : Math.max(1, Math.ceil(leaveFilteredRows.length / leaveRowsPerPage));
     leaveCurrentPage = Math.min(savedPage, totalPagesNow);
     renderLeaveTable();
 
@@ -1106,7 +1108,7 @@ async function submitHistoryStatusChange({ targetStatus, creditTypeId = null, di
     // Silently sync exact server timestamps, reviewer name, and live balances in the background
     await loadLeaveHistory();
     applyLeaveFilters();
-    const totalPagesAfter = Math.max(1, Math.ceil(leaveFilteredRows.length / leaveRowsPerPage));
+    const totalPagesAfter = leaveRowsPerPage === 'all' ? 1 : Math.max(1, Math.ceil(leaveFilteredRows.length / leaveRowsPerPage));
     leaveCurrentPage = Math.min(savedPage, totalPagesAfter);
     renderLeaveTable();
 
@@ -1221,8 +1223,9 @@ function renderTablePagination({
   }
   container.hidden = false;
 
-  const start = (page - 1) * rowsPerPage + 1;
-  const end = Math.min(page * rowsPerPage, total);
+  const showAll = rowsPerPage === 'all';
+  const start = showAll ? 1 : (page - 1) * rowsPerPage + 1;
+  const end = showAll ? total : Math.min(page * rowsPerPage, total);
 
   const info = document.createElement('div');
   info.className = 'pagination-info';
@@ -1236,15 +1239,15 @@ function renderTablePagination({
   const sizeSelect = document.createElement('select');
   sizeSelect.className = 'pagination-select';
   sizeSelect.setAttribute('aria-label', 'Rows per page');
-  [5, 10, 20].forEach(n => {
+  [5, 10, 20, 'all'].forEach(n => {
     const opt = document.createElement('option');
     opt.value = String(n);
-    opt.textContent = String(n);
+    opt.textContent = n === 'all' ? 'All' : String(n);
     if (n === rowsPerPage) opt.selected = true;
     sizeSelect.appendChild(opt);
   });
   sizeSelect.addEventListener('change', () => {
-    onRowsPerPageChange(Number(sizeSelect.value) || 5);
+    onRowsPerPageChange(sizeSelect.value === 'all' ? 'all' : (Number(sizeSelect.value) || 5));
   });
   sizeLabel.appendChild(sizeSelect);
   controls.appendChild(sizeLabel);

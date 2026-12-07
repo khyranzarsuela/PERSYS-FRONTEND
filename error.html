@@ -7,6 +7,7 @@
   <title>Error | PERSYS</title>
  <script>
   const persysBase =
+    /^\/PERSYS-FRONTEND(\/|$)/i.test(location.pathname) ||
     location.hostname === "localhost" ||
     location.hostname === "127.0.0.1"
       ? "/PERSYS-FRONTEND"

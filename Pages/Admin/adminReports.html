@@ -615,6 +615,35 @@
               display: flex;
               align-items: center;
               gap: 6px;
+              flex-wrap: wrap;
+            }
+            .rep-pag-label {
+              display: inline-flex;
+              align-items: center;
+              gap: 6px;
+              font-size: 0.8rem;
+              font-weight: 600;
+              color: #4b5563;
+              margin-right: 4px;
+            }
+            .rep-pag-select {
+              padding: 4px 8px;
+              border-radius: 7px;
+              border: 1.5px solid #dfd7f3;
+              background: #ffffff;
+              color: #1A1A2E;
+              font: inherit;
+              font-size: 0.8rem;
+              font-weight: 600;
+              cursor: pointer;
+            }
+            html[data-theme="dark"] .rep-pag-label {
+              color: #d6c8eb;
+            }
+            html[data-theme="dark"] .rep-pag-select {
+              background: #26212e;
+              border-color: #3a314a;
+              color: #ffffff;
             }
             .rep-pag-btn {
               padding: 5px 11px;

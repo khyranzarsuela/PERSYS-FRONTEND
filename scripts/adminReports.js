@@ -318,12 +318,12 @@ async function initPrincipalReportsTables() {
   let scRecords = [];
   let scFiltered = [];
   let scPage = 1;
-  const scPerPage = 5;
+  let scPerPage = 5;
 
   let lrRows = [];
   let lrFiltered = [];
   let lrPage = 1;
-  const lrPerPage = 5;
+  let lrPerPage = 5;
 
   const scSearchEl = document.getElementById('repScPersonnelSearch');
   const lrSearchEl = document.getElementById('repLeaveReportsSearch');
@@ -437,8 +437,9 @@ async function initPrincipalReportsTables() {
     tbody.replaceChildren();
 
     const total = scFiltered.length;
-    const totalPages = Math.max(1, Math.ceil(total / scPerPage));
-    scPage = Math.min(Math.max(1, scPage), totalPages);
+    const showAll = scPerPage === 'all';
+    const totalPages = showAll ? 1 : Math.max(1, Math.ceil(total / scPerPage));
+    scPage = showAll ? 1 : Math.min(Math.max(1, scPage), totalPages);
 
     if (total === 0) {
       tbody.innerHTML = `<tr><td colspan="13" style="text-align:center;padding:24px;color:#9ca3af;font-style:italic;">No personnel service credit records found.</td></tr>`;
@@ -446,8 +447,8 @@ async function initPrincipalReportsTables() {
       return;
     }
 
-    const start = (scPage - 1) * scPerPage;
-    const slice = scFiltered.slice(start, start + scPerPage);
+    const start = showAll ? 0 : (scPage - 1) * scPerPage;
+    const slice = showAll ? scFiltered : scFiltered.slice(start, start + scPerPage);
 
     slice.forEach(r => {
       const tr = document.createElement('tr');
@@ -487,6 +488,10 @@ async function initPrincipalReportsTables() {
 
     renderSimplePagination(pagBar, scPage, totalPages, total, scPerPage, nextP => {
       scPage = nextP;
+      renderPrincipalScRecordsTable();
+    }, nextSize => {
+      scPerPage = nextSize;
+      scPage = 1;
       renderPrincipalScRecordsTable();
     });
   }
@@ -609,8 +614,9 @@ async function initPrincipalReportsTables() {
     tbody.replaceChildren();
 
     const total = lrFiltered.length;
-    const totalPages = Math.max(1, Math.ceil(total / lrPerPage));
-    lrPage = Math.min(Math.max(1, lrPage), totalPages);
+    const showAll = lrPerPage === 'all';
+    const totalPages = showAll ? 1 : Math.max(1, Math.ceil(total / lrPerPage));
+    lrPage = showAll ? 1 : Math.min(Math.max(1, lrPage), totalPages);
 
     if (total === 0) {
       tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:24px;color:#9ca3af;font-style:italic;">No approved leave reports found.</td></tr>`;
@@ -618,8 +624,8 @@ async function initPrincipalReportsTables() {
       return;
     }
 
-    const start = (lrPage - 1) * lrPerPage;
-    const slice = lrFiltered.slice(start, start + lrPerPage);
+    const start = showAll ? 0 : (lrPage - 1) * lrPerPage;
+    const slice = showAll ? lrFiltered : lrFiltered.slice(start, start + lrPerPage);
 
     slice.forEach(item => {
       const tr = document.createElement('tr');
@@ -662,14 +668,19 @@ async function initPrincipalReportsTables() {
     renderSimplePagination(pagBar, lrPage, totalPages, total, lrPerPage, nextP => {
       lrPage = nextP;
       renderPrincipalLeaveReportsTable();
+    }, nextSize => {
+      lrPerPage = nextSize;
+      lrPage = 1;
+      renderPrincipalLeaveReportsTable();
     });
   }
 
-  function renderSimplePagination(bar, page, totalPages, total, perPage, onPageChange) {
+  function renderSimplePagination(bar, page, totalPages, total, perPage, onPageChange, onPerPageChange) {
     if (!bar) return;
     bar.replaceChildren();
-    const start = (page - 1) * perPage + 1;
-    const end = Math.min(page * perPage, total);
+    const showAll = perPage === 'all';
+    const start = showAll ? 1 : (page - 1) * perPage + 1;
+    const end = showAll ? total : Math.min(page * perPage, total);
 
     const info = document.createElement('span');
     info.className = 'rep-pag-info';
@@ -677,6 +688,27 @@ async function initPrincipalReportsTables() {
 
     const controls = document.createElement('div');
     controls.className = 'rep-pag-controls';
+
+    if (typeof onPerPageChange === 'function') {
+      const sizeLabel = document.createElement('label');
+      sizeLabel.className = 'rep-pag-label';
+      sizeLabel.textContent = 'Rows per page: ';
+      const sizeSelect = document.createElement('select');
+      sizeSelect.className = 'rep-pag-select';
+      sizeSelect.setAttribute('aria-label', 'Rows per page');
+      [5, 10, 20, 'all'].forEach(n => {
+        const opt = document.createElement('option');
+        opt.value = String(n);
+        opt.textContent = n === 'all' ? 'All' : String(n);
+        if (n === perPage) opt.selected = true;
+        sizeSelect.appendChild(opt);
+      });
+      sizeSelect.addEventListener('change', () => {
+        onPerPageChange(sizeSelect.value === 'all' ? 'all' : (Number(sizeSelect.value) || 5));
+      });
+      sizeLabel.appendChild(sizeSelect);
+      controls.appendChild(sizeLabel);
+    }
 
     const prev = document.createElement('button');
     prev.type = 'button';
@@ -737,6 +769,25 @@ async function initPrincipalReportsTables() {
       if (sParts.length !== 3) return;
       const cur = new Date(sParts[0], sParts[1] - 1, sParts[2]);
       const endDt = eParts.length === 3 ? new Date(eParts[0], eParts[1] - 1, eParts[2]) : new Date(cur);
+
+      // Maternity & Paternity Leave are compressed into a single date range row (e.g. December 7, 2026 - March 21, 2027)
+      const isMatRep = typeOfLeave === 'MATERNITY' || ltLow.includes('maternity');
+      const isPatRep = typeOfLeave === 'PATERNITY' || ltLow.includes('paternity');
+      if (isMatRep || isPatRep) {
+        const fmtOpts = { month: 'long', day: 'numeric', year: 'numeric' };
+        const startLong = cur.toLocaleDateString('en-US', fmtOpts);
+        const endLong = endDt.toLocaleDateString('en-US', fmtOpts);
+        rows.push({
+          employee_number: empNumber,
+          employee_name: empName,
+          date_applied: dateApplied,
+          inclusive_date: startLong === endLong ? startLong : `${startLong} - ${endLong}`,
+          holiday_name: null,
+          type_of_leave: isMatRep ? 'MATERNITY' : 'PATERNITY'
+        });
+        return;
+      }
+
       let safety = 0;
       while (cur <= endDt && safety < 366) {
         const ymd = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;

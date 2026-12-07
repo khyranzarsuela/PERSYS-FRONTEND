@@ -31,11 +31,12 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const isLocal =
+            /^\/PERSYS-FRONTEND(\/|l$)/i.test(window.location.pathname) ||
             window.location.hostname === "localhost" ||
             window.location.hostname === "127.0.0.1";
 
         if (isLocal) {
-            return `${window.location.protocol}//${window.location.hostname}/PERSYS-BACKEND/api`;
+            return "/PERSYS-BACKEND/api";
         }
 
         return "/api";
@@ -315,8 +316,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const filtered = getFilteredPersonnelRecords();
         const total = filtered.length;
-        const totalPages = Math.max(1, Math.ceil(total / personnelPerPage));
-        personnelPage = Math.min(Math.max(1, personnelPage), totalPages);
+        const showAll = personnelPerPage === "all";
+        const totalPages = showAll ? 1 : Math.max(1, Math.ceil(total / personnelPerPage));
+        personnelPage = showAll ? 1 : Math.min(Math.max(1, personnelPage), totalPages);
 
         personnelRecordsBody.replaceChildren();
 
@@ -335,8 +337,8 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        const startIdx = (personnelPage - 1) * personnelPerPage;
-        const visible = filtered.slice(startIdx, startIdx + personnelPerPage);
+        const startIdx = showAll ? 0 : (personnelPage - 1) * personnelPerPage;
+        const visible = showAll ? filtered : filtered.slice(startIdx, startIdx + personnelPerPage);
 
         visible.forEach(rec => {
             personnelRecordsBody.appendChild(buildPersonnelRecordRow(rec));
@@ -416,10 +418,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const info = document.createElement("span");
         info.className = "pagination-info";
 
+        const showAll = personnelPerPage === "all";
         const start = totalRecords === 0
             ? 0
-            : (personnelPage - 1) * personnelPerPage + 1;
-        const end = Math.min(personnelPage * personnelPerPage, totalRecords);
+            : (showAll ? 1 : (personnelPage - 1) * personnelPerPage + 1);
+        const end = showAll ? totalRecords : Math.min(personnelPage * personnelPerPage, totalRecords);
 
         info.textContent = `Showing ${start}–${end} of ${totalRecords} records`;
 
@@ -432,16 +435,16 @@ document.addEventListener("DOMContentLoaded", () => {
         const perPageSelect = document.createElement("select");
         perPageSelect.className = "pagination-select";
 
-        [5, 10, 20].forEach(amount => {
+        [5, 10, 20, "all"].forEach(amount => {
             const option = document.createElement("option");
-            option.value = amount;
-            option.textContent = amount;
+            option.value = String(amount);
+            option.textContent = amount === "all" ? "All" : String(amount);
             option.selected = personnelPerPage === amount;
             perPageSelect.appendChild(option);
         });
 
         perPageSelect.addEventListener("change", function () {
-            personnelPerPage = Number(this.value);
+            personnelPerPage = this.value === "all" ? "all" : (Number(this.value) || 5);
             personnelPage = 1;
             renderPersonnelRecordsTable();
         });
@@ -870,11 +873,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         previewRows.forEach(validateRow);
 
-        const totalPages = Math.max(1, Math.ceil(total / previewPerPage));
-        previewPage = Math.min(Math.max(1, previewPage), totalPages);
+        const showAll = previewPerPage === "all";
+        const totalPages = showAll ? 1 : Math.max(1, Math.ceil(total / previewPerPage));
+        previewPage = showAll ? 1 : Math.min(Math.max(1, previewPage), totalPages);
 
-        const startIdx = (previewPage - 1) * previewPerPage;
-        const endIdx = Math.min(startIdx + previewPerPage, total);
+        const startIdx = showAll ? 0 : (previewPage - 1) * previewPerPage;
+        const endIdx = showAll ? total : Math.min(startIdx + previewPerPage, total);
         const visibleRows = previewRows.slice(startIdx, endIdx);
 
         previewBody.innerHTML = visibleRows.map((row, localIdx) => {
@@ -984,10 +988,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const info = document.createElement("span");
         info.className = "pagination-info";
 
+        const showAll = previewPerPage === "all";
         const start = totalRecords === 0
             ? 0
-            : (previewPage - 1) * previewPerPage + 1;
-        const end = Math.min(previewPage * previewPerPage, totalRecords);
+            : (showAll ? 1 : (previewPage - 1) * previewPerPage + 1);
+        const end = showAll ? totalRecords : Math.min(previewPage * previewPerPage, totalRecords);
 
         info.textContent = `Showing ${start}–${end} of ${totalRecords} records`;
 
@@ -1000,16 +1005,16 @@ document.addEventListener("DOMContentLoaded", () => {
         const perPageSelect = document.createElement("select");
         perPageSelect.className = "pagination-select";
 
-        [5, 10, 20].forEach(amount => {
+        [5, 10, 20, "all"].forEach(amount => {
             const option = document.createElement("option");
-            option.value = amount;
-            option.textContent = amount;
+            option.value = String(amount);
+            option.textContent = amount === "all" ? "All" : String(amount);
             option.selected = previewPerPage === amount;
             perPageSelect.appendChild(option);
         });
 
         perPageSelect.addEventListener("change", function () {
-            previewPerPage = Number(this.value);
+            previewPerPage = this.value === "all" ? "all" : (Number(this.value) || 5);
             previewPage = 1;
             renderPreview();
         });
@@ -1817,8 +1822,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             tbody.replaceChildren();
             const total = filteredTx.length;
-            const totalPages = Math.max(1, Math.ceil(total / pPerPage));
-            pPage = Math.min(Math.max(1, pPage), totalPages);
+            const showAll = pPerPage === "all";
+            const totalPages = showAll ? 1 : Math.max(1, Math.ceil(total / pPerPage));
+            pPage = showAll ? 1 : Math.min(Math.max(1, pPage), totalPages);
 
             if (total === 0) {
                 tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:24px;color:#9ca3af;font-style:italic;">No service credit history records found.</td></tr>`;
@@ -1826,8 +1832,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            const start = (pPage - 1) * pPerPage;
-            const slice = filteredTx.slice(start, start + pPerPage);
+            const start = showAll ? 0 : (pPage - 1) * pPerPage;
+            const slice = showAll ? filteredTx : filteredTx.slice(start, start + pPerPage);
 
             slice.forEach(t => {
                 const tr = document.createElement("tr");
@@ -1857,6 +1863,65 @@ document.addEventListener("DOMContentLoaded", () => {
                 onPageChange: nextP => { pPage = nextP; renderPrincipalScTable(); },
                 onPerPageChange: nextSize => { pPerPage = nextSize; pPage = 1; renderPrincipalScTable(); }
             });
+        }
+
+        function renderPerPagePagination({ container, totalItems, currentPage, perPage, onPageChange, onPerPageChange }) {
+            if (!container) return;
+            container.replaceChildren();
+            if (totalItems === 0) return;
+
+            const showAll = perPage === "all";
+            const totalPages = showAll ? 1 : Math.max(1, Math.ceil(totalItems / perPage));
+            const start = showAll ? 1 : (currentPage - 1) * perPage + 1;
+            const end = showAll ? totalItems : Math.min(currentPage * perPage, totalItems);
+
+            const info = document.createElement("span");
+            info.className = "pagination-info";
+            info.textContent = `Showing ${start}–${end} of ${totalItems} records`;
+
+            const controls = document.createElement("div");
+            controls.className = "pagination-controls";
+
+            const perPageLabel = document.createElement("label");
+            perPageLabel.textContent = "Rows per page: ";
+
+            const perPageSelect = document.createElement("select");
+            perPageSelect.className = "pagination-select";
+            perPageSelect.setAttribute("aria-label", "Rows per page");
+
+            [5, 10, 20, "all"].forEach(amount => {
+                const option = document.createElement("option");
+                option.value = String(amount);
+                option.textContent = amount === "all" ? "All" : String(amount);
+                option.selected = perPage === amount;
+                perPageSelect.appendChild(option);
+            });
+
+            perPageSelect.addEventListener("change", function () {
+                onPerPageChange(this.value === "all" ? "all" : (Number(this.value) || 5));
+            });
+
+            perPageLabel.appendChild(perPageSelect);
+            controls.appendChild(perPageLabel);
+
+            const prevBtn = createPaginationButton("‹", currentPage <= 1, () => onPageChange(currentPage - 1));
+            prevBtn.setAttribute("aria-label", "Previous page");
+            controls.appendChild(prevBtn);
+
+            for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+                const btn = createPaginationButton(String(pageNum), false, () => onPageChange(pageNum));
+                if (pageNum === currentPage) {
+                    btn.classList.add("is-active");
+                    btn.setAttribute("aria-current", "page");
+                }
+                controls.appendChild(btn);
+            }
+
+            const nextBtn = createPaginationButton("›", currentPage >= totalPages, () => onPageChange(currentPage + 1));
+            nextBtn.setAttribute("aria-label", "Next page");
+            controls.appendChild(nextBtn);
+
+            container.append(info, controls);
         }
     }
 });
