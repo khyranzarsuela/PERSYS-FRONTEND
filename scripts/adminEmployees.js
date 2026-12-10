@@ -1313,7 +1313,8 @@ function getFilteredEmployeeRecords(type) {
         });
     });
 
-    // Apply 3-click column sort if active
+    // Apply 3-click column sort if active; otherwise default Accounts tab to
+    // newly created employees with No Account first (most recently added at the top).
     if (state.sortField && state.sortDir) {
         const columns = type === "accounts" ? ACCOUNTS_SORT_COLUMNS : PERSONNEL_SORT_COLUMNS;
         const colMeta = columns.find(c => c.field === state.sortField);
@@ -1357,6 +1358,19 @@ function getFilteredEmployeeRecords(type) {
                 numeric: true,
                 sensitivity: "base"
             }) * dirMultiplier;
+        });
+    } else if (type === "accounts") {
+        filtered = filtered.slice().sort(function (a, b) {
+            const noAccA = a.account_id ? 1 : 0;
+            const noAccB = b.account_id ? 1 : 0;
+            if (noAccA !== noAccB) return noAccA - noAccB;
+
+            const idDiff = Number(b.employee_id || 0) - Number(a.employee_id || 0);
+            if (idDiff !== 0) return idDiff;
+
+            return String(a.last_name || "").localeCompare(String(b.last_name || ""), undefined, {
+                sensitivity: "base"
+            });
         });
     }
 
