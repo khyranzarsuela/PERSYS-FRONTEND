@@ -28,8 +28,10 @@
 
             <img class="sidebar-avatar" src="https://placehold.co/72x72/6B0FBA/FFFFFF?text=A" alt="Admin profile photo">
 
-            <p class="sidebar-name" id="sidebarUsername"><span class="skel skel-sidebar skel-sidebar-name" aria-label="Loading"></span></p>
-            <p class="sidebar-role" id="sidebarRole"><span class="skel skel-sidebar skel-sidebar-role" aria-label="Loading"></span></p>
+            <p class="sidebar-name" id="sidebarUsername"><span class="skel skel-sidebar skel-sidebar-name"
+                    aria-label="Loading"></span></p>
+            <p class="sidebar-role" id="sidebarRole"><span class="skel skel-sidebar skel-sidebar-role"
+                    aria-label="Loading"></span></p>
 
             <div class="sidebar-divider" role="separator"></div>
 
@@ -376,7 +378,7 @@
                                             <line x1="12" y1="8" x2="12" y2="16" />
                                             <line x1="8" y1="12" x2="16" y2="12" />
                                         </svg>
-                                        + Add Personnel
+                                        Add Personnel
                                     </button>
                                 </div>
                                 <div id="manualRemainingSlots" class="sc-manual-remaining-slots" aria-hidden="true">
@@ -484,7 +486,8 @@
                      PRINCIPAL ("SUPER ADMIN") PERSONAL SERVICE CREDITS VIEW
                      (Shown when PRINCIPAL_CAN_UPLOAD_SERVICE_CREDITS=false in .env)
                 ══════════════════════════════════════════════════════ -->
-                <div id="principalServiceCreditsView" hidden style="display:none;flex-direction:column;gap:22px;width:100%;">
+                <div id="principalServiceCreditsView" hidden
+                    style="display:none;flex-direction:column;gap:22px;width:100%;">
                     <style>
                         .p-sc-balances-grid {
                             display: grid;
@@ -492,6 +495,7 @@
                             gap: 20px;
                             width: 100%;
                         }
+
                         .p-sc-bal-card {
                             background: #ffffff;
                             border-radius: 16px;
@@ -499,18 +503,21 @@
                             padding: 24px 26px;
                             box-shadow: 0 3px 12px rgba(107, 15, 186, 0.07);
                         }
+
                         .p-sc-bal-title {
                             font-size: 1.15rem;
                             font-weight: 800;
                             color: #1A1A2E;
                             margin: 0 0 14px;
                         }
+
                         .p-sc-bal-sublabel {
                             font-size: 0.78rem;
                             font-weight: 600;
                             color: #6b7280;
                             margin: 0 0 2px;
                         }
+
                         .p-sc-bal-number {
                             font-size: 2.5rem;
                             font-weight: 800;
@@ -518,6 +525,7 @@
                             line-height: 1.1;
                             margin: 0 0 16px;
                         }
+
                         .p-sc-bal-footer {
                             display: grid;
                             grid-template-columns: 1fr 1fr;
@@ -525,20 +533,24 @@
                             padding-top: 14px;
                             gap: 12px;
                         }
-                        .p-sc-bal-stat + .p-sc-bal-stat {
+
+                        .p-sc-bal-stat+.p-sc-bal-stat {
                             border-left: 1px solid #f0ebfc;
                             padding-left: 16px;
                         }
+
                         .p-sc-bal-stat-lbl {
                             font-size: 0.76rem;
                             color: #6b7280;
                             display: block;
                         }
+
                         .p-sc-bal-stat-val {
                             font-size: 0.98rem;
                             font-weight: 800;
                             color: #1A1A2E;
                         }
+
                         .p-sc-history-card {
                             background: #ffffff;
                             border-radius: 16px;
@@ -549,6 +561,7 @@
                             flex-direction: column;
                             gap: 16px;
                         }
+
                         .p-sc-history-toolbar {
                             display: flex;
                             align-items: flex-end;
@@ -556,12 +569,14 @@
                             gap: 16px;
                             flex-wrap: wrap;
                         }
+
                         .p-sc-history-title {
                             font-size: 1.25rem;
                             font-weight: 800;
                             color: #1A1A2E;
                             margin: 0;
                         }
+
                         .p-sc-filters-group {
                             display: flex;
                             align-items: flex-end;
@@ -570,12 +585,14 @@
                             flex: 1;
                             justify-content: flex-end;
                         }
+
                         .p-sc-search-box {
                             position: relative;
                             flex: 1;
                             max-width: 340px;
                             min-width: 200px;
                         }
+
                         .p-sc-search-box input {
                             width: 100%;
                             padding: 9px 36px 9px 16px;
@@ -585,16 +602,19 @@
                             font-size: 0.84rem;
                             box-sizing: border-box;
                         }
+
                         .p-sc-filter-col {
                             display: flex;
                             flex-direction: column;
                             gap: 4px;
                         }
+
                         .p-sc-filter-col label {
                             font-size: 0.75rem;
                             font-weight: 800;
                             color: #1A1A2E;
                         }
+
                         .p-sc-filter-col select {
                             padding: 8px 14px;
                             border-radius: 999px;
@@ -606,6 +626,7 @@
                             min-width: 130px;
                             cursor: pointer;
                         }
+
                         .p-sc-badge {
                             display: inline-block;
                             padding: 4px 12px;
@@ -614,14 +635,17 @@
                             font-weight: 800;
                             text-transform: uppercase;
                         }
+
                         .p-sc-badge.is-earned {
                             background: #DCFCE7;
                             color: #15803D;
                         }
+
                         .p-sc-badge.is-deducted {
                             background: #FEE2E2;
                             color: #B91C1C;
                         }
+
                         @media (max-width: 960px) {
                             .p-sc-balances-grid {
                                 grid-template-columns: 1fr;
@@ -690,7 +714,8 @@
 
                             <div class="p-sc-filters-group">
                                 <div class="p-sc-search-box">
-                                    <input type="search" id="pScSearchInput" placeholder="Search by activity, date..." aria-label="Search service credit history" />
+                                    <input type="search" id="pScSearchInput" placeholder="Search by activity, date..."
+                                        aria-label="Search service credit history" />
                                 </div>
 
                                 <div class="p-sc-filter-col">
@@ -731,20 +756,23 @@
                                         <td><span class="skel skel-badge" style="width:70px"></span></td>
                                         <td><span class="skel skel-cell" style="width:86%"></span></td>
                                         <td><span class="skel skel-badge" style="width:66px"></span></td>
-                                        <td style="text-align:right;"><span class="skel skel-cell" style="width:56px;display:inline-block"></span></td>
+                                        <td style="text-align:right;"><span class="skel skel-cell"
+                                                style="width:56px;display:inline-block"></span></td>
                                     </tr>
                                     <tr class="skel-row" aria-hidden="true">
                                         <td><span class="skel skel-cell" style="width:68%"></span></td>
                                         <td><span class="skel skel-badge" style="width:66px"></span></td>
                                         <td><span class="skel skel-cell" style="width:80%"></span></td>
                                         <td><span class="skel skel-badge" style="width:66px"></span></td>
-                                        <td style="text-align:right;"><span class="skel skel-cell" style="width:52px;display:inline-block"></span></td>
+                                        <td style="text-align:right;"><span class="skel skel-cell"
+                                                style="width:52px;display:inline-block"></span></td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
 
-                        <div class="employee-pagination sc-personnel-pagination" id="pScHistoryPagination" role="navigation" aria-label="Service credit history pagination"></div>
+                        <div class="employee-pagination sc-personnel-pagination" id="pScHistoryPagination"
+                            role="navigation" aria-label="Service credit history pagination"></div>
                     </section>
                 </div>
 
@@ -797,8 +825,8 @@
                     Earned Activities
                     <span class="sc-act-tab-count" id="scActivitiesEarnedCount">0</span>
                 </button>
-                <button type="button" class="sc-activities-tab" id="scActTabDeducted" data-act-tab="deducted"
-                    role="tab" aria-selected="false" aria-controls="scActPanelDeducted">
+                <button type="button" class="sc-activities-tab" id="scActTabDeducted" data-act-tab="deducted" role="tab"
+                    aria-selected="false" aria-controls="scActPanelDeducted">
                     Deduction History
                     <span class="sc-act-tab-count" id="scActivitiesDeductedCount">0</span>
                 </button>
@@ -820,7 +848,8 @@
                 </div>
             </div>
 
-            <div class="sc-activities-table-box" id="scActPanelDeducted" role="tabpanel" aria-labelledby="scActTabDeducted" hidden>
+            <div class="sc-activities-table-box" id="scActPanelDeducted" role="tabpanel"
+                aria-labelledby="scActTabDeducted" hidden>
                 <div class="sc-activities-table-scroll">
                     <table class="sc-activities-table" aria-label="Employee service credit deduction history">
                         <thead>

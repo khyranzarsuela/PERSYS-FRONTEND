@@ -179,7 +179,15 @@ function getMonthBoundsYMD(year, month1to12) {
   };
 }
 
-function handleManualExportExcel({
+async function showReportModal(message, title = 'Notice') {
+  if (window.PERSYSModal && typeof window.PERSYSModal.alert === 'function') {
+    await window.PERSYSModal.alert(message, title);
+    return;
+  }
+  alert(message);
+}
+
+async function handleManualExportExcel({
   monthEl,
   startEl,
   endEl,
@@ -192,25 +200,25 @@ function handleManualExportExcel({
   const endDate = endEl.value.trim();
 
   if (!monthVal) {
-    alert('Please select a Month first.');
+    await showReportModal('Please select a Month first.', 'Month Required');
     monthEl.focus();
     return;
   }
 
   if (!startDate) {
-    alert('Please select a Start Date.');
+    await showReportModal('Please select a Start Date.', 'Start Date Required');
     startEl.focus();
     return;
   }
 
   if (!endDate) {
-    alert('Please select an End Date.');
+    await showReportModal('Please select an End Date.', 'End Date Required');
     endEl.focus();
     return;
   }
 
   if (endDate < startDate) {
-    alert('End Date cannot be earlier than Start Date.');
+    await showReportModal('End Date cannot be earlier than Start Date.', 'Invalid Date Range');
     endEl.focus();
     return;
   }
@@ -218,7 +226,7 @@ function handleManualExportExcel({
   const startMonth = Number(startDate.split('-')[1]);
   const endMonth = Number(endDate.split('-')[1]);
   if (startMonth !== Number(monthVal) || endMonth !== Number(monthVal)) {
-    alert('Start Date and End Date must be within the selected Month.');
+    await showReportModal('Start Date and End Date must be within the selected Month.', 'Invalid Date Range');
     return;
   }
 
@@ -292,7 +300,10 @@ async function downloadReportFile({
     setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
   } catch (err) {
     console.error('Report export error:', err);
-    alert(err.message || 'Unable to export Excel report. Please try again.');
+    await showReportModal(
+      err.message || 'Unable to export Excel report. Please try again.',
+      'Export Failed'
+    );
   } finally {
     window.PERSYSLoader?.hideTopBar();
     if (triggerBtn) {
