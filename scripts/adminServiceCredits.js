@@ -743,86 +743,201 @@ document.addEventListener("DOMContentLoaded", () => {
         ) || null;
     }
 
-    function validateRow(row) {
+    function parsePositiveDecimalStrict(rawVal) {
+        const str = String(rawVal ?? "").trim();
+        if (!str) return { empty: true, valid: false, value: NaN };
+        if (!/^\d+(\.\d+)?$/.test(str)) {
+            return { empty: false, valid: false, value: NaN };
+        }
+        const num = Number(str);
+        return {
+            empty: false,
+            valid: Number.isFinite(num) && num > 0,
+            value: num
+        };
+    }
+
+    /**
+     * Per-field validation map for Service Credits (Data Preview & Manual Upload).
+     * Returns { fieldResults: Record<string, {state, message}>, errors: string[] }.
+     */
+    function validateServiceCreditRowFields(row, options = {}) {
+        const isManual = Boolean(options.isManual);
+        const fieldResults = {};
         const errors = [];
 
         const empNoTrim = String(row.employee_number || "").trim();
         const matchedEmp = findEmployeeByNumber(empNoTrim);
 
-        // Keep row metadata synced when employee number is edited inline in the preview table
+        // Keep row metadata synced when employee number is edited inline
         if (matchedEmp) {
             row.employee_id = matchedEmp.employee_id;
             row.database_employee_name = matchedEmp.employee_name || row.database_employee_name || "";
             row.personnel_type = matchedEmp.personnel_type || row.personnel_type || "";
         }
 
+        // 1. Employee Number
         if (!empNoTrim) {
-            errors.push("Employee number is required.");
+            const msg = isManual ? "Please select an employee." : "Employee number is required.";
+            fieldResults.employee_number = { state: "invalid", message: msg };
+            errors.push(msg);
         } else if (employeesList.length > 0 && !matchedEmp) {
-            errors.push("Employee number does not exist in the system.");
-        } else if (employeesList.length === 0 && !row.employee_id) {
-            errors.push("Employee number does not exist in the system.");
+            const msg = "Employee number does not exist in the system.";
+            fieldResults.employee_number = { state: "invalid", message: msg };
+            errors.push(msg);
+        } else if (employeesList.length === 0 && !row.employee_id && !isManual) {
+            const msg = "Employee number does not exist in the system.";
+            fieldResults.employee_number = { state: "invalid", message: msg };
+            errors.push(msg);
+        } else {
+            fieldResults.employee_number = { state: "valid", message: "Valid" };
         }
 
-        if (!String(row.employee_name || "").trim()) {
-            errors.push("Employee name is required.");
+        // 2. Employee Name (Preview table only)
+        if (!isManual) {
+            const empNameTrim = String(row.employee_name || "").trim();
+            if (!empNameTrim) {
+                const msg = "Employee name is required.";
+                fieldResults.employee_name = { state: "invalid", message: msg };
+                errors.push(msg);
+            } else if (
+                row.database_employee_name &&
+                normalizeName(empNameTrim) !== normalizeName(row.database_employee_name)
+            ) {
+                const msg = "Employee name does not match the employee number.";
+                fieldResults.employee_name = { state: "invalid", message: msg };
+                errors.push(msg);
+            } else {
+                fieldResults.employee_name = { state: "valid", message: "Valid" };
+            }
         }
 
-        if (
-            row.employee_name &&
-            row.database_employee_name &&
-            normalizeName(row.employee_name) !== normalizeName(row.database_employee_name)
-        ) {
-            errors.push("Employee name does not match the employee number.");
-        }
-
+        // 3. Name of Activity
         if (!String(row.name_of_activity || "").trim()) {
-            errors.push("Activity name is required.");
+            const msg = "Activity name is required.";
+            fieldResults.name_of_activity = { state: "invalid", message: msg };
+            errors.push(msg);
+        } else {
+            fieldResults.name_of_activity = { state: "valid", message: "Valid" };
         }
 
-        if (!isValidDate(row.activity_start_date)) {
-            errors.push("A valid start date is required.");
+        // 4. Start Date
+        const startValid = isValidDate(row.activity_start_date);
+        if (!startValid) {
+            const msg = "A valid start date is required.";
+            fieldResults.activity_start_date = { state: "invalid", message: msg };
+            errors.push(msg);
+        } else {
+            fieldResults.activity_start_date = { state: "valid", message: "Valid" };
         }
 
-        if (!isValidDate(row.activity_end_date)) {
-            errors.push("A valid end date is required.");
+        // 5. End Date
+        const endValid = isValidDate(row.activity_end_date);
+        if (!endValid) {
+            const msg = "A valid end date is required.";
+            fieldResults.activity_end_date = { state: "invalid", message: msg };
+            errors.push(msg);
+        } else if (startValid && row.activity_end_date < row.activity_start_date) {
+            const msg = "End date cannot be earlier than start date.";
+            fieldResults.activity_end_date = { state: "invalid", message: msg };
+            errors.push(msg);
+        } else {
+            fieldResults.activity_end_date = { state: "valid", message: "Valid" };
         }
 
-        if (
-            isValidDate(row.activity_start_date) &&
-            isValidDate(row.activity_end_date) &&
-            row.activity_end_date < row.activity_start_date
-        ) {
-            errors.push("End date cannot be earlier than start date.");
+        // 6. Service Credits (strict positive decimal/number)
+        const parsedCredits = parsePositiveDecimalStrict(row.number_of_service_credits);
+        if (parsedCredits.empty) {
+            const msg = "Service credits is required.";
+            fieldResults.number_of_service_credits = { state: "invalid", message: msg };
+            errors.push(msg);
+        } else if (!parsedCredits.valid) {
+            const msg = "Numbers only — enter a value greater than 0 (e.g. 1.5).";
+            fieldResults.number_of_service_credits = { state: "invalid", message: msg };
+            errors.push(msg);
+        } else {
+            fieldResults.number_of_service_credits = { state: "valid", message: "Valid" };
         }
 
-        const credits = Number(row.number_of_service_credits);
-
-        if (
-            row.number_of_service_credits === "" ||
-            !Number.isFinite(credits) ||
-            credits <= 0
-        ) {
-            errors.push("Service credits must be greater than zero.");
-        }
-
-        const nature = String(row.nature_of_service_credits || "").toUpperCase();
-
+        // 7. Credit Type / Nature
+        const nature = String(row.nature_of_service_credits || "").trim().toUpperCase();
         if (!["LOCAL", "NATIONAL", "WELLNESS"].includes(nature)) {
+            const msg = "Select LOCAL, NATIONAL, or WELLNESS.";
+            fieldResults.nature_of_service_credits = { state: "invalid", message: msg };
             errors.push("Credit type must be LOCAL, NATIONAL, or WELLNESS.");
         } else {
             const resolvedPersonnelType = matchedEmp?.personnel_type || row.personnel_type || "";
             if (nature === "NATIONAL" && isNonTeachingPersonnelType(resolvedPersonnelType)) {
-                errors.push("Non-Teaching personnel cannot receive National service credits.");
+                const msg = "Non-Teaching personnel cannot receive National service credits.";
+                fieldResults.nature_of_service_credits = { state: "invalid", message: msg };
+                errors.push(msg);
+            } else {
+                fieldResults.nature_of_service_credits = { state: "valid", message: "Valid" };
             }
-            if (nature === "WELLNESS" && Number.isFinite(credits) && credits > 5) {
-                errors.push("Wellness service credits cannot exceed 5.00 credits per year.");
+
+            if (nature === "WELLNESS" && parsedCredits.valid && parsedCredits.value > 5) {
+                const msg = "Wellness service credits cannot exceed 5.00 credits per year.";
+                fieldResults.number_of_service_credits = { state: "invalid", message: msg };
+                errors.push(msg);
             }
         }
 
+        return { fieldResults, errors };
+    }
+
+    function applyFieldValidationState(el, result, showValidText = false) {
+        if (!el) return;
+        el.classList.remove("is-field-valid", "is-field-invalid", "is-invalid");
+        const parent = el.parentElement;
+        let hint = parent ? parent.querySelector(".sc-field-hint") : null;
+
+        if (!result || result.state === "neutral") {
+            if (hint) hint.remove();
+            return;
+        }
+
+        if (result.state === "invalid") {
+            el.classList.add("is-field-invalid");
+            if (!hint && parent) {
+                hint = document.createElement("span");
+                hint.className = "sc-field-hint";
+                parent.appendChild(hint);
+            }
+            if (hint) {
+                hint.className = "sc-field-hint is-invalid";
+                hint.textContent = "✕ " + result.message;
+            }
+        } else if (result.state === "valid") {
+            el.classList.add("is-field-valid");
+            if (showValidText) {
+                if (!hint && parent) {
+                    hint = document.createElement("span");
+                    hint.className = "sc-field-hint";
+                    parent.appendChild(hint);
+                }
+                if (hint) {
+                    hint.className = "sc-field-hint is-valid";
+                    hint.textContent = "✓ Valid";
+                }
+            } else if (hint) {
+                hint.remove();
+            }
+        }
+    }
+
+    function applyPreviewRowFieldStates(rowElement, row) {
+        if (!rowElement || !row) return;
+        const { fieldResults } = validateServiceCreditRowFields(row, { isManual: false });
+        rowElement.querySelectorAll("[data-field]").forEach(el => {
+            const f = el.dataset.field;
+            applyFieldValidationState(el, fieldResults[f], false);
+        });
+    }
+
+    function validateRow(row) {
+        const { errors } = validateServiceCreditRowFields(row, { isManual: false });
         row.status = errors.length ? "invalid" : "valid";
         row.errors = errors;
-
         return errors;
     }
 
@@ -939,9 +1054,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     </td>
                     <td>
                         <input
-                            type="number"
-                            min="0"
-                            step="0.01"
+                            type="text"
+                            inputmode="decimal"
                             class="sc-preview-input credit"
                             data-field="number_of_service_credits"
                             value="${escapeHtml(row.number_of_service_credits)}"
@@ -952,6 +1066,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             class="sc-preview-select"
                             data-field="nature_of_service_credits"
                         >
+                            <option value="" ${!["LOCAL", "NATIONAL", "WELLNESS"].includes(natureUpper) ? "selected" : ""}>-- Select --</option>
                             <option value="LOCAL" ${natureUpper === "LOCAL" ? "selected" : ""}>LOCAL</option>
                             <option value="NATIONAL" ${natureUpper === "NATIONAL" ? "selected" : ""}>NATIONAL</option>
                             <option value="WELLNESS" ${natureUpper === "WELLNESS" ? "selected" : ""}>WELLNESS</option>
@@ -976,6 +1091,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 </tr>
             `;
         }).join("");
+
+        // Apply per-cell live red/green styling on all rendered preview rows
+        previewBody.querySelectorAll("tr[data-index]").forEach(rowEl => {
+            const idx = Number(rowEl.dataset.index);
+            if (previewRows[idx]) {
+                applyPreviewRowFieldStates(rowEl, previewRows[idx]);
+            }
+        });
 
         renderPreviewPagination(total, totalPages);
         updatePreviewSummary();
@@ -1115,6 +1238,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const row = previewRows[index];
             rowElement.classList.toggle("sc-row-valid", row.status === "valid");
             rowElement.classList.toggle("sc-row-invalid", row.status === "invalid");
+            applyPreviewRowFieldStates(rowElement, row);
 
             const statusCell = rowElement.children[7];
             if (statusCell) {
@@ -1403,9 +1527,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     <div>
                         <input
-                            type="number"
-                            min="0"
-                            step="0.01"
+                            type="text"
+                            inputmode="decimal"
                             class="sc-manual-input"
                             data-manual-field="number_of_service_credits"
                             placeholder="0.0"
@@ -1451,6 +1574,59 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
         }
+
+        // Restore live validation highlights for any already-filled manual fields
+        manualRows.forEach((row, idx) => {
+            const rowEl = manualRowsContainer.querySelector(`[data-manual-index="${idx}"]`);
+            if (!rowEl) return;
+            const { fieldResults } = validateServiceCreditRowFields(row, { isManual: true });
+            rowEl.querySelectorAll("[data-manual-field]").forEach(el => {
+                const f = el.dataset.manualField;
+                if (String(row[f] || "").trim() !== "") {
+                    applyFieldValidationState(el, fieldResults[f], true);
+                }
+            });
+        });
+    }
+
+    function validateManualRowLive(rowEl, idx, targetField = null, forceAll = false) {
+        if (!rowEl || !manualRows[idx]) return [];
+        const row = manualRows[idx];
+        const { fieldResults, errors } = validateServiceCreditRowFields(row, { isManual: true });
+
+        if (forceAll) {
+            rowEl.querySelectorAll("[data-manual-field]").forEach(el => {
+                const f = el.dataset.manualField;
+                applyFieldValidationState(el, fieldResults[f], true);
+            });
+            return errors;
+        }
+
+        // Validate the touched field plus any cross-dependent fields that already have a value
+        const fieldsToCheck = new Set();
+        if (targetField) fieldsToCheck.add(targetField);
+
+        if (targetField === "employee_number" && String(row.nature_of_service_credits || "").trim() !== "") {
+            fieldsToCheck.add("nature_of_service_credits");
+        }
+        if (targetField === "nature_of_service_credits" && String(row.number_of_service_credits || "").trim() !== "") {
+            fieldsToCheck.add("number_of_service_credits");
+        }
+        if (targetField === "activity_start_date" && String(row.activity_end_date || "").trim() !== "") {
+            fieldsToCheck.add("activity_end_date");
+        }
+        if (targetField === "activity_end_date" && String(row.activity_start_date || "").trim() !== "") {
+            fieldsToCheck.add("activity_start_date");
+        }
+
+        fieldsToCheck.forEach(f => {
+            const el = rowEl.querySelector(`[data-manual-field="${f}"]`);
+            if (el) {
+                applyFieldValidationState(el, fieldResults[f], true);
+            }
+        });
+
+        return errors;
     }
 
     if (manualRowsContainer) {
@@ -1465,7 +1641,6 @@ document.addEventListener("DOMContentLoaded", () => {
             const field = fieldEl.dataset.manualField;
             if (!manualRows[idx]) return;
 
-            fieldEl.classList.remove("is-invalid");
             hideManualBanner();
 
             if (field === "employee_number") {
@@ -1485,6 +1660,8 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
                 manualRows[idx][field] = fieldEl.value;
             }
+
+            validateManualRowLive(rowEl, idx, field, false);
         });
 
         manualRowsContainer.addEventListener("input", event => {
@@ -1498,9 +1675,23 @@ document.addEventListener("DOMContentLoaded", () => {
             const field = fieldEl.dataset.manualField;
             if (!manualRows[idx] || field === "employee_number") return;
 
-            fieldEl.classList.remove("is-invalid");
             manualRows[idx][field] = fieldEl.value;
+            validateManualRowLive(rowEl, idx, field, false);
         });
+
+        manualRowsContainer.addEventListener("blur", event => {
+            const fieldEl = event.target.closest("[data-manual-field]");
+            if (!fieldEl) return;
+
+            const rowEl = fieldEl.closest("[data-manual-index]");
+            if (!rowEl) return;
+
+            const idx = Number(rowEl.dataset.manualIndex);
+            const field = fieldEl.dataset.manualField;
+            if (!manualRows[idx]) return;
+
+            validateManualRowLive(rowEl, idx, field, false);
+        }, true);
 
         manualRowsContainer.addEventListener("click", event => {
             const removeBtn = event.target.closest('[data-manual-action="remove"]');
@@ -1541,77 +1732,21 @@ document.addEventListener("DOMContentLoaded", () => {
             hideManualBanner();
 
             const rowErrors = [];
+            let firstInvalidControl = null;
 
             manualRows.forEach((row, idx) => {
                 const rowNum = idx + 1;
                 const rowEl = manualRowsContainer?.querySelector(`[data-manual-index="${idx}"]`);
-
-                const markInvalid = fieldName => {
-                    const inputEl = rowEl?.querySelector(`[data-manual-field="${fieldName}"]`);
-                    if (inputEl) inputEl.classList.add("is-invalid");
-                };
-
-                if (!String(row.employee_number || "").trim()) {
-                    rowErrors.push(`Row ${rowNum}: Please select an employee Name.`);
-                    markInvalid("employee_number");
-                }
-
-                if (!String(row.name_of_activity || "").trim()) {
-                    rowErrors.push(`Row ${rowNum}: Name of Activity is required.`);
-                    markInvalid("name_of_activity");
-                }
-
-                if (!isValidDate(row.activity_start_date)) {
-                    rowErrors.push(`Row ${rowNum}: Start Date is required.`);
-                    markInvalid("activity_start_date");
-                }
-
-                if (!isValidDate(row.activity_end_date)) {
-                    rowErrors.push(`Row ${rowNum}: End Date is required.`);
-                    markInvalid("activity_end_date");
-                }
-
-                if (
-                    isValidDate(row.activity_start_date) &&
-                    isValidDate(row.activity_end_date) &&
-                    row.activity_end_date < row.activity_start_date
-                ) {
-                    rowErrors.push(`Row ${rowNum}: End Date cannot be earlier than Start Date.`);
-                    markInvalid("activity_end_date");
-                }
-
-                const credits = Number(row.number_of_service_credits);
-                if (
-                    row.number_of_service_credits === "" ||
-                    !Number.isFinite(credits) ||
-                    credits <= 0
-                ) {
-                    rowErrors.push(`Row ${rowNum}: Service Credits must be greater than 0.`);
-                    markInvalid("number_of_service_credits");
-                }
-
-                const nature = String(row.nature_of_service_credits || "").toUpperCase();
-                if (!["LOCAL", "NATIONAL", "WELLNESS"].includes(nature)) {
-                    rowErrors.push(`Row ${rowNum}: Please select a Credit Type (Local, National, or Wellness).`);
-                    markInvalid("nature_of_service_credits");
-                } else {
-                    const matchedEmp = employeesList.find(
-                        e => String(e.employee_number || "") === String(row.employee_number || "")
-                    );
-                    const empRole = String(matchedEmp?.personnel_type || "").trim().toLowerCase();
-                    if (nature === "NATIONAL" && (empRole === "non-teaching" || empRole === "non teaching")) {
-                        rowErrors.push(`Row ${rowNum}: Non-Teaching personnel cannot receive National service credits.`);
-                        markInvalid("nature_of_service_credits");
-                    }
-                    if (nature === "WELLNESS" && Number.isFinite(credits) && credits > 5) {
-                        rowErrors.push(`Row ${rowNum}: Wellness service credits cannot exceed 5.00 credits per year.`);
-                        markInvalid("number_of_service_credits");
-                    }
+                const errs = validateManualRowLive(rowEl, idx, null, true);
+                errs.forEach(msg => rowErrors.push(`Row ${rowNum}: ${msg}`));
+                if (!firstInvalidControl && rowEl) {
+                    firstInvalidControl = rowEl.querySelector(".is-field-invalid");
                 }
             });
 
             if (rowErrors.length > 0) {
                 showManualBanner(rowErrors[0], "error");
+                if (firstInvalidControl) firstInvalidControl.focus();
                 return;
             }
 

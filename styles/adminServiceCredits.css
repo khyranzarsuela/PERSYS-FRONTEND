@@ -1623,3 +1623,95 @@ html[data-font-scale="xlarge"] .sc-top-overview-grid {
         grid-template-columns: 1fr;
     }
 }
+
+/* ============================================================
+   LIVE RED / GREEN FIELD VALIDATION
+   Shared by Service Credits Data Preview & Manual Upload
+   ============================================================ */
+.sc-preview-input.is-field-valid,
+.sc-preview-select.is-field-valid,
+.sc-manual-input.is-field-valid,
+.sc-manual-select.is-field-valid {
+    border-color: #16a34a !important;
+    background-color: #f0fdf4 !important;
+    box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.14);
+}
+
+.sc-preview-input.is-field-invalid,
+.sc-preview-select.is-field-invalid,
+.sc-manual-input.is-field-invalid,
+.sc-manual-select.is-field-invalid {
+    border-color: #dc2626 !important;
+    background-color: #fef2f2 !important;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.14);
+}
+
+.sc-preview-input.is-field-valid:focus,
+.sc-preview-select.is-field-valid:focus,
+.sc-manual-input.is-field-valid:focus,
+.sc-manual-select.is-field-valid:focus {
+    border-color: #15803d !important;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
+}
+
+.sc-preview-input.is-field-invalid:focus,
+.sc-preview-select.is-field-invalid:focus,
+.sc-manual-input.is-field-invalid:focus,
+.sc-manual-select.is-field-invalid:focus {
+    border-color: #b91c1c !important;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22);
+}
+
+.sc-field-hint {
+    display: block;
+    margin-top: 3px;
+    font-size: 0.69rem;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: normal;
+}
+
+.sc-field-hint.is-valid {
+    color: #15803d;
+}
+
+.sc-field-hint.is-invalid {
+    color: #dc2626;
+}
+
+.sc-manual-item-row {
+    align-items: start !important;
+}
+
+.sc-manual-item-row .sc-manual-row-index,
+.sc-manual-item-row .sc-manual-empno-badge,
+.sc-manual-item-row .btn-manual-remove {
+    margin-top: 2px;
+}
+
+/* Dark Mode Live Validation */
+html[data-theme="dark"] .sc-preview-input.is-field-valid,
+html[data-theme="dark"] .sc-preview-select.is-field-valid,
+html[data-theme="dark"] .sc-manual-input.is-field-valid,
+html[data-theme="dark"] .sc-manual-select.is-field-valid {
+    border-color: #22c55e !important;
+    background-color: rgba(22, 163, 74, 0.15) !important;
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2);
+}
+
+html[data-theme="dark"] .sc-preview-input.is-field-invalid,
+html[data-theme="dark"] .sc-preview-select.is-field-invalid,
+html[data-theme="dark"] .sc-manual-input.is-field-invalid,
+html[data-theme="dark"] .sc-manual-select.is-field-invalid {
+    border-color: #f87171 !important;
+    background-color: rgba(220, 38, 38, 0.16) !important;
+    box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.2);
+}
+
+html[data-theme="dark"] .sc-field-hint.is-valid {
+    color: #4ade80;
+}
+
+html[data-theme="dark"] .sc-field-hint.is-invalid {
+    color: #fca5a5;
+}
