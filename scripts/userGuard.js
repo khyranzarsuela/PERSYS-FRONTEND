@@ -22,25 +22,44 @@
   const ADMIN_DASHBOARD_URL = `${BASE}/Pages/Admin/adminDashboard.html`;
   const LOGO_URL = `${BASE}/assets/SAC%20logo.jpg`;
 
-  // Synchronously apply persisted Dark Mode before first paint (zero white flash)
-  function applyEarlyTheme() {
+  // Synchronously apply persisted Dark Mode & Font Scale before first paint (zero flash/jump)
+  function applyEarlyPreferences() {
     try {
-      let theme = null;
-      const parts = (document.cookie || "").split(";");
-      for (let i = 0; i < parts.length; i++) {
-        const p = parts[i].trim();
-        if (p.indexOf("persysTheme=") === 0) {
-          theme = decodeURIComponent(p.substring("persysTheme=".length));
-          break;
+      const readEarlyCookie = (key) => {
+        const prefix = key + "=";
+        const parts = (document.cookie || "").split(";");
+        for (let i = 0; i < parts.length; i++) {
+          const p = parts[i].trim();
+          if (p.indexOf(prefix) === 0) return decodeURIComponent(p.substring(prefix.length));
         }
-      }
-      if (!theme) theme = localStorage.getItem("persysTheme");
+        return localStorage.getItem(key);
+      };
+
+      const theme = readEarlyCookie("persysTheme");
       if (theme === "dark") {
         document.documentElement.setAttribute("data-theme", "dark");
       }
+
+      const rawSize = Number(readEarlyCookie("persysFontSize"));
+      const size = Number.isFinite(rawSize) && rawSize > 0 ? Math.min(24, Math.max(12, rawSize)) : 16;
+
+      const rootEl = document.documentElement;
+      rootEl.style.setProperty("--app-font-size", size + "px");
+      rootEl.style.setProperty("--persys-font-size", size + "px");
+      if (size <= 14) {
+        rootEl.setAttribute("data-font-scale", "small");
+        rootEl.removeAttribute("data-font-expanded");
+      } else {
+        const tier = size <= 17 ? "medium" : (size <= 20 ? "large" : "xlarge");
+        const extra = size - 14;
+        const topbarHeight = Math.round(72 + extra * 1.6);
+        rootEl.setAttribute("data-font-scale", tier);
+        rootEl.setAttribute("data-font-expanded", "true");
+        rootEl.style.setProperty("--topbar-height", topbarHeight + "px");
+      }
     } catch (_) { /* ignore */ }
   }
-  applyEarlyTheme();
+  applyEarlyPreferences();
 
   // Hide protected body content behind the branded PERSYS loading splash while auth runs
   const guardStyle = document.createElement("style");

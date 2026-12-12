@@ -118,16 +118,51 @@
 
   // ── Apply Functions ───────────────────────────────────────
 
+  var currentFontSize = DEFAULTS.fontSize;
+  var currentTextSpacing = DEFAULTS.textSpacing;
+
+  /**
+   * Synchronize responsive layout CSS variables and scale tiers based on
+   * active font size:
+   *   - 12px–14px (Small): keep cards and UI at default sizes
+   *   - 15px–24px: adjust topbar, cards, and UI via data-font-expanded="true"
+   *     and data-font-scale tier (medium/large/xlarge).
+   *   - Sidebar stays at its fixed original width, spacing, and font size.
+   */
+  function syncFontResponsiveLayout(size) {
+    var safeSize = clamp(Number.isFinite(size) ? size : DEFAULTS.fontSize, 12, 24);
+    root.style.removeProperty('--sidebar-width');
+
+    if (safeSize <= 14) {
+      root.setAttribute('data-font-scale', 'small');
+      root.removeAttribute('data-font-expanded');
+      root.style.removeProperty('--topbar-height');
+      root.style.setProperty('--font-scale-factor', '1');
+      return;
+    }
+
+    var tier = safeSize <= 17 ? 'medium' : (safeSize <= 20 ? 'large' : 'xlarge');
+    var extra = safeSize - 14; // 1 (at 15px) .. 10 (at 24px)
+    var topbarHeight = Math.round(72 + extra * 1.6);
+
+    root.setAttribute('data-font-scale', tier);
+    root.setAttribute('data-font-expanded', 'true');
+    root.style.setProperty('--topbar-height', topbarHeight + 'px');
+    root.style.setProperty('--font-scale-factor', (safeSize / 16).toFixed(3));
+  }
+
   /**
    * Apply font size (12–24 px).
-   * Updates CSS variables, slider, display badge, preset pills, and summary.
+   * Updates CSS variables, responsive scale tier, slider, badge, presets, and summary.
    */
   function applyFontSize(value) {
     var parsed = Number(value);
     var size = clamp(Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULTS.fontSize, 12, 24);
+    currentFontSize = size;
 
     root.style.setProperty('--app-font-size',    size + 'px');
     root.style.setProperty('--persys-font-size', size + 'px');
+    syncFontResponsiveLayout(size, currentTextSpacing);
 
     var slider  = document.getElementById('fontSizeSlider');
     var display = document.getElementById('fontSizeVal');
@@ -155,9 +190,11 @@
     var parsed = Number(value);
     var raw = Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULTS.textSpacing;
     var spacing = Math.round(clamp(raw, 0, 5) * 2) / 2;
+    currentTextSpacing = spacing;
 
     root.style.setProperty('--app-letter-spacing', spacing + 'px');
     root.style.setProperty('--app-line-height',    String(1.5 + spacing * 0.05));
+    syncFontResponsiveLayout(currentFontSize, spacing);
 
     var slider  = document.getElementById('textSpacingSlider');
     var display = document.getElementById('textSpacingVal');

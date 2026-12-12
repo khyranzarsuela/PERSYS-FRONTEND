@@ -1582,3 +1582,44 @@ html[data-theme="dark"] .sc-deducted-amount {
 html[data-theme="dark"] .sc-deducted-sub {
     color: #cbbfe0 !important;
 }
+
+/* ============================================================
+   FONT-SIZE RESPONSIVE SCALING (15px and above ONLY)
+   ============================================================ */
+
+html[data-font-expanded="true"] .sc-total-file-card,
+html[data-font-expanded="true"] .sc-import-step-card {
+    min-width: 0;
+}
+
+html[data-font-scale="large"] .page-content.sc-page {
+    padding: 20px 22px 28px;
+}
+
+html[data-font-scale="xlarge"] .page-content.sc-page {
+    padding: 18px 20px 26px;
+}
+
+html[data-font-scale="large"] .sc-top-overview-grid {
+    grid-template-columns: minmax(220px, 250px) minmax(0, 1fr);
+}
+
+html[data-font-scale="xlarge"] .sc-top-overview-grid {
+    grid-template-columns: minmax(230px, 270px) minmax(0, 1fr);
+}
+
+@media (max-width: 1220px) {
+    html[data-font-scale="large"] .sc-top-overview-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 1380px) {
+    html[data-font-scale="xlarge"] .sc-top-overview-grid {
+        grid-template-columns: 1fr;
+    }
+
+    html[data-font-scale="xlarge"] .sc-import-cards-row {
+        grid-template-columns: 1fr;
+    }
+}

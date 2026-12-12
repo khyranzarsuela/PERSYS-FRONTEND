@@ -327,3 +327,27 @@
     justify-content: center;
   }
 }
+
+/* ============================================================
+   FONT-SIZE RESPONSIVE SCALING (15px and above ONLY)
+   ============================================================ */
+
+html[data-font-expanded="true"] .field-val,
+html[data-font-expanded="true"] .field-key {
+  overflow-wrap: anywhere;
+}
+
+html[data-font-scale="large"] .info-grid.cols-3,
+html[data-font-scale="xlarge"] .info-grid.cols-3 {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px 24px;
+}
+
+html[data-font-scale="xlarge"] .info-grid.cols-2 {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px 24px;
+}
+
+html[data-font-scale="xlarge"] .profile-card {
+  padding: 22px 24px;
+}

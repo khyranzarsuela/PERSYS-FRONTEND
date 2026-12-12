@@ -295,6 +295,237 @@ masterFileForm.addEventListener('submit', function (event) {
 
 });
 
+let masterFileExistingNumbers = new Set();
+let masterFileExistingEmails = new Set();
+
+function normalizePersonnelTypeClient(value) {
+    const cleaned = String(value ?? '').trim().toLowerCase();
+    if (!cleaned) return '';
+    const norm = cleaned.replace(/[\s_-]+/g, '-');
+    if (norm === 'teaching') return 'Teaching';
+    if (norm === 'non-teaching' || norm === 'nonteaching') return 'Non-Teaching';
+    return '';
+}
+
+function isValidIsoDateString(val) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+    const [y, m, d] = val.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return (
+        dt.getUTCFullYear() === y &&
+        dt.getUTCMonth() === m - 1 &&
+        dt.getUTCDate() === d
+    );
+}
+
+/**
+ * Shared live field validator for Master File Preview, Add Employee, and Edit Employee.
+ * Returns { state: 'valid' | 'invalid' | 'neutral', message: string }.
+ */
+function validateEmployeeFieldValue(field, rawValue, ctx = {}) {
+    const val = String(rawValue ?? '').trim();
+
+    switch (field) {
+        case 'employee_number': {
+            if (!val) return { state: 'invalid', message: 'Employee number is required.' };
+            const key = val.toLowerCase();
+            if (ctx.existingNumbers && ctx.existingNumbers.has(key)) {
+                return { state: 'invalid', message: 'Employee number already exists in the database.' };
+            }
+            if (ctx.duplicateInFileNumbers && ctx.duplicateInFileNumbers.has(key)) {
+                return { state: 'invalid', message: 'Duplicate employee number in this Excel file.' };
+            }
+            return { state: 'valid', message: 'Looks good' };
+        }
+
+        case 'last_name': {
+            if (!val) return { state: 'invalid', message: 'Last name is required.' };
+            if (/\d/.test(val)) return { state: 'invalid', message: 'Letters only — numbers are not allowed.' };
+            return { state: 'valid', message: 'Looks good' };
+        }
+
+        case 'first_name': {
+            if (!val) return { state: 'invalid', message: 'First name is required.' };
+            if (/\d/.test(val)) return { state: 'invalid', message: 'Letters only — numbers are not allowed.' };
+            return { state: 'valid', message: 'Looks good' };
+        }
+
+        case 'middle_name': {
+            if (!val) return { state: 'neutral', message: '' };
+            if (/\d/.test(val)) return { state: 'invalid', message: 'Letters only — numbers are not allowed.' };
+            return { state: 'valid', message: 'Looks good' };
+        }
+
+        case 'plantilla_item_number': {
+            if (!val) return { state: 'invalid', message: 'Plantilla item number is required.' };
+            return { state: 'valid', message: 'Looks good' };
+        }
+
+        case 'position': {
+            if (!val) return { state: 'invalid', message: 'Position is required.' };
+            return { state: 'valid', message: 'Looks good' };
+        }
+
+        case 'salary_grade': {
+            if (!val) return { state: 'invalid', message: 'Salary grade is required.' };
+            if (!/^[1-9]\d*$/.test(val)) {
+                return { state: 'invalid', message: 'Numbers only — enter a positive whole number (1 or higher).' };
+            }
+            return { state: 'valid', message: 'Looks good' };
+        }
+
+        case 'step_increment': {
+            if (!val) return { state: 'invalid', message: 'Step increment is required.' };
+            if (!/^[1-9]\d*$/.test(val)) {
+                return { state: 'invalid', message: 'Numbers only — enter a positive whole number (1 or higher).' };
+            }
+            return { state: 'valid', message: 'Looks good' };
+        }
+
+        case 'date_original_appointment': {
+            if (!val) return { state: 'invalid', message: 'Original appointment date is required.' };
+            if (!isValidIsoDateString(val)) {
+                return { state: 'invalid', message: 'Enter a valid date.' };
+            }
+            return { state: 'valid', message: 'Looks good' };
+        }
+
+        case 'date_last_promotion': {
+            if (!val) return { state: 'neutral', message: '' };
+            if (!isValidIsoDateString(val)) {
+                return { state: 'invalid', message: 'Enter a valid date.' };
+            }
+            if (ctx.dateOriginal && isValidIsoDateString(ctx.dateOriginal) && val < ctx.dateOriginal) {
+                return { state: 'invalid', message: 'Last promotion cannot be earlier than original appointment.' };
+            }
+            return { state: 'valid', message: 'Looks good' };
+        }
+
+        case 'deped_email': {
+            if (!val) return { state: 'invalid', message: 'DepEd email is required.' };
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+                return { state: 'invalid', message: 'Enter a valid email address (e.g., name@deped.gov.ph).' };
+            }
+            const key = val.toLowerCase();
+            if (ctx.existingEmails && ctx.existingEmails.has(key)) {
+                return { state: 'invalid', message: 'DepEd email already exists in the database.' };
+            }
+            if (ctx.duplicateInFileEmails && ctx.duplicateInFileEmails.has(key)) {
+                return { state: 'invalid', message: 'Duplicate DepEd email in this Excel file.' };
+            }
+            return { state: 'valid', message: 'Looks good' };
+        }
+
+        case 'personnel_type': {
+            if (!normalizePersonnelTypeClient(val)) {
+                return { state: 'invalid', message: 'Personnel type must be Teaching or Non-Teaching.' };
+            }
+            return { state: 'valid', message: 'Looks good' };
+        }
+
+        default:
+            return { state: 'neutral', message: '' };
+    }
+}
+
+function validateMasterFilePreviewTable() {
+    const tableRows = Array.from(masterFilePreview.querySelectorAll('tbody tr[data-excel-row]'));
+    if (tableRows.length === 0) return;
+
+    // Count occurrences of employee numbers & emails within the uploaded table
+    const numCounts = new Map();
+    const emailCounts = new Map();
+    tableRows.forEach(function (tr) {
+        const empInput = tr.querySelector('[data-field="employee_number"]');
+        const emailInput = tr.querySelector('[data-field="deped_email"]');
+        const numKey = (empInput ? empInput.value.trim().toLowerCase() : '');
+        const emailKey = (emailInput ? emailInput.value.trim().toLowerCase() : '');
+        if (numKey) numCounts.set(numKey, (numCounts.get(numKey) || 0) + 1);
+        if (emailKey) emailCounts.set(emailKey, (emailCounts.get(emailKey) || 0) + 1);
+    });
+
+    const dupNumbers = new Set();
+    numCounts.forEach((count, key) => { if (count > 1) dupNumbers.add(key); });
+    const dupEmails = new Set();
+    emailCounts.forEach((count, key) => { if (count > 1) dupEmails.add(key); });
+
+    let validCount = 0;
+    let invalidCount = 0;
+
+    tableRows.forEach(function (tr) {
+        const origInput = tr.querySelector('[data-field="date_original_appointment"]');
+        const origDateVal = origInput ? origInput.value.trim() : '';
+        const rowErrors = [];
+
+        const inputs = tr.querySelectorAll('[data-field]');
+        inputs.forEach(function (input) {
+            const field = input.dataset.field;
+            const res = validateEmployeeFieldValue(field, input.value, {
+                existingNumbers: masterFileExistingNumbers,
+                existingEmails: masterFileExistingEmails,
+                duplicateInFileNumbers: dupNumbers,
+                duplicateInFileEmails: dupEmails,
+                dateOriginal: origDateVal
+            });
+
+            input.classList.remove('is-field-valid', 'is-field-invalid');
+            let hintEl = input.parentElement ? input.parentElement.querySelector('.import-cell-hint') : null;
+
+            if (res.state === 'invalid') {
+                input.classList.add('is-field-invalid');
+                rowErrors.push(res.message);
+                if (!hintEl && input.parentElement) {
+                    hintEl = document.createElement('span');
+                    hintEl.className = 'import-cell-hint';
+                    input.parentElement.appendChild(hintEl);
+                }
+                if (hintEl) hintEl.textContent = res.message;
+            } else {
+                if (res.state === 'valid') {
+                    input.classList.add('is-field-valid');
+                }
+                if (hintEl) hintEl.remove();
+            }
+        });
+
+        const isRowValid = rowErrors.length === 0;
+        if (isRowValid) validCount++;
+        else invalidCount++;
+
+        tr.classList.toggle('import-valid', isRowValid);
+        tr.classList.toggle('import-invalid', !isRowValid);
+
+        const statusEl = tr.querySelector('.import-status');
+        if (statusEl) {
+            statusEl.textContent = isRowValid ? '✓ Valid' : '✗ Invalid';
+            statusEl.classList.toggle('is-valid', isRowValid);
+            statusEl.classList.toggle('is-invalid', !isRowValid);
+        }
+
+        const statusCell = statusEl ? statusEl.parentElement : null;
+        if (statusCell) {
+            let errBox = statusCell.querySelector('.import-errors');
+            if (rowErrors.length > 0) {
+                if (!errBox) {
+                    errBox = document.createElement('div');
+                    errBox.className = 'import-errors';
+                    statusCell.appendChild(errBox);
+                }
+                errBox.innerHTML = rowErrors.map(escapeHtml).join('<br>');
+            } else if (errBox) {
+                errBox.remove();
+            }
+        }
+    });
+
+    const totalEl = masterFilePreview.querySelector('#importSummaryTotal');
+    const validEl = masterFilePreview.querySelector('#importSummaryValid');
+    const invalidEl = masterFilePreview.querySelector('#importSummaryInvalid');
+    if (totalEl) totalEl.textContent = String(tableRows.length);
+    if (validEl) validEl.textContent = String(validCount);
+    if (invalidEl) invalidEl.textContent = String(invalidCount);
+}
+
 function renderMasterFilePreview(data) {
 
     if (!data.rows || data.rows.length === 0) {
@@ -308,22 +539,32 @@ function renderMasterFilePreview(data) {
         return;
     }
 
+    masterFileExistingNumbers = new Set(
+        Array.isArray(data.existing_employee_numbers)
+            ? data.existing_employee_numbers.map((v) => String(v).trim().toLowerCase())
+            : []
+    );
+    masterFileExistingEmails = new Set(
+        Array.isArray(data.existing_emails)
+            ? data.existing_emails.map((v) => String(v).trim().toLowerCase())
+            : []
+    );
 
     let html = `
 
         <div class="import-summary">
 
-            <strong>${data.total_records}</strong>
+            <strong id="importSummaryTotal">${data.total_records}</strong>
             records found
 
             &nbsp; | &nbsp;
 
-            <strong>${data.valid_count}</strong>
+            <strong id="importSummaryValid" class="import-summary-valid">${data.valid_count}</strong>
             valid
 
             &nbsp; | &nbsp;
 
-            <strong>${data.invalid_count}</strong>
+            <strong id="importSummaryInvalid" class="import-summary-invalid">${data.invalid_count}</strong>
             invalid
 
         </div>
@@ -453,8 +694,8 @@ function renderMasterFilePreview(data) {
                 <!-- Salary Grade -->
                 <td>
                     <input
-                        type="number"
-                         min="0"
+                        type="text"
+                        inputmode="numeric"
                         class="import-input"
                         data-field="salary_grade"
                         value="${escapeHtml(row.salary_grade)}"
@@ -465,8 +706,8 @@ function renderMasterFilePreview(data) {
                 <!-- Step Increment -->
                 <td>
                     <input
-                        type="number"
-                         min="0" 
+                        type="text"
+                        inputmode="numeric"
                         class="import-input"
                         data-field="step_increment"
                         value="${escapeHtml(row.step_increment)}"
@@ -514,17 +755,23 @@ function renderMasterFilePreview(data) {
                         class="import-input"
                         data-field="personnel_type"
                     >
+                        <option
+                            value=""
+                            ${normalizePersonnelTypeClient(row.personnel_type) === '' ? 'selected' : ''}
+                        >
+                            -- Select --
+                        </option>
 
                         <option
                             value="Teaching"
-                            ${row.personnel_type === 'Teaching' ? 'selected' : ''}
+                            ${normalizePersonnelTypeClient(row.personnel_type) === 'Teaching' ? 'selected' : ''}
                         >
                             Teaching
                         </option>
 
                         <option
                             value="Non-Teaching"
-                            ${row.personnel_type === 'Non-Teaching' ? 'selected' : ''}
+                            ${normalizePersonnelTypeClient(row.personnel_type) === 'Non-Teaching' ? 'selected' : ''}
                         >
                             Non-Teaching
                         </option>
@@ -537,7 +784,7 @@ function renderMasterFilePreview(data) {
                 <!-- Status -->
                 <td>
 
-                    <strong class="import-status">
+                    <strong class="import-status ${isValid ? 'is-valid' : 'is-invalid'}">
                         ${statusText}
                     </strong>
 
@@ -583,6 +830,21 @@ function renderMasterFilePreview(data) {
 
 
     masterFilePreview.innerHTML = html;
+    validateMasterFilePreviewTable();
+}
+
+// Live validation as admin edits any field inside the Master File Preview table
+if (masterFilePreview) {
+    masterFilePreview.addEventListener('input', function (event) {
+        if (event.target && event.target.matches('[data-field]')) {
+            validateMasterFilePreviewTable();
+        }
+    });
+    masterFilePreview.addEventListener('change', function (event) {
+        if (event.target && event.target.matches('[data-field]')) {
+            validateMasterFilePreviewTable();
+        }
+    });
 }
 
 function collectMasterFileData() {
@@ -866,7 +1128,11 @@ var closeAddEmpBtn = document.getElementById('closeAddEmployee');
 // The "Master File Upload" button uses id="openBtn" and is wired separately above.
 if (openAddEmpBtn && addEmpDialog) {
     openAddEmpBtn.addEventListener('click', function() {
-        document.getElementById('addEmployeeForm').reset();
+        const form = document.getElementById('addEmployeeForm');
+        if (form) {
+            form.reset();
+            clearEmployeeFormValidation(form);
+        }
         addEmpDialog.showModal();
     });
 }
@@ -1736,13 +2002,111 @@ async function loadAdminSidebar() {
 const ADD_EMPLOYEE_API =
   `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/addEmployee.php`;
 
+/* =========================================================
+   LIVE RED / GREEN VALIDATION FOR ADD & EDIT EMPLOYEE MODALS
+   ========================================================= */
+function clearEmployeeFormValidation(form) {
+  if (!form) return;
+  form.querySelectorAll('input, select').forEach(function (el) {
+    el.classList.remove('is-field-valid', 'is-field-invalid');
+  });
+  form.querySelectorAll('.field-validation-msg').forEach(function (msg) {
+    msg.remove();
+  });
+}
+
+function validateEmployeeFormControl(form, el) {
+  if (!el || el.disabled || el.type === 'hidden' || !el.name) return true;
+
+  const origInput = form.querySelector('[name="date_original_appointment"]');
+  const res = validateEmployeeFieldValue(el.name, el.value, {
+    dateOriginal: origInput ? origInput.value.trim() : ''
+  });
+
+  el.classList.remove('is-field-valid', 'is-field-invalid');
+  const container = el.closest('.add-emp-field') || el.parentElement;
+  let msgEl = container ? container.querySelector('.field-validation-msg') : null;
+
+  if (res.state === 'invalid') {
+    el.classList.add('is-field-invalid');
+    if (!msgEl && container) {
+      msgEl = document.createElement('span');
+      msgEl.className = 'field-validation-msg';
+      container.appendChild(msgEl);
+    }
+    if (msgEl) {
+      msgEl.className = 'field-validation-msg is-invalid';
+      msgEl.textContent = '✕ ' + res.message;
+    }
+    return false;
+  }
+
+  if (res.state === 'valid') {
+    el.classList.add('is-field-valid');
+    if (!msgEl && container) {
+      msgEl = document.createElement('span');
+      msgEl.className = 'field-validation-msg';
+      container.appendChild(msgEl);
+    }
+    if (msgEl) {
+      msgEl.className = 'field-validation-msg is-valid';
+      msgEl.textContent = '✓ ' + res.message;
+    }
+    return true;
+  }
+
+  if (msgEl) msgEl.remove();
+  return true;
+}
+
+function validateEntireEmployeeForm(form) {
+  if (!form) return true;
+  let firstInvalid = null;
+  const controls = form.querySelectorAll('input[name], select[name]');
+  controls.forEach(function (el) {
+    const ok = validateEmployeeFormControl(form, el);
+    if (!ok && !firstInvalid) {
+      firstInvalid = el;
+    }
+  });
+  if (firstInvalid) {
+    firstInvalid.focus();
+    return false;
+  }
+  return true;
+}
+
+function bindLiveEmployeeFormValidation(form) {
+  if (!form || form.dataset.liveValidationBound === '1') return;
+  form.dataset.liveValidationBound = '1';
+
+  const handleFieldEvent = function (event) {
+    const el = event.target;
+    if (!el || !el.matches('input[name], select[name]')) return;
+    validateEmployeeFormControl(form, el);
+
+    // Re-check Last Promotion when Original Appointment changes
+    if (el.name === 'date_original_appointment') {
+      const promoInput = form.querySelector('[name="date_last_promotion"]');
+      if (promoInput && promoInput.value.trim() !== '') {
+        validateEmployeeFormControl(form, promoInput);
+      }
+    }
+  };
+
+  form.addEventListener('input', handleFieldEvent);
+  form.addEventListener('change', handleFieldEvent);
+  form.addEventListener('blur', handleFieldEvent, true);
+}
+
 const addEmployeeForm = document.getElementById("addEmployeeForm");
+bindLiveEmployeeFormValidation(addEmployeeForm);
 
 if (addEmployeeForm) {
   addEmployeeForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
-    if (!addEmployeeForm.reportValidity()) {
+    if (!validateEntireEmployeeForm(addEmployeeForm)) {
       return;
     }
 
@@ -1802,6 +2166,7 @@ if (addEmployeeForm) {
 
       // Reset form for next use.
       addEmployeeForm.reset();
+      clearEmployeeFormValidation(addEmployeeForm);
 
       // Refresh Teaching, Non-Teaching, and Accounts tables.
       await loadEmployeeRecords();
@@ -2368,9 +2733,12 @@ const editEmployeeDialog =
 const editEmployeeForm =
     document.getElementById("editEmployeeForm");
 
+bindLiveEmployeeFormValidation(editEmployeeForm);
+
 function openEditEmployee(employee) {
 
     editEmployeeForm.reset();
+    clearEmployeeFormValidation(editEmployeeForm);
 
     const fields = {
         ee_employee_id: employee.employee_id,
@@ -2393,6 +2761,13 @@ function openEditEmployee(employee) {
 
         if (input) {
             input.value = value ?? "";
+        }
+    });
+
+    // Show initial live green/red status for populated fields
+    editEmployeeForm.querySelectorAll('input[name], select[name]').forEach(function (el) {
+        if (el.value.trim() !== '') {
+            validateEmployeeFormControl(editEmployeeForm, el);
         }
     });
 
@@ -2449,6 +2824,10 @@ document.getElementById("closeEditEmployee")
 
 editEmployeeForm?.addEventListener("submit", async function (event) {
     event.preventDefault();
+
+    if (!validateEntireEmployeeForm(editEmployeeForm)) {
+        return;
+    }
 
     const saveButton = document.getElementById("saveEditEmployee");
 

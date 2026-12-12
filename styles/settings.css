@@ -1670,3 +1670,82 @@ html[data-theme="dark"] .btn-delete-holiday {
   border-color: rgba(248, 113, 113, 0.45);
   color: #fca5a5;
 }
+
+/* ============================================================
+   FONT-SIZE RESPONSIVE SCALING (15px and above ONLY)
+   12px–14px ("small") keeps exact default card & layout sizes.
+   ============================================================ */
+
+html[data-font-expanded="true"] .settings-hero-card,
+html[data-font-expanded="true"] .settings-panel-card,
+html[data-font-expanded="true"] .mode-option,
+html[data-font-expanded="true"] .pref-summary-item {
+  min-width: 0;
+}
+
+html[data-font-expanded="true"] .live-preview-sample-row {
+  flex-wrap: wrap;
+}
+
+html[data-font-scale="large"] .page-content.settings-page-content {
+  padding: 22px 24px;
+  gap: 20px;
+}
+
+html[data-font-scale="xlarge"] .page-content.settings-page-content {
+  padding: 18px 20px;
+  gap: 18px;
+}
+
+html[data-font-scale="large"] .settings-panel-card,
+html[data-font-scale="xlarge"] .settings-panel-card {
+  padding: 20px 22px;
+  gap: 16px;
+}
+
+html[data-font-scale="large"] .settings-hero-card,
+html[data-font-scale="xlarge"] .settings-hero-card {
+  padding: 18px 22px;
+}
+
+html[data-font-scale="large"] .preset-pills-row,
+html[data-font-scale="xlarge"] .preset-pills-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+html[data-font-scale="large"] .preset-pill,
+html[data-font-scale="xlarge"] .preset-pill {
+  min-width: 0;
+  padding: 8px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html[data-font-scale="large"] .pref-summary-grid,
+html[data-font-scale="xlarge"] .pref-summary-grid {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+html[data-font-scale="xlarge"] .theme-cards-grid {
+  gap: 12px;
+}
+
+html[data-font-scale="xlarge"] .mode-option {
+  padding: 14px;
+}
+
+@media (max-width: 1260px) {
+  html[data-font-scale="xlarge"] .theme-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1060px) {
+  html[data-font-scale="large"] .settings-main-grid,
+  html[data-font-scale="xlarge"] .settings-main-grid {
+    grid-template-columns: 1fr;
+  }
+}

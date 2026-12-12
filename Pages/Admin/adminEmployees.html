@@ -912,7 +912,7 @@
       <h2 id="editEmployeeTitle">Edit Employee Information</h2>
       <p>Update the selected employee's personnel information.</p>
 
-      <form id="editEmployeeForm" method="POST">
+      <form id="editEmployeeForm" method="POST" novalidate>
 
         <input type="hidden" id="ee_employee_id" name="employee_id">
 
@@ -964,12 +964,12 @@
 
           <div class="add-emp-field">
             <label for="ee_salary_grade">Salary Grade *</label>
-            <input type="number" id="ee_salary_grade" name="salary_grade" min="1" step="1" required>
+            <input type="text" inputmode="numeric" id="ee_salary_grade" name="salary_grade" placeholder="e.g. 11" required autocomplete="off">
           </div>
 
           <div class="add-emp-field">
             <label for="ee_step_increment">Step Increment *</label>
-            <input type="number" id="ee_step_increment" name="step_increment" min="1" step="1" required>
+            <input type="text" inputmode="numeric" id="ee_step_increment" name="step_increment" placeholder="e.g. 1" required autocomplete="off">
           </div>
 
           <div class="add-emp-field">
@@ -1017,7 +1017,7 @@
         </p>
       </div>
 
-      <form method="POST" id="addEmployeeForm">
+      <form method="POST" id="addEmployeeForm" novalidate>
 
         <div class="ae-dialog-body">
 
@@ -1088,14 +1088,14 @@
                 <label for="ae_salary_grade">
                   Salary Grade *
                 </label>
-                <input type="number" id="ae_salary_grade" name="salary_grade" min="1" step="1" required>
+                <input type="text" inputmode="numeric" id="ae_salary_grade" name="salary_grade" placeholder="e.g. 11" required autocomplete="off">
               </div>
 
               <div class="add-emp-field">
                 <label for="ae_step_increment">
                   Step Increment *
                 </label>
-                <input type="number" id="ae_step_increment" name="step_increment" min="1" step="1" required>
+                <input type="text" inputmode="numeric" id="ae_step_increment" name="step_increment" placeholder="e.g. 1" required autocomplete="off">
               </div>
 
               <div class="add-emp-field">
