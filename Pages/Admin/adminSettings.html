@@ -130,6 +130,19 @@
           </li>
 
           <li>
+            <a href="adminReferenceData.html" class="nav-item">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <ellipse cx="12" cy="5" rx="9" ry="3" />
+                  <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5" />
+                  <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3" />
+                </svg>
+              </span>
+              Reference Data
+            </a>
+          </li>
+
+          <li>
             <a href="adminSettings.html" class="nav-item active" aria-current="page">
               <span class="nav-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
@@ -434,7 +447,7 @@
               <div class="security-subcard-header">
                 <div>
                   <h4 class="security-subcard-title">Change Password</h4>
-                  <p class="security-subcard-desc">Use at least 8 characters. Updating your password will ask you to log in again.</p>
+                  <p class="security-subcard-desc">Use at least 6 characters. Updating your password will ask you to log in again.</p>
                 </div>
               </div>
 
@@ -454,7 +467,7 @@
                 <label class="security-label" for="secNewPassword">New Password</label>
                 <div class="security-pw-wrap">
                   <input type="password" id="secNewPassword" name="new_password" class="security-input"
-                    placeholder="At least 8 characters" minlength="8" autocomplete="new-password" required />
+                    placeholder="At least 6 characters" minlength="6" autocomplete="new-password" required />
                   <button type="button" class="security-pw-toggle" data-target="secNewPassword"
                     aria-label="Toggle new password visibility" aria-pressed="false">
                     Show
@@ -466,7 +479,7 @@
                 <label class="security-label" for="secConfirmPassword">Confirm New Password</label>
                 <div class="security-pw-wrap">
                   <input type="password" id="secConfirmPassword" name="confirm_password" class="security-input"
-                    placeholder="Re-enter new password" minlength="8" autocomplete="new-password" required />
+                    placeholder="Re-enter new password" minlength="6" autocomplete="new-password" required />
                   <button type="button" class="security-pw-toggle" data-target="secConfirmPassword"
                     aria-label="Toggle confirm password visibility" aria-pressed="false">
                     Show
@@ -850,6 +863,7 @@
 
   <script src="../../scripts/admin.js?v=20261204"></script>
   <script src="../../scripts/liveSync.js"></script>
+  <script src="../../scripts/passwordStrength.js"></script>
   <script src="../../scripts/settings.js"></script>
   <script src="../../scripts/switchAccount.js"></script>
 </body>

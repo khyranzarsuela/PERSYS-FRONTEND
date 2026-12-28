@@ -445,7 +445,7 @@
               <div class="security-subcard-header">
                 <div>
                   <h4 class="security-subcard-title">Change Password</h4>
-                  <p class="security-subcard-desc">Use at least 8 characters. Updating your password will ask you to log
+                  <p class="security-subcard-desc">Use at least 6 characters. Updating your password will ask you to log
                     in again.</p>
                 </div>
               </div>
@@ -466,7 +466,7 @@
                 <label class="security-label" for="secNewPassword">New Password</label>
                 <div class="security-pw-wrap">
                   <input type="password" id="secNewPassword" name="new_password" class="security-input"
-                    placeholder="At least 8 characters" minlength="8" autocomplete="new-password" required />
+                    placeholder="At least 6 characters" minlength="6" autocomplete="new-password" required />
                   <button type="button" class="security-pw-toggle" data-target="secNewPassword"
                     aria-label="Toggle new password visibility" aria-pressed="false">
                     Show
@@ -478,7 +478,7 @@
                 <label class="security-label" for="secConfirmPassword">Confirm New Password</label>
                 <div class="security-pw-wrap">
                   <input type="password" id="secConfirmPassword" name="confirm_password" class="security-input"
-                    placeholder="Re-enter new password" minlength="8" autocomplete="new-password" required />
+                    placeholder="Re-enter new password" minlength="6" autocomplete="new-password" required />
                   <button type="button" class="security-pw-toggle" data-target="secConfirmPassword"
                     aria-label="Toggle confirm password visibility" aria-pressed="false">
                     Show
@@ -523,6 +523,7 @@
 
   <script src="../../scripts/user.js"></script>
   <script src="../../scripts/liveSync.js"></script>
+  <script src="../../scripts/passwordStrength.js"></script>
   <script src="../../scripts/settings.js"></script>
   <script src="../../scripts/switchAccount.js"></script>
 </body>

@@ -249,14 +249,14 @@
       <!-- STEP 3: Enter New Password & Confirm Password -->
       <form id="fpStep3Form" class="fp-step-form" novalidate hidden>
         <p class="fp-step-desc">
-          Create a new password for your account. Your password must be at least <strong>8 characters</strong> long.
+          Create a new password for your account. Your password must be at least <strong>6 characters</strong> long.
         </p>
 
         <div class="field-group" id="fpNewPasswordGroup">
           <label class="field-label" for="fpNewPasswordInput">New Password</label>
           <div class="password-wrapper">
             <input type="password" class="field-input" id="fpNewPasswordInput" name="new_password"
-              placeholder="At least 8 characters" autocomplete="new-password" required />
+              placeholder="At least 6 characters" autocomplete="new-password" required />
             <button type="button" class="toggle-password fp-toggle-pw" data-target="fpNewPasswordInput"
               aria-label="Toggle new password visibility" aria-pressed="false">
               <svg class="eye-icon eye-off" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
@@ -314,6 +314,7 @@
   </div>
 
   <script src="scripts/apiConfig.js"></script>
+  <script src="scripts/passwordStrength.js"></script>
   <script src="scripts/index.js"></script>
 </body>
 

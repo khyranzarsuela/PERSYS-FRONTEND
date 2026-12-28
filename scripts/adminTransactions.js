@@ -14,6 +14,11 @@ let rowsPerPage = 5;
 
 // ── Module state ─────────────────────────────────────────────────
 let allRequests = [];
+let availableCreditTypes = [
+  { credit_type_id: 1, credit_type_name: 'Local' },
+  { credit_type_id: 2, credit_type_name: 'National' },
+  { credit_type_id: 3, credit_type_name: 'Wellness' }
+];
 let filteredRows = [];
 let currentPage = 1;
 let filterDate = 'all';
@@ -98,7 +103,6 @@ async function activatePrincipalLeaveRequestMode() {
   const closeModalBtn = document.getElementById('pLeaveAppCloseBtn');
   const cancelModalBtn = document.getElementById('pLeaveAppCancelBtn');
   const form = document.getElementById('principalLeaveAppForm');
-  const sexSelect = document.getElementById('pLeaveSexSelect');
   const typeSelect = document.getElementById('pLeaveTypeSelect');
   const startInput = document.getElementById('pLeaveStartDate');
   const endInput = document.getElementById('pLeaveEndDate');
@@ -110,31 +114,17 @@ async function activatePrincipalLeaveRequestMode() {
   const submitBtn = document.getElementById('pLeaveAppSubmitBtn');
   let pAllLeaveTypes = [];
 
-  function isFemaleOnlyLeave(name) {
-    const n = String(name || '').trim().toLowerCase();
-    return n.includes('maternity') || n.includes('vawc') || n.includes('special leave benefits for women');
-  }
-  function isMaleOnlyLeave(name) {
-    return String(name || '').trim().toLowerCase().includes('paternity');
-  }
-  function populatePrincipalLeaveTypes(sexCode) {
+  function populatePrincipalLeaveTypes() {
     if (!typeSelect) return;
     const prev = typeSelect.value;
-    const sex = String(sexCode || '').trim().toUpperCase();
-    const filtered = pAllLeaveTypes.filter(lt => {
-      const nm = lt.leave_type_name || '';
-      if (sex === 'M' && isFemaleOnlyLeave(nm)) return false;
-      if (sex === 'F' && isMaleOnlyLeave(nm)) return false;
-      return true;
-    });
     typeSelect.innerHTML = '<option value="">Select Leave Type</option>';
-    filtered.forEach(lt => {
+    pAllLeaveTypes.forEach(lt => {
       const opt = document.createElement('option');
       opt.value = String(lt.leave_type_id);
       opt.textContent = lt.leave_type_name;
       typeSelect.appendChild(opt);
     });
-    if (prev && filtered.some(lt => String(lt.leave_type_id) === String(prev))) {
+    if (prev && pAllLeaveTypes.some(lt => String(lt.leave_type_id) === String(prev))) {
       typeSelect.value = prev;
     } else {
       typeSelect.value = '';
@@ -241,7 +231,6 @@ async function activatePrincipalLeaveRequestMode() {
     }
   }
 
-  sexSelect?.addEventListener('change', () => populatePrincipalLeaveTypes(sexSelect.value));
   typeSelect?.addEventListener('change', syncPrincipalDateRequirements);
 
   searchInput?.addEventListener('input', applyPrincipalLeaveFilters);
@@ -391,8 +380,7 @@ async function activatePrincipalLeaveRequestMode() {
       feedbackEl.style.display = 'none';
       feedbackEl.textContent = '';
     }
-    if (sexSelect) sexSelect.value = '';
-    if (pAllLeaveTypes.length) populatePrincipalLeaveTypes('');
+    if (pAllLeaveTypes.length) populatePrincipalLeaveTypes();
     syncPrincipalDateRequirements();
     modalOverlay?.classList.add('is-open');
     document.body.style.overflow = 'hidden';
@@ -536,7 +524,7 @@ async function activatePrincipalLeaveRequestMode() {
 
       const leaveTypes = Array.isArray(data.leave_types) ? data.leave_types : [];
       pAllLeaveTypes = leaveTypes;
-      populatePrincipalLeaveTypes(sexSelect?.value || '');
+      populatePrincipalLeaveTypes();
 
       myRequests = Array.isArray(data.requests) ? data.requests : [];
 
@@ -836,7 +824,10 @@ async function loadTransactions() {
 
     await holidaysPromise;
 
-    const { admin, requests } = result.data;
+    const { admin, requests, service_credit_types } = result.data;
+    if (Array.isArray(service_credit_types) && service_credit_types.length > 0) {
+      availableCreditTypes = service_credit_types;
+    }
 
     const usernameEl = document.getElementById('adminUsername');
     const roleEl = document.getElementById('adminRole');
@@ -1083,16 +1074,23 @@ function buildRow(r) {
       String(r.personnel_type || '').trim().toLowerCase() === 'non-teaching' ||
       String(r.personnel_type || '').trim().toLowerCase() === 'non teaching';
 
-    [
-      ['', 'Credit Types'],
-      ['1', 'Local'],
-      ['2', isNonTeaching ? 'National (N/A for Non-Teaching)' : 'National'],
-      ['3', 'Wellness'],
-    ].forEach(([val, label]) => {
+    const poolOptions = [['', 'Credit Types', false]];
+    availableCreditTypes.forEach((ct) => {
+      const cid = String(ct.credit_type_id);
+      const cname = String(ct.credit_type_name || '').trim() || `Type #${cid}`;
+      const isNational = cid === '2' || cname.toLowerCase() === 'national';
+      poolOptions.push([
+        cid,
+        isNational && isNonTeaching ? `${cname} (N/A for Non-Teaching)` : cname,
+        isNational && isNonTeaching
+      ]);
+    });
+
+    poolOptions.forEach(([val, label, disabled]) => {
       const opt = document.createElement('option');
       opt.value = val;
       opt.textContent = label;
-      if (val === '2' && isNonTeaching) {
+      if (disabled) {
         opt.disabled = true;
       }
       sel.appendChild(opt);
@@ -1207,10 +1205,15 @@ function renderBalanceHint(hintEl, poolId, r, leaveDays) {
     return;
   }
 
-  const balance =
-    poolId === '1' ? Number(r.local_balance) :
-      poolId === '2' ? Number(r.national_balance) :
-        poolId === '3' ? Number(r.wellness_balance) : NaN;
+  let balance = NaN;
+  if (r.credit_balances && Object.prototype.hasOwnProperty.call(r.credit_balances, String(poolId))) {
+    balance = Number(r.credit_balances[String(poolId)]);
+  } else {
+    balance =
+      poolId === '1' ? Number(r.local_balance) :
+        poolId === '2' ? Number(r.national_balance) :
+          poolId === '3' ? Number(r.wellness_balance) : NaN;
+  }
 
   if (!Number.isFinite(balance)) {
     hintEl.textContent = 'Balance unavailable';
@@ -1396,10 +1399,12 @@ async function inlineDecision(r, targetStatus) {
           allRequests[idx].credit_type_name = null;
         } else {
           allRequests[idx].credit_type_id = creditTypeId;
+          const matchedCt = availableCreditTypes.find(ct => String(ct.credit_type_id) === String(creditTypeId));
           allRequests[idx].credit_type_name =
+            matchedCt ? matchedCt.credit_type_name :
             creditTypeId === '1' ? 'Local' :
             creditTypeId === '2' ? 'National' :
-            creditTypeId === '3' ? 'Wellness' : 'Local';
+            creditTypeId === '3' ? 'Wellness' : 'Service Credit';
         }
       } else {
         allRequests[idx].disapproval_notes = result.disapproval_notes || disapprovalNotes || null;

@@ -172,6 +172,20 @@
             </a>
           </li>
 
+          <!-- Reference Data -->
+          <li>
+            <a href="adminReferenceData.html" class="nav-item">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <ellipse cx="12" cy="5" rx="9" ry="3" />
+                  <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5" />
+                  <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3" />
+                </svg>
+              </span>
+              Reference Data
+            </a>
+          </li>
+
           <!-- Settings -->
           <li>
             <a href="adminSettings.html" class="nav-item">
@@ -695,8 +709,8 @@
 
                           <div class="create-account-password-wrapper">
 
-                            <input type="password" id="password" name="password" placeholder="Enter temporary password"
-                              autocomplete="new-password" required>
+                            <input type="password" id="password" name="password" placeholder="At least 6 characters"
+                              minlength="6" autocomplete="new-password" required>
 
                             <button type="button" id="toggleCreatePassword" class="create-account-password-toggle"
                               aria-label="Show password" aria-pressed="false">
@@ -711,8 +725,8 @@
                           </div>
 
                           <p class="create-account-help">
-                            Use a strong temporary password and share
-                            it securely with the employee.
+                            At least 6 characters. Temporary passwords are valid for <strong>7 days</strong> —
+                            the employee must update their password within 7 days or login will fail.
                           </p>
                         </div>
 
@@ -934,8 +948,17 @@
           </div>
 
           <div class="add-emp-field">
+            <label for="ee_sex">Sex *</label>
+            <select id="ee_sex" name="sex" required>
+              <option value="">-- Select Sex --</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+
+          <div class="add-emp-field">
             <label for="ee_employee_number">Employee Number *</label>
-            <input type="text" id="ee_employee_number" name="employee_number" required>
+            <input type="text" id="ee_employee_number" name="employee_number" placeholder="0000000 (7 digits)" maxlength="7" inputmode="numeric" required>
           </div>
 
           <div class="add-emp-field">
@@ -951,15 +974,16 @@
             </small>
           </div>
 
-
           <div class="add-emp-field">
-            <label for="ee_plantilla">Plantilla Item Number *</label>
-            <input type="text" id="ee_plantilla" name="plantilla_item_number" required>
+            <label for="ee_position_id">Position *</label>
+            <select id="ee_position_id" name="position_id" required>
+              <option value="">-- Select Position --</option>
+            </select>
           </div>
 
           <div class="add-emp-field">
-            <label for="ee_position">Position *</label>
-            <input type="text" id="ee_position" name="position" required>
+            <label for="ee_plantilla">Plantilla Item Number *</label>
+            <input type="text" id="ee_plantilla" name="plantilla_item_number" placeholder="OSEC-DECSB-CODE-000000-YYYY" style="text-transform:uppercase;" required>
           </div>
 
           <div class="add-emp-field">
@@ -1043,10 +1067,19 @@
               </div>
 
               <div class="add-emp-field">
+                <label for="ae_sex">Sex *</label>
+                <select id="ae_sex" name="sex" required>
+                  <option value="">-- Select Sex --</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                </select>
+              </div>
+
+              <div class="add-emp-field">
                 <label for="ae_employee_number">
                   Employee Number *
                 </label>
-                <input type="text" id="ae_employee_number" name="employee_number" placeholder="EMP-YYYY-XXXX" required
+                <input type="text" id="ae_employee_number" name="employee_number" placeholder="0000000 (7 digits)" maxlength="7" inputmode="numeric" required
                   autocomplete="off">
               </div>
 
@@ -1073,15 +1106,17 @@
               </div>
 
               <div class="add-emp-field">
-                <label for="ae_plantilla">
-                  Plantilla Item Number *
-                </label>
-                <input type="text" id="ae_plantilla" name="plantilla_item_number" required autocomplete="off">
+                <label for="ae_position_id">Position *</label>
+                <select id="ae_position_id" name="position_id" required>
+                  <option value="">-- Select Position --</option>
+                </select>
               </div>
 
               <div class="add-emp-field">
-                <label for="ae_position">Position *</label>
-                <input type="text" id="ae_position" name="position" required autocomplete="off">
+                <label for="ae_plantilla">
+                  Plantilla Item Number *
+                </label>
+                <input type="text" id="ae_plantilla" name="plantilla_item_number" placeholder="OSEC-DECSB-CODE-000000-YYYY" style="text-transform:uppercase;" required autocomplete="off">
               </div>
 
               <div class="add-emp-field">
@@ -1248,6 +1283,7 @@
   <script src="../../scripts/admin.js?v=20261204"></script>
   <script src="../../scripts/liveSync.js"></script>
   <script src="../../scripts/apiErrorHandler.js"></script>
+  <script src="../../scripts/passwordStrength.js"></script>
   <script src="../../scripts/adminEmployees.js"></script>
   <script src="../../scripts/settings.js"></script>
 

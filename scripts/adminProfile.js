@@ -379,6 +379,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         syncModalMediaPreviews();
     });
 
+    const profilePasswordMeter = window.PERSYSPasswordHelper
+        ? window.PERSYSPasswordHelper.attach({
+              passwordInput: byId("ep_new_password"),
+              confirmInput: byId("ep_confirm_password")
+          })
+        : null;
+
     function showModalNotice(type, message) {
         if (!noticeEl) return;
         noticeEl.textContent = message;
@@ -394,11 +401,226 @@ document.addEventListener("DOMContentLoaded", async () => {
         noticeEl.hidden = true;
     }
 
+    const LOOKUPS_API_URL =
+        `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/lookups.php?exclude_self=1`;
+
+    let cachedProfilePositions = [];
+    let profileTakenSets = {
+        employee_numbers: new Set(),
+        deped_emails: new Set(),
+        plantilla_numbers: new Set(),
+        usernames: new Set()
+    };
+
+    async function loadProfilePositionsLookup() {
+        const posSelect = byId("ep_position_id");
+        if (!posSelect) return;
+        try {
+            const res = await fetch(LOOKUPS_API_URL, {
+                method: "GET",
+                credentials: "include",
+                cache: "no-store",
+                headers: { Accept: "application/json" }
+            });
+            if (!res.ok) return;
+            const json = await res.json().catch(() => null);
+            const list = Array.isArray(json?.data?.positions) ? json.data.positions : [];
+            cachedProfilePositions = list;
+
+            const taken = json?.data?.taken_identifiers || {};
+            profileTakenSets = {
+                employee_numbers: new Set((taken.employee_numbers || []).map((v) => String(v).trim().toLowerCase())),
+                deped_emails: new Set((taken.deped_emails || []).map((v) => String(v).trim().toLowerCase())),
+                plantilla_numbers: new Set((taken.plantilla_numbers || []).map((v) => String(v).trim().toUpperCase())),
+                usernames: new Set((taken.usernames || []).map((v) => String(v).trim().toLowerCase()))
+            };
+
+            const currentVal = posSelect.value;
+            posSelect.innerHTML = '<option value="">-- Select Position --</option>';
+            list.forEach((pos) => {
+                const opt = document.createElement("option");
+                opt.value = String(pos.position_id);
+                opt.textContent = pos.plantilla_code
+                    ? `${pos.position_name} (${pos.plantilla_code})`
+                    : pos.position_name;
+                opt.dataset.code = String(pos.plantilla_code || "").toUpperCase();
+                posSelect.appendChild(opt);
+            });
+            if (currentVal) posSelect.value = currentVal;
+        } catch (err) {
+            console.error("Failed to load positions lookup:", err);
+        }
+    }
+
+    function clearProfileFieldValidation() {
+        if (!editForm) return;
+        editForm.querySelectorAll("input, select").forEach((el) => {
+            el.classList.remove("is-field-valid", "is-field-invalid");
+        });
+        editForm.querySelectorAll(".profile-field-err").forEach((el) => el.remove());
+    }
+
+    function validateProfileControl(el) {
+        if (!el || el.disabled || el.readOnly || el.type === "hidden" || el.type === "file" || !el.name) {
+            return true;
+        }
+        if (el.name === "new_password" || el.name === "confirm_password") {
+            return true;
+        }
+
+        const val = String(el.value || "").trim();
+        let err = "";
+        let state = "neutral";
+
+        switch (el.name) {
+            case "last_name":
+            case "first_name":
+                if (!val) err = (el.name === "last_name" ? "Last Name" : "First Name") + " is required.";
+                else if (/\d/.test(val)) err = "Letters only — numbers are not allowed.";
+                else state = "valid";
+                break;
+            case "middle_name":
+                if (val && /\d/.test(val)) err = "Letters only — numbers are not allowed.";
+                else if (val) state = "valid";
+                break;
+            case "sex":
+                if (val !== "Male" && val !== "Female") err = "Sex is required (Male or Female).";
+                else state = "valid";
+                break;
+            case "employee_number":
+                if (!val) err = "Employee Number is required.";
+                else if (!/^\d{7}$/.test(val)) err = "Must be exactly 7 digits (0000000 format).";
+                else if (profileTakenSets.employee_numbers.has(val.toLowerCase())) err = "Employee Number already belongs to another employee.";
+                else state = "valid";
+                break;
+            case "position_id": {
+                const selOpt = el.options?.[el.selectedIndex];
+                if (!val) err = "Position is required.";
+                else if (!selOpt?.dataset?.code) err = "Selected Position is missing a Plantilla Code in Reference Data.";
+                else state = "valid";
+                break;
+            }
+            case "plantilla_item_number": {
+                const posSel = byId("ep_position_id");
+                const code = posSel?.options?.[posSel.selectedIndex]?.dataset?.code || "";
+                const up = val.toUpperCase();
+                if (!val) err = "Plantilla Item Number is required.";
+                else if (!code) err = "Select a Position with a configured Plantilla Code first.";
+                else {
+                    const escCode = code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                    if (!new RegExp(`^OSEC-DECSB-${escCode}-\\d{6}-(19|20)\\d{2}$`).test(up)) {
+                        err = `Must match OSEC-DECSB-${code}-000000-YYYY format.`;
+                    } else if (profileTakenSets.plantilla_numbers.has(up)) {
+                        err = "Plantilla Item Number already belongs to another employee.";
+                    } else {
+                        state = "valid";
+                    }
+                }
+                break;
+            }
+            case "salary_grade":
+            case "step_increment":
+                if (!val) err = (el.name === "salary_grade" ? "Salary Grade" : "Step Increment") + " is required.";
+                else if (!/^[1-9]\d*$/.test(val)) err = "Enter a positive whole number (1 or higher).";
+                else state = "valid";
+                break;
+            case "date_original_appointment":
+                if (!val) err = "Date of Original Appointment is required.";
+                else state = "valid";
+                break;
+            case "date_last_promotion": {
+                const origVal = (byId("ep_date_orig")?.value || "").trim();
+                if (val && origVal && val < origVal) err = "Last Promotion cannot be earlier than Original Appointment.";
+                else if (val) state = "valid";
+                break;
+            }
+            case "username":
+                if (!val) err = "Username is required.";
+                else if (val.length < 3 || val.length > 50) err = "Username must be between 3 and 50 characters.";
+                else if (profileTakenSets.usernames.has(val.toLowerCase())) err = "Username is already taken by another account.";
+                else state = "valid";
+                break;
+            case "deped_email":
+                if (!val) err = "DepEd Email is required.";
+                else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) err = "Enter a valid email address.";
+                else if (profileTakenSets.deped_emails.has(val.toLowerCase())) err = "DepEd Email already belongs to another employee.";
+                else state = "valid";
+                break;
+        }
+
+        el.classList.remove("is-field-valid", "is-field-invalid");
+        const container = el.closest(".profile-modal-field") || el.parentElement;
+        let errEl = container ? container.querySelector(".profile-field-err") : null;
+
+        if (err) {
+            el.classList.add("is-field-invalid");
+            if (!errEl && container) {
+                errEl = document.createElement("span");
+                errEl.className = "profile-field-err";
+                container.appendChild(errEl);
+            }
+            if (errEl) errEl.textContent = "✕ " + err;
+            return false;
+        }
+
+        if (state === "valid") {
+            el.classList.add("is-field-valid");
+        }
+        if (errEl) errEl.remove();
+        return true;
+    }
+
+    function validateAllProfileFields() {
+        if (!editForm) return true;
+        let firstBad = null;
+        editForm.querySelectorAll("input[name], select[name]").forEach((el) => {
+            const ok = validateProfileControl(el);
+            if (!ok && !firstBad) firstBad = el;
+        });
+        if (firstBad) {
+            firstBad.focus();
+            return false;
+        }
+        return true;
+    }
+
+    function updateProfilePlantillaHint() {
+        const posSelect = byId("ep_position_id");
+        const plantillaInput = byId("ep_plantilla");
+        if (!posSelect || !plantillaInput) return;
+        const selectedOpt = posSelect.options[posSelect.selectedIndex];
+        const code = selectedOpt?.dataset?.code || "";
+        plantillaInput.placeholder = code
+            ? `OSEC-DECSB-${code}-000000-YYYY`
+            : "OSEC-DECSB-CODE-000000-YYYY";
+        if (plantillaInput.value.trim() !== "") {
+            validateProfileControl(plantillaInput);
+        }
+    }
+
+    byId("ep_position_id")?.addEventListener("change", updateProfilePlantillaHint);
+
+    if (editForm) {
+        const onProfileFieldChange = (e) => {
+            const el = e.target;
+            if (!el || !el.matches("input[name], select[name]")) return;
+            validateProfileControl(el);
+            if (el.name === "date_original_appointment") {
+                const promo = byId("ep_date_promo");
+                if (promo && promo.value.trim() !== "") validateProfileControl(promo);
+            }
+        };
+        editForm.addEventListener("input", onProfileFieldChange);
+        editForm.addEventListener("change", onProfileFieldChange);
+        editForm.addEventListener("blur", onProfileFieldChange, true);
+    }
+
     function openEditProfileModal() {
         if (!currentProfileData || !modalOverlay || !editForm) return;
 
         editForm.reset();
         clearModalNotice();
+        clearProfileFieldValidation();
         revokeMediaPreviews();
         if (removeAvatarInput) removeAvatarInput.value = "0";
         if (removeBannerInput) removeBannerInput.value = "0";
@@ -413,10 +635,19 @@ document.addEventListener("DOMContentLoaded", async () => {
         setVal("ep_last_name", p.last_name);
         setVal("ep_first_name", p.first_name);
         setVal("ep_middle_name", p.middle_name);
+        setVal("ep_sex", p.sex || "");
         setVal("ep_employee_number", p.employee_number);
         setVal("ep_personnel_type", p.personnel_type || "Teaching");
         setVal("ep_plantilla", p.plantilla_item_number);
-        setVal("ep_position", p.position);
+        if (p.position_id) {
+            setVal("ep_position_id", String(p.position_id));
+        } else if (p.position && cachedProfilePositions.length) {
+            const found = cachedProfilePositions.find(
+                (item) => String(item.position_name).toLowerCase() === String(p.position).toLowerCase()
+            );
+            setVal("ep_position_id", found ? String(found.position_id) : "");
+        }
+        updateProfilePlantillaHint();
         setVal("ep_salary_grade", p.salary_grade);
         setVal("ep_step_increment", p.step_increment);
         setVal(
@@ -440,14 +671,15 @@ document.addEventListener("DOMContentLoaded", async () => {
         );
         setVal("ep_new_password", "");
         setVal("ep_confirm_password", "");
+        if (profilePasswordMeter) profilePasswordMeter.reset();
 
         // If Principal has PRINCIPAL_PROFILE_MEDIA_ONLY=true, only Profile Picture & Banner uploads are active
         const flags = window.PERSYSAdminGuard?.getPrincipalFeatures?.() || {};
         const isMediaOnly = Boolean(flags.is_principal && flags.profile_media_only);
         const nonMediaIds = [
-            "ep_last_name", "ep_first_name", "ep_middle_name",
+            "ep_last_name", "ep_first_name", "ep_middle_name", "ep_sex",
             "ep_employee_number", "ep_personnel_type", "ep_plantilla",
-            "ep_position", "ep_salary_grade", "ep_step_increment",
+            "ep_position_id", "ep_salary_grade", "ep_step_increment",
             "ep_date_orig", "ep_date_promo",
             "ep_username", "ep_deped_email", "ep_new_password", "ep_confirm_password"
         ];
@@ -547,7 +779,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                     return;
                 }
 
-                await loadAdminProfile();
+                await loadProfilePositionsLookup();
+    await loadAdminProfile();
                 showModalNotice(
                     "success",
                     result.message || "Profile appearance updated successfully."
@@ -568,7 +801,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             return;
         }
 
-        if (!editForm.reportValidity()) {
+        if (!validateAllProfileFields()) {
             return;
         }
 
@@ -630,7 +863,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                 return;
             }
 
-            await loadAdminProfile();
+            await loadProfilePositionsLookup();
+    await loadAdminProfile();
             window.PERSYSLiveSync?.notifyChange(["profile"]);
             closeEditProfileModal();
         } catch (err) {
@@ -647,13 +881,15 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     });
 
+    await loadProfilePositionsLookup();
     await loadAdminProfile();
 
     // Real-time live sync for Admin / Principal profile changes
     window.PERSYSLiveSync?.subscribe(["profile"], async () => {
         const modalOpen = editModalOverlay && editModalOverlay.classList.contains("is-open");
         if (modalOpen) return;
-        await loadAdminProfile();
+        await loadProfilePositionsLookup();
+    await loadAdminProfile();
         window.PERSYSLiveSync.flashElement(".profile-cards-grid");
     });
 });

@@ -508,6 +508,13 @@
     var passwordSubmitBtn = document.getElementById('btnSubmitChangePassword');
 
     if (passwordForm) {
+      if (window.PERSYSPasswordHelper) {
+        window.PERSYSPasswordHelper.attach({
+          passwordInput: newPwInput,
+          confirmInput: confirmPwInput
+        });
+      }
+
       passwordForm.addEventListener('submit', function (e) {
         e.preventDefault();
         showSecurityFeedback(passwordFeedback, '', false);
@@ -515,14 +522,15 @@
         var currentPassword = currentPwInput ? currentPwInput.value : '';
         var newPassword = newPwInput ? newPwInput.value : '';
         var confirmPassword = confirmPwInput ? confirmPwInput.value : '';
+        var minPwLen = (window.PERSYSPasswordHelper && window.PERSYSPasswordHelper.MIN_LENGTH) || 6;
 
         if (!currentPassword) {
           showSecurityFeedback(passwordFeedback, 'Please enter your current password.', true);
           if (currentPwInput) currentPwInput.focus();
           return;
         }
-        if (newPassword.length < 8) {
-          showSecurityFeedback(passwordFeedback, 'New password must be at least 8 characters long.', true);
+        if (newPassword.length < minPwLen) {
+          showSecurityFeedback(passwordFeedback, 'New password must be at least ' + minPwLen + ' characters long.', true);
           if (newPwInput) newPwInput.focus();
           return;
         }

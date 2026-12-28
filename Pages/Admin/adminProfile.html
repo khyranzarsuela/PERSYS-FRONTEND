@@ -211,6 +211,20 @@
             </a>
           </li>
 
+          <!-- Reference Data -->
+          <li>
+            <a href="adminReferenceData.html" class="nav-item">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <ellipse cx="12" cy="5" rx="9" ry="3" />
+                  <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5" />
+                  <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3" />
+                </svg>
+              </span>
+              Reference Data
+            </a>
+          </li>
+
           <!-- Settings -->
           <li>
             <a href="adminSettings.html" class="nav-item">
@@ -503,6 +517,15 @@
                 <label for="ep_middle_name">Middle Name</label>
                 <input type="text" id="ep_middle_name" name="middle_name" />
               </div>
+
+              <div class="profile-modal-field">
+                <label for="ep_sex">Sex *</label>
+                <select id="ep_sex" name="sex" required>
+                  <option value="">-- Select Sex --</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                </select>
+              </div>
             </div>
           </section>
 
@@ -512,7 +535,7 @@
             <div class="profile-modal-grid">
               <div class="profile-modal-field">
                 <label for="ep_employee_number">Employee Number *</label>
-                <input type="text" id="ep_employee_number" name="employee_number" required />
+                <input type="text" id="ep_employee_number" name="employee_number" placeholder="0000000 (7 digits)" maxlength="7" inputmode="numeric" required />
               </div>
 
               <div class="profile-modal-field">
@@ -522,13 +545,15 @@
               </div>
 
               <div class="profile-modal-field">
-                <label for="ep_plantilla">Plantilla Item Number *</label>
-                <input type="text" id="ep_plantilla" name="plantilla_item_number" required />
+                <label for="ep_position_id">Position *</label>
+                <select id="ep_position_id" name="position_id" required>
+                  <option value="">-- Select Position --</option>
+                </select>
               </div>
 
               <div class="profile-modal-field">
-                <label for="ep_position">Position *</label>
-                <input type="text" id="ep_position" name="position" required />
+                <label for="ep_plantilla">Plantilla Item Number *</label>
+                <input type="text" id="ep_plantilla" name="plantilla_item_number" placeholder="OSEC-DECSB-CODE-000000-YYYY" style="text-transform:uppercase;" required />
               </div>
 
               <div class="profile-modal-field">
@@ -580,7 +605,7 @@
               <div class="profile-modal-field">
                 <label for="ep_new_password">New Password (Optional)</label>
                 <input type="password" id="ep_new_password" name="new_password"
-                  placeholder="Leave blank to keep current password" autocomplete="new-password" />
+                  placeholder="At least 6 characters (leave blank to keep current)" autocomplete="new-password" />
               </div>
 
               <div class="profile-modal-field">
@@ -623,6 +648,7 @@
   <script src="../../scripts/admin.js?v=20261204"></script>
   <script src="../../scripts/liveSync.js"></script>
   <script src="../../scripts/apiErrorHandler.js"></script>
+  <script src="../../scripts/passwordStrength.js"></script>
   <script src="../../scripts/adminProfile.js"></script>
   <script src="../../scripts/settings.js"></script>
   <script src="../../scripts/switchAccount.js"></script>

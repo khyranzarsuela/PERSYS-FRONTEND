@@ -174,19 +174,13 @@ document.getElementById("accountsTableBody")
 
         document.getElementById("username").value = "";
         document.getElementById("password").value = "";
+        if (typeof resetCreateAccountUsernameValidation === "function") {
+            resetCreateAccountUsernameValidation();
+        }
+        if (createAccountPasswordMeter) createAccountPasswordMeter.reset();
 
         const roleSelect = document.getElementById("role_id");
-        roleSelect.value = "";
-
-        roleSelect.querySelectorAll("option").forEach(function (option) {
-            if (option.value === "" || option.value === "1") {
-                option.hidden = false;
-            } else if (option.value === "2") {
-                option.hidden = empType !== "Teaching";
-            } else if (option.value === "3") {
-                option.hidden = empType !== "Non-Teaching";
-            }
-        });
+        populateRoleSelect(roleSelect, empType);
 
         createAccountDialog.showModal();
     });
@@ -307,6 +301,87 @@ function normalizePersonnelTypeClient(value) {
     return '';
 }
 
+/* =========================================================
+   PERSYS — REFERENCE LOOKUPS (Positions & Roles from DB)
+   ========================================================= */
+const LOOKUPS_API = `${window.PERSYS_CONFIG.API_BASE_URL}/api/admin/lookups.php`;
+let cachedPositions = [];
+let cachedRoles = [];
+
+function getPositionByIdOrName(idOrName) {
+    const raw = String(idOrName ?? '').trim();
+    if (!raw) return null;
+    return (
+        cachedPositions.find((p) => String(p.position_id) === raw) ||
+        cachedPositions.find((p) => String(p.position_name).toLowerCase() === raw.toLowerCase()) ||
+        null
+    );
+}
+
+function populatePositionSelect(selectEl, selectedVal) {
+    if (!selectEl) return;
+    const prev = selectedVal !== undefined ? String(selectedVal ?? '') : selectEl.value;
+    selectEl.innerHTML = '<option value="">-- Select Position --</option>';
+    cachedPositions.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = String(p.position_id);
+        opt.textContent = p.plantilla_code
+            ? `${p.position_name} (${p.plantilla_code})`
+            : p.position_name;
+        opt.dataset.code = String(p.plantilla_code || '').toUpperCase();
+        selectEl.appendChild(opt);
+    });
+    if (prev) {
+        const match = getPositionByIdOrName(prev);
+        selectEl.value = match ? String(match.position_id) : '';
+    }
+}
+
+function populateRoleSelect(selectEl, empType) {
+    if (!selectEl) return;
+    selectEl.innerHTML = '<option value="">-- Select a Role --</option>';
+    const list = cachedRoles.length
+        ? cachedRoles
+        : [
+            { role_id: 1, role_name: 'Admin' },
+            { role_id: 2, role_name: 'Teaching Personnel' },
+            { role_id: 3, role_name: 'Non-Teaching Personnel' }
+          ];
+    list.forEach((r) => {
+        const rid = Number(r.role_id);
+        if (rid === 2 && empType && empType !== 'Teaching') return;
+        if (rid === 3 && empType && empType !== 'Non-Teaching') return;
+        const opt = document.createElement('option');
+        opt.value = String(rid);
+        opt.textContent = r.role_name;
+        selectEl.appendChild(opt);
+    });
+    selectEl.value = '';
+}
+
+async function loadEmployeeLookups() {
+    try {
+        const res = await fetch(LOOKUPS_API, {
+            method: 'GET',
+            credentials: 'include',
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+        });
+        if (!res.ok) return;
+        const json = await res.json().catch(() => null);
+        if (!json?.success || !json.data) return;
+
+        cachedPositions = Array.isArray(json.data.positions) ? json.data.positions : [];
+        cachedRoles = Array.isArray(json.data.roles) ? json.data.roles : [];
+
+        populatePositionSelect(document.getElementById('ae_position_id'));
+        populatePositionSelect(document.getElementById('ee_position_id'));
+        populateRoleSelect(document.getElementById('role_id'), '');
+    } catch (err) {
+        console.error('Failed to load employee lookups:', err);
+    }
+}
+
 function isValidIsoDateString(val) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
     const [y, m, d] = val.split('-').map(Number);
@@ -328,12 +403,23 @@ function validateEmployeeFieldValue(field, rawValue, ctx = {}) {
     switch (field) {
         case 'employee_number': {
             if (!val) return { state: 'invalid', message: 'Employee number is required.' };
+            if (!/^\d{7}$/.test(val)) {
+                return { state: 'invalid', message: 'Must be exactly 7 digits (0000000 format).' };
+            }
             const key = val.toLowerCase();
             if (ctx.existingNumbers && ctx.existingNumbers.has(key)) {
                 return { state: 'invalid', message: 'Employee number already exists in the database.' };
             }
             if (ctx.duplicateInFileNumbers && ctx.duplicateInFileNumbers.has(key)) {
                 return { state: 'invalid', message: 'Duplicate employee number in this Excel file.' };
+            }
+            return { state: 'valid', message: 'Looks good' };
+        }
+
+        case 'sex': {
+            const norm = val.toLowerCase();
+            if (norm !== 'male' && norm !== 'female') {
+                return { state: 'invalid', message: 'Sex is required (Male or Female).' };
             }
             return { state: 'valid', message: 'Looks good' };
         }
@@ -358,11 +444,38 @@ function validateEmployeeFieldValue(field, rawValue, ctx = {}) {
 
         case 'plantilla_item_number': {
             if (!val) return { state: 'invalid', message: 'Plantilla item number is required.' };
-            return { state: 'valid', message: 'Looks good' };
+            const norm = val.toUpperCase();
+            const expectedCode = String(ctx.expectedPlantillaCode || '').trim().toUpperCase();
+            if (!expectedCode) {
+                if (!/^OSEC-DECSB-[A-Z0-9]+-\d{6}-(19|20)\d{2}$/.test(norm)) {
+                    return { state: 'invalid', message: 'Select a Position first. Format: OSEC-DECSB-CODE-000000-YYYY.' };
+                }
+                return { state: 'invalid', message: 'Select a Position with a configured Plantilla Code.' };
+            }
+            const escapedCode = expectedCode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const re = new RegExp(`^OSEC-DECSB-${escapedCode}-\\d{6}-(19|20)\\d{2}$`);
+            if (!re.test(norm)) {
+                return {
+                    state: 'invalid',
+                    message: `Must match OSEC-DECSB-${expectedCode}-000000-YYYY format.`
+                };
+            }
+            if (ctx.existingPlantillas && ctx.existingPlantillas.has(norm)) {
+                return { state: 'invalid', message: 'Plantilla item number already exists in the database.' };
+            }
+            return { state: 'valid', message: '' };
         }
 
+        case 'position_id':
         case 'position': {
             if (!val) return { state: 'invalid', message: 'Position is required.' };
+            const pos = getPositionByIdOrName(val);
+            if (!pos) {
+                return { state: 'invalid', message: 'Select a valid position from the Positions table.' };
+            }
+            if (!pos.plantilla_code) {
+                return { state: 'invalid', message: 'This position is missing a Plantilla Code in Reference Data.' };
+            }
             return { state: 'valid', message: 'Looks good' };
         }
 
@@ -455,6 +568,9 @@ function validateMasterFilePreviewTable() {
     tableRows.forEach(function (tr) {
         const origInput = tr.querySelector('[data-field="date_original_appointment"]');
         const origDateVal = origInput ? origInput.value.trim() : '';
+        const posEl = tr.querySelector('[data-field="position_id"], [data-field="position"]');
+        const matchedPos = posEl ? getPositionByIdOrName(posEl.value) : null;
+        const expectedPlantillaCode = matchedPos ? String(matchedPos.plantilla_code || '') : '';
         const rowErrors = [];
 
         const inputs = tr.querySelectorAll('[data-field]');
@@ -465,7 +581,8 @@ function validateMasterFilePreviewTable() {
                 existingEmails: masterFileExistingEmails,
                 duplicateInFileNumbers: dupNumbers,
                 duplicateInFileEmails: dupEmails,
-                dateOriginal: origDateVal
+                dateOriginal: origDateVal,
+                expectedPlantillaCode: expectedPlantillaCode
             });
 
             input.classList.remove('is-field-valid', 'is-field-invalid');
@@ -582,6 +699,7 @@ function renderMasterFilePreview(data) {
                         <th>Last Name</th>
                         <th>First Name</th>
                         <th>Middle Name</th>
+                        <th>Sex</th>
                         <th>Plantilla Item Number</th>
                         <th>Position</th>
                         <th>Salary Grade</th>
@@ -669,12 +787,23 @@ function renderMasterFilePreview(data) {
                 </td>
 
 
+                <!-- Sex -->
+                <td>
+                    <select class="import-input" data-field="sex">
+                        <option value="" ${!row.sex ? 'selected' : ''}>-- Select --</option>
+                        <option value="Male" ${String(row.sex || '').toLowerCase() === 'male' ? 'selected' : ''}>Male</option>
+                        <option value="Female" ${String(row.sex || '').toLowerCase() === 'female' ? 'selected' : ''}>Female</option>
+                    </select>
+                </td>
+
+
                 <!-- Plantilla Item Number -->
                 <td>
                     <input
                         type="text"
                         class="import-input"
                         data-field="plantilla_item_number"
+                        style="text-transform:uppercase;"
                         value="${escapeHtml(row.plantilla_item_number)}"
                     >
                 </td>
@@ -682,12 +811,15 @@ function renderMasterFilePreview(data) {
 
                 <!-- Position -->
                 <td>
-                    <input
-                        type="text"
-                        class="import-input"
-                        data-field="position"
-                        value="${escapeHtml(row.position)}"
-                    >
+                    <select class="import-input" data-field="position_id">
+                        <option value="">-- Select Position --</option>
+                        ${cachedPositions.map(function (p) {
+                            const matched = (row.position_id && String(p.position_id) === String(row.position_id)) ||
+                                (!row.position_id && row.position && String(p.position_name).toLowerCase() === String(row.position).toLowerCase());
+                            const label = p.plantilla_code ? `${p.position_name} (${p.plantilla_code})` : p.position_name;
+                            return `<option value="${p.position_id}" ${matched ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+                        }).join('')}
+                    </select>
                 </td>
 
 
@@ -1170,6 +1302,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   loadAdminSidebar();
+  loadEmployeeLookups();
   loadEmployeeRecords();
 
   // Real-time live sync for Teaching, Non-Teaching & Accounts tables (skips while editing a dialog)
@@ -2015,12 +2148,41 @@ function clearEmployeeFormValidation(form) {
   });
 }
 
+function getExistingEmployeeSets(excludeEmployeeId) {
+  const numbers = new Set();
+  const emails = new Set();
+  const plantillas = new Set();
+  const excludeId = excludeEmployeeId ? String(excludeEmployeeId) : '';
+  const all = [
+    ...(employeeTableState?.teaching?.records || []),
+    ...(employeeTableState?.nonTeaching?.records || []),
+    ...(employeeTableState?.accounts?.records || [])
+  ];
+  all.forEach(function (rec) {
+    if (!rec) return;
+    if (excludeId && String(rec.employee_id) === excludeId) return;
+    if (rec.employee_number) numbers.add(String(rec.employee_number).trim().toLowerCase());
+    if (rec.deped_email) emails.add(String(rec.deped_email).trim().toLowerCase());
+    if (rec.plantilla_item_number) plantillas.add(String(rec.plantilla_item_number).trim().toUpperCase());
+  });
+  return { numbers, emails, plantillas };
+}
+
 function validateEmployeeFormControl(form, el) {
   if (!el || el.disabled || el.type === 'hidden' || !el.name) return true;
 
   const origInput = form.querySelector('[name="date_original_appointment"]');
+  const posInput = form.querySelector('[name="position_id"], [name="position"]');
+  const matchedPos = posInput ? getPositionByIdOrName(posInput.value) : null;
+  const editEmpIdInput = form.querySelector('[name="employee_id"]');
+  const existingSets = getExistingEmployeeSets(editEmpIdInput ? editEmpIdInput.value : '');
+
   const res = validateEmployeeFieldValue(el.name, el.value, {
-    dateOriginal: origInput ? origInput.value.trim() : ''
+    dateOriginal: origInput ? origInput.value.trim() : '',
+    expectedPlantillaCode: matchedPos ? String(matchedPos.plantilla_code || '') : '',
+    existingNumbers: existingSets.numbers,
+    existingEmails: existingSets.emails,
+    existingPlantillas: existingSets.plantillas
   });
 
   el.classList.remove('is-field-valid', 'is-field-invalid');
@@ -2043,15 +2205,7 @@ function validateEmployeeFormControl(form, el) {
 
   if (res.state === 'valid') {
     el.classList.add('is-field-valid');
-    if (!msgEl && container) {
-      msgEl = document.createElement('span');
-      msgEl.className = 'field-validation-msg';
-      container.appendChild(msgEl);
-    }
-    if (msgEl) {
-      msgEl.className = 'field-validation-msg is-valid';
-      msgEl.textContent = '✓ ' + res.message;
-    }
+    if (msgEl) msgEl.remove();
     return true;
   }
 
@@ -2090,6 +2244,20 @@ function bindLiveEmployeeFormValidation(form) {
       const promoInput = form.querySelector('[name="date_last_promotion"]');
       if (promoInput && promoInput.value.trim() !== '') {
         validateEmployeeFormControl(form, promoInput);
+      }
+    }
+
+    // Update Plantilla placeholder & re-validate Plantilla when Position changes
+    if (el.name === 'position_id' || el.name === 'position') {
+      const plantillaInput = form.querySelector('[name="plantilla_item_number"]');
+      const matchedPos = getPositionByIdOrName(el.value);
+      if (plantillaInput) {
+        plantillaInput.placeholder = matchedPos?.plantilla_code
+          ? `OSEC-DECSB-${matchedPos.plantilla_code}-000000-YYYY`
+          : 'OSEC-DECSB-CODE-000000-YYYY';
+        if (plantillaInput.value.trim() !== '') {
+          validateEmployeeFormControl(form, plantillaInput);
+        }
       }
     }
   };
@@ -2221,11 +2389,86 @@ const CREATE_ACCOUNT_API =
 
 const createAccountForm = document.getElementById("createAccountForm");
 
+const createAccountUsernameInput = document.getElementById("username");
+
+function validateCreateAccountUsernameLive() {
+    if (!createAccountUsernameInput) return true;
+    const val = createAccountUsernameInput.value.trim();
+    const container = createAccountUsernameInput.closest(".create-account-field") || createAccountUsernameInput.parentElement;
+    let msgEl = container ? container.querySelector(".field-validation-msg") : null;
+
+    createAccountUsernameInput.classList.remove("is-field-valid", "is-field-invalid");
+
+    if (!val) {
+        if (msgEl) msgEl.remove();
+        return false;
+    }
+
+    const existingUsernames = new Set(
+        (employeeTableState?.accounts?.records || [])
+            .map((rec) => String(rec?.username || "").trim().toLowerCase())
+            .filter(Boolean)
+    );
+
+    let err = "";
+    if (val.length < 3 || val.length > 100) {
+        err = "Username must be between 3 and 100 characters.";
+    } else if (existingUsernames.has(val.toLowerCase())) {
+        err = "Username is already taken. Please choose another.";
+    }
+
+    if (err) {
+        createAccountUsernameInput.classList.add("is-field-invalid");
+        if (!msgEl && container) {
+            msgEl = document.createElement("span");
+            msgEl.className = "field-validation-msg is-invalid";
+            container.appendChild(msgEl);
+        }
+        if (msgEl) {
+            msgEl.className = "field-validation-msg is-invalid";
+            msgEl.textContent = "✕ " + err;
+        }
+        return false;
+    }
+
+    createAccountUsernameInput.classList.add("is-field-valid");
+    if (msgEl) msgEl.remove();
+    return true;
+}
+
+function resetCreateAccountUsernameValidation() {
+    if (!createAccountUsernameInput) return;
+    createAccountUsernameInput.classList.remove("is-field-valid", "is-field-invalid");
+    const container = createAccountUsernameInput.closest(".create-account-field") || createAccountUsernameInput.parentElement;
+    const msgEl = container ? container.querySelector(".field-validation-msg") : null;
+    if (msgEl) msgEl.remove();
+}
+
+createAccountUsernameInput?.addEventListener("input", validateCreateAccountUsernameLive);
+createAccountUsernameInput?.addEventListener("blur", validateCreateAccountUsernameLive);
+
 if (createAccountForm) {
     createAccountForm.addEventListener("submit", async function (event) {
         event.preventDefault();
 
         if (!createAccountForm.reportValidity()) {
+            return;
+        }
+
+        if (!validateCreateAccountUsernameLive()) {
+            createAccountUsernameInput?.focus();
+            return;
+        }
+
+        const minPwLen = (window.PERSYSPasswordHelper && window.PERSYSPasswordHelper.MIN_LENGTH) || 6;
+        const tempPassVal = document.getElementById("password")?.value || "";
+        if (tempPassVal.length < minPwLen) {
+            showMasterFileNotification(
+                "error",
+                "Invalid Password",
+                "Temporary password must be at least " + minPwLen + " characters long."
+            );
+            document.getElementById("password")?.focus();
             return;
         }
 
@@ -2746,9 +2989,9 @@ function openEditEmployee(employee) {
         ee_last_name: employee.last_name,
         ee_first_name: employee.first_name,
         ee_middle_name: employee.middle_name,
+        ee_sex: employee.sex || "",
         ee_personnel_type: employee.personnel_type,
         ee_plantilla: employee.plantilla_item_number,
-        ee_position: employee.position,
         ee_salary_grade: employee.salary_grade,
         ee_step_increment: employee.step_increment,
         ee_date_orig: employee.date_original_appointment,
@@ -2763,6 +3006,18 @@ function openEditEmployee(employee) {
             input.value = value ?? "";
         }
     });
+
+    const eePosSelect = document.getElementById("ee_position_id");
+    if (eePosSelect) {
+        populatePositionSelect(eePosSelect, employee.position_id || employee.position || "");
+        const matchedPos = getPositionByIdOrName(eePosSelect.value);
+        const eePlantilla = document.getElementById("ee_plantilla");
+        if (eePlantilla) {
+            eePlantilla.placeholder = matchedPos?.plantilla_code
+                ? `OSEC-DECSB-${matchedPos.plantilla_code}-000000-YYYY`
+                : "OSEC-DECSB-CODE-000000-YYYY";
+        }
+    }
 
     // Show initial live green/red status for populated fields
     editEmployeeForm.querySelectorAll('input[name], select[name]').forEach(function (el) {
@@ -2921,6 +3176,13 @@ const toggleCreatePassword =
 
 const createAccountPassword =
     document.getElementById("password");
+
+const createAccountPasswordMeter =
+    createAccountPassword && window.PERSYSPasswordHelper
+        ? window.PERSYSPasswordHelper.attach({
+              passwordInput: createAccountPassword
+          })
+        : null;
 
 if (toggleCreatePassword && createAccountPassword) {
 

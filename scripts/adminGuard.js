@@ -301,6 +301,14 @@
       }
     }
 
+    // Redirect restricted Principals away from Reference Data Management
+    if (isPrincipal && flags.restrictions_enabled !== false) {
+      if (/adminReferenceData\.html/i.test(window.location.pathname)) {
+        window.location.replace(`${BASE}/Pages/Admin/adminDashboard.html`);
+        return;
+      }
+    }
+
     function enforceDomRules() {
       // 1. Set and lock sidebar role label (e.g. "Principal")
       const roleEls = document.querySelectorAll("#adminRole, #profileSidebarRole, .sidebar-role");
@@ -320,6 +328,15 @@
       // 2. Hide History tab in sidebar if can_view_history_tab === false
       if (flags.can_view_history_tab === false) {
         document.querySelectorAll('.sidebar-nav a[href*="adminHistory.html"]').forEach((link) => {
+          const li = link.closest("li");
+          if (li) li.style.display = "none";
+          else link.style.display = "none";
+        });
+      }
+
+      // 2b. Hide Reference Data tab for restricted Principal accounts
+      if (flags.restrictions_enabled !== false) {
+        document.querySelectorAll('.sidebar-nav a[href*="adminReferenceData.html"]').forEach((link) => {
           const li = link.closest("li");
           if (li) li.style.display = "none";
           else link.style.display = "none";

@@ -29,7 +29,19 @@
   const passwordError  = document.getElementById('passwordError');
 
   const togglePassword = document.getElementById('togglePassword');
+  const rememberMeBox  = document.getElementById('rememberMe');
   const loginMessageEl = document.getElementById('loginMessage');
+
+  // Pre-fill saved Email/Username if "Remember me" cookie is present
+  if (loginInput && window.PERSYSPasswordHelper) {
+    const savedLogin = window.PERSYSPasswordHelper.readCookie(
+      window.PERSYSPasswordHelper.REMEMBER_COOKIE_NAME
+    );
+    if (savedLogin) {
+      loginInput.value = savedLogin;
+      if (rememberMeBox) rememberMeBox.checked = true;
+    }
+  }
 
   // Show toast/banner if redirected after password change in Settings
   try {
@@ -437,6 +449,13 @@
   const cancelStep3Btn   = document.getElementById('fpCancelStep3Btn');
   const step3SubmitBtn   = document.getElementById('fpStep3SubmitBtn');
 
+  const fpPasswordMeter = window.PERSYSPasswordHelper
+    ? window.PERSYSPasswordHelper.attach({
+        passwordInput: newPwInput,
+        confirmInput: confirmPwInput
+      })
+    : null;
+
   let activeIdentifier = '';
   let activeResetToken = '';
   let resendTimerId    = null;
@@ -538,6 +557,7 @@
     step1Form.reset();
     step2Form.reset();
     step3Form.reset();
+    if (fpPasswordMeter) fpPasswordMeter.reset();
 
     // Reset password visibility states in step 3
     modalOverlay.querySelectorAll('.fp-toggle-pw').forEach(function (btn) {
@@ -752,8 +772,9 @@
     const confirmPassword = confirmPwInput.value;
     let valid = true;
 
-    if (newPassword.length < 8) {
-      setFieldError(newPwGroup, newPwError, 'New password must be at least 8 characters long.');
+    const minPwLen = (window.PERSYSPasswordHelper && window.PERSYSPasswordHelper.MIN_LENGTH) || 6;
+    if (newPassword.length < minPwLen) {
+      setFieldError(newPwGroup, newPwError, 'New password must be at least ' + minPwLen + ' characters long.');
       valid = false;
     } else {
       setFieldError(newPwGroup, newPwError, '');

@@ -48,7 +48,8 @@ document.addEventListener("DOMContentLoaded", () => {
         summary: `${API_BASE}/admin/serviceCredits/summary.php`,
         upload: `${API_BASE}/admin/serviceCredits/upload.php`,
         post: `${API_BASE}/admin/serviceCredits/post.php`,
-        employeeActivities: `${API_BASE}/admin/serviceCredits/employeeActivities.php`
+        employeeActivities: `${API_BASE}/admin/serviceCredits/employeeActivities.php`,
+        lookups: `${API_BASE}/admin/lookups.php`
     };
 
     const MAX_MANUAL_ROWS = 5;
@@ -102,7 +103,71 @@ document.addEventListener("DOMContentLoaded", () => {
     let previewPerPage = 5;
 
     let employeesList = [];
+    let availableActivities = [];
+    let availableCreditTypes = [
+        { credit_type_id: 1, credit_type_name: "Local" },
+        { credit_type_id: 2, credit_type_name: "National" },
+        { credit_type_id: 3, credit_type_name: "Wellness" }
+    ];
     let manualRows = [createEmptyManualRow()];
+
+    async function loadServiceCreditLookups() {
+        try {
+            const res = await fetch(API.lookups, {
+                method: "GET",
+                credentials: "include",
+                cache: "no-store",
+                headers: { Accept: "application/json" }
+            });
+            if (!res.ok) return;
+            const json = await res.json().catch(() => null);
+            if (!json?.success || !json.data) return;
+
+            if (Array.isArray(json.data.activities)) {
+                availableActivities = json.data.activities;
+            }
+            if (Array.isArray(json.data.service_credit_types) && json.data.service_credit_types.length > 0) {
+                availableCreditTypes = json.data.service_credit_types;
+            }
+
+            renderManualUploadRows();
+            if (previewRows.length > 0) {
+                renderPreviewTable();
+            }
+        } catch (err) {
+            console.error("Failed to load service credit lookups:", err);
+        }
+    }
+
+    function buildActivityOptionsHtml(selectedName) {
+        const selNorm = String(selectedName || "").trim().toLowerCase();
+        const opts = ['<option value="">-- Select Activity --</option>'];
+        let matched = false;
+        availableActivities.forEach(act => {
+            const name = String(act.activity_name || "").trim();
+            if (!name) return;
+            const isSel = selNorm !== "" && name.toLowerCase() === selNorm;
+            if (isSel) matched = true;
+            opts.push(`<option value="${escapeHtml(name)}" ${isSel ? "selected" : ""}>${escapeHtml(name)}</option>`);
+        });
+        if (selNorm !== "" && !matched) {
+            opts.push(`<option value="${escapeHtml(selectedName)}" selected>${escapeHtml(selectedName)} (Not in Activities)</option>`);
+        }
+        return opts.join("");
+    }
+
+    function buildCreditTypeOptionsHtml(selectedNature, placeholderText) {
+        const selNorm = String(selectedNature || "").trim().toUpperCase();
+        const opts = [`<option value="">${escapeHtml(placeholderText || "-- Select --")}</option>`];
+        availableCreditTypes.forEach(ct => {
+            const label = String(ct.credit_type_name || "").trim();
+            const valUpper = label.toUpperCase();
+            if (!valUpper) return;
+            const isSel = selNorm === valUpper;
+            opts.push(`<option value="${escapeHtml(valUpper)}" ${isSel ? "selected" : ""}>${escapeHtml(label)}</option>`);
+        });
+        return opts.join("");
+    }
 
     let personnelRecords = [];
     let personnelPage = 1;
@@ -812,11 +877,19 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        // 3. Name of Activity
-        if (!String(row.name_of_activity || "").trim()) {
-            const msg = "Activity name is required.";
+        // 3. Name of Activity (must exist in active `activities` table)
+        const actVal = String(row.name_of_activity || "").trim();
+        if (!actVal) {
+            const msg = "Activity is required.";
             fieldResults.name_of_activity = { state: "invalid", message: msg };
             errors.push(msg);
+        } else if (
+            availableActivities.length > 0 &&
+            !availableActivities.some(a => String(a.activity_name || "").trim().toLowerCase() === actVal.toLowerCase())
+        ) {
+            const msg = "Select an active Activity from Reference Data.";
+            fieldResults.name_of_activity = { state: "invalid", message: msg };
+            errors.push(`Activity "${actVal}" is not in the active Activities list.`);
         } else {
             fieldResults.name_of_activity = { state: "valid", message: "Valid" };
         }
@@ -859,12 +932,13 @@ document.addEventListener("DOMContentLoaded", () => {
             fieldResults.number_of_service_credits = { state: "valid", message: "Valid" };
         }
 
-        // 7. Credit Type / Nature
+        // 7. Credit Type / Nature (dynamic from `service_credit_types`)
         const nature = String(row.nature_of_service_credits || "").trim().toUpperCase();
-        if (!["LOCAL", "NATIONAL", "WELLNESS"].includes(nature)) {
-            const msg = "Select LOCAL, NATIONAL, or WELLNESS.";
+        const validCreditTypeKeys = availableCreditTypes.map(ct => String(ct.credit_type_name || "").trim().toUpperCase()).filter(Boolean);
+        if (!nature || !validCreditTypeKeys.includes(nature)) {
+            const msg = "Select a valid Service Credit Type.";
             fieldResults.nature_of_service_credits = { state: "invalid", message: msg };
-            errors.push("Credit type must be LOCAL, NATIONAL, or WELLNESS.");
+            errors.push("Select a valid Service Credit Type from Reference Data.");
         } else {
             const resolvedPersonnelType = matchedEmp?.personnel_type || row.personnel_type || "";
             if (nature === "NATIONAL" && isNonTeachingPersonnelType(resolvedPersonnelType)) {
@@ -909,17 +983,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         } else if (result.state === "valid") {
             el.classList.add("is-field-valid");
-            if (showValidText) {
-                if (!hint && parent) {
-                    hint = document.createElement("span");
-                    hint.className = "sc-field-hint";
-                    parent.appendChild(hint);
-                }
-                if (hint) {
-                    hint.className = "sc-field-hint is-valid";
-                    hint.textContent = "✓ Valid";
-                }
-            } else if (hint) {
+            if (hint) {
                 hint.remove();
             }
         }
@@ -1029,12 +1093,12 @@ document.addEventListener("DOMContentLoaded", () => {
                         >
                     </td>
                     <td>
-                        <input
-                            type="text"
-                            class="sc-preview-input activity"
+                        <select
+                            class="sc-preview-select activity"
                             data-field="name_of_activity"
-                            value="${escapeHtml(row.name_of_activity)}"
                         >
+                            ${buildActivityOptionsHtml(row.name_of_activity)}
+                        </select>
                     </td>
                     <td>
                         <input
@@ -1066,10 +1130,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             class="sc-preview-select"
                             data-field="nature_of_service_credits"
                         >
-                            <option value="" ${!["LOCAL", "NATIONAL", "WELLNESS"].includes(natureUpper) ? "selected" : ""}>-- Select --</option>
-                            <option value="LOCAL" ${natureUpper === "LOCAL" ? "selected" : ""}>LOCAL</option>
-                            <option value="NATIONAL" ${natureUpper === "NATIONAL" ? "selected" : ""}>NATIONAL</option>
-                            <option value="WELLNESS" ${natureUpper === "WELLNESS" ? "selected" : ""}>WELLNESS</option>
+                            ${buildCreditTypeOptionsHtml(natureUpper, "-- Select --")}
                         </select>
                     </td>
                     <td>
@@ -1495,14 +1556,13 @@ document.addEventListener("DOMContentLoaded", () => {
                     </div>
 
                     <div>
-                        <input
-                            type="text"
-                            class="sc-manual-input"
+                        <select
+                            class="sc-manual-select"
                             data-manual-field="name_of_activity"
-                            placeholder="Activity name"
-                            value="${escapeHtml(row.name_of_activity)}"
                             aria-label="Row ${rowNum} Name of Activity"
                         >
+                            ${buildActivityOptionsHtml(row.name_of_activity)}
+                        </select>
                     </div>
 
                     <div>
@@ -1543,10 +1603,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             data-manual-field="nature_of_service_credits"
                             aria-label="Row ${rowNum} Credit Type"
                         >
-                            <option value="" ${nature === "" ? "selected" : ""}>Select type</option>
-                            <option value="LOCAL" ${nature === "LOCAL" ? "selected" : ""}>Local</option>
-                            <option value="NATIONAL" ${nature === "NATIONAL" ? "selected" : ""}>National</option>
-                            <option value="WELLNESS" ${nature === "WELLNESS" ? "selected" : ""}>Wellness</option>
+                            ${buildCreditTypeOptionsHtml(nature, "Select type")}
                         </select>
                     </div>
 
@@ -1818,6 +1875,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         renderManualUploadRows();
         wireActivitiesModal();
+        loadServiceCreditLookups();
         loadSummary();
 
         // Real-time live sync for Personnel Service Credits Records summary (never touches Data Preview drafts)

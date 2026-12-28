@@ -87,29 +87,21 @@ function countCalendarDaysInclusive(startStr, endStr) {
   return Math.round((eUtc - sUtc) / 86400000) + 1;
 }
 
-function populateLeaveTypeDropdown(sexCode) {
+function populateLeaveTypeDropdown() {
   const select = document.getElementById('leaveTypeSelect');
   if (!select) return;
 
   const previousVal = select.value;
-  const sex = String(sexCode || '').trim().toUpperCase();
-
-  const filtered = allLeaveTypes.filter(lt => {
-    const name = lt.leave_type_name || '';
-    if (sex === 'M' && isFemaleOnlyLeaveType(name)) return false;
-    if (sex === 'F' && isMaleOnlyLeaveType(name)) return false;
-    return true;
-  });
 
   select.innerHTML = '<option value="">Select Leave Type</option>';
-  filtered.forEach(lt => {
+  allLeaveTypes.forEach(lt => {
     const opt = document.createElement('option');
     opt.value = String(lt.leave_type_id);
     opt.textContent = lt.leave_type_name;
     select.appendChild(opt);
   });
 
-  if (previousVal && filtered.some(lt => String(lt.leave_type_id) === String(previousVal))) {
+  if (previousVal && allLeaveTypes.some(lt => String(lt.leave_type_id) === String(previousVal))) {
     select.value = previousVal;
   } else {
     select.value = '';
@@ -494,10 +486,9 @@ async function loadRequestPage() {
     document.getElementById('userUsername').textContent = user.username;
     document.getElementById('userRole').textContent     = user.role_name;
 
-    // ── Populate leave type dropdown ───────────────────────
+    // ── Populate leave type dropdown (already filtered by employee sex in backend) ──
     allLeaveTypes = Array.isArray(leave_types) ? leave_types : [];
-    const sexVal = document.getElementById('leaveSexSelect')?.value || '';
-    populateLeaveTypeDropdown(sexVal);
+    populateLeaveTypeDropdown();
 
     // ── Store requests, update 3 stat cards, and render table ──
     allMyRequests = Array.isArray(requests) ? requests : [];
@@ -806,9 +797,7 @@ function wireModals() {
   // ── Open leave form ───────────────────────────────────────
   $('openLeaveFormBtn').addEventListener('click', () => {
     // Reset form fields
-    const sexSel = $('leaveSexSelect');
-    if (sexSel) sexSel.value = '';
-    populateLeaveTypeDropdown('');
+    populateLeaveTypeDropdown();
     $('leaveTypeSelect').value = '';
     $('leaveStartDate').value  = '';
     $('leaveEndDate').value    = '';
@@ -821,15 +810,6 @@ function wireModals() {
     renderLeaveHolidayPreview(null);
     renderUpcomingHolidaysHint();
     showModal('leaveFormModal');
-  });
-
-  // ── Sex filter change (UI only) → filter Leave Type options ──
-  $('leaveSexSelect')?.addEventListener('change', () => {
-    const sexCode = $('leaveSexSelect').value;
-    populateLeaveTypeDropdown(sexCode);
-    const selectedText = $('leaveTypeSelect').selectedOptions[0]?.text ?? '';
-    updateReasonRequirement(selectedText);
-    updateDateRequirements(selectedText);
   });
 
   // ── Close (X) & Cancel leave form ─────────────────────────

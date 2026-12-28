@@ -637,6 +637,7 @@ html[data-theme="dark"] .profile-status:not(.is-active):not(.is-inactive) {
 .profile-modal-field input[type="number"],
 .profile-modal-field input[type="date"],
 .profile-modal-field input[type="password"],
+.profile-modal-field select,
 .profile-modal-field .profile-file-input {
   width: 100%;
   min-height: 40px;
@@ -652,9 +653,31 @@ html[data-theme="dark"] .profile-status:not(.is-active):not(.is-inactive) {
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.profile-modal-field input:focus {
+.profile-modal-field input:focus,
+.profile-modal-field select:focus {
   border-color: #6B0FBA;
   box-shadow: 0 0 0 3px rgba(107, 15, 186, 0.12);
+}
+
+.profile-modal-field input.is-field-valid,
+.profile-modal-field select.is-field-valid {
+  border-color: #16a34a !important;
+}
+
+.profile-modal-field input.is-field-invalid,
+.profile-modal-field select.is-field-invalid {
+  border-color: #dc2626 !important;
+}
+
+.profile-field-err {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #dc2626;
+  line-height: 1.35;
+}
+
+html[data-theme="dark"] .profile-field-err {
+  color: #f87171;
 }
 
 .profile-modal-field input[readonly],
@@ -780,6 +803,7 @@ html[data-theme="dark"] .profile-modal-field input[type="email"],
 html[data-theme="dark"] .profile-modal-field input[type="number"],
 html[data-theme="dark"] .profile-modal-field input[type="date"],
 html[data-theme="dark"] .profile-modal-field input[type="password"],
+html[data-theme="dark"] .profile-modal-field select,
 html[data-theme="dark"] .profile-modal-field .profile-file-input {
   background: #2b2436;
   border-color: #484052;
