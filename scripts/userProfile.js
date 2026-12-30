@@ -150,6 +150,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     setText("profileLastName", profile.last_name);
     setText("profileFirstName", profile.first_name);
     setText("profileMiddleName", profile.middle_name);
+    setText("profileSex", profile.sex);
 
     // ── Employee Information panel ───────────────────────────
     setText("profilePlantillaItem", profile.plantilla_item_number);

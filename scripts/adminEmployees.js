@@ -149,6 +149,106 @@ const closeCreateAccountBtn = document.getElementById('closeCreateAccount');
 // 1. Listen for clicks on ALL "Create Account" buttons across the table
 
 /* =========================================================
+   CREATE ACCOUNT — CREDENTIAL SUGGESTION HELPERS
+   ========================================================= */
+
+let currentCreateAccountEmpName = "";
+
+function extractNameTokensForSuggestion(fullName) {
+    const raw = String(fullName || "").trim();
+    if (!raw) return { first: "user", last: "persys" };
+
+    // Support both "LAST, FIRST MIDDLE" and "FIRST MIDDLE LAST"
+    let first = "";
+    let last = "";
+    if (raw.includes(",")) {
+        const parts = raw.split(",");
+        last = (parts[0] || "").trim().split(/\s+/)[0] || "";
+        first = (parts[1] || "").trim().split(/\s+/)[0] || "";
+    } else {
+        const words = raw.split(/\s+/).filter(Boolean);
+        first = words[0] || "";
+        last = words.length > 1 ? words[words.length - 1] : words[0] || "";
+    }
+
+    const cleanFirst = first.replace(/[^a-zA-Z]/g, "");
+    const cleanLast  = last.replace(/[^a-zA-Z]/g, "");
+    return {
+        first: cleanFirst || "user",
+        last: cleanLast || cleanFirst || "persys"
+    };
+}
+
+function getExistingAccountUsernamesSet() {
+    return new Set(
+        (employeeTableState?.accounts?.records || [])
+            .map((rec) => String(rec?.username || "").trim().toLowerCase())
+            .filter(Boolean)
+    );
+}
+
+function generateSuggestedUsername(fullName) {
+    const { first, last } = extractNameTokensForSuggestion(fullName);
+    const baseFirst = first.toLowerCase().slice(0, 12);
+    const baseLast  = last.toLowerCase().slice(0, 14);
+    const existing  = getExistingAccountUsernamesSet();
+
+    for (let attempt = 0; attempt < 25; attempt++) {
+        const randNum = Math.floor(100 + Math.random() * 900); // 3-digit random number (100-999)
+        const candidate = `${baseFirst}.${baseLast}${randNum}`;
+        if (!existing.has(candidate.toLowerCase())) {
+            return candidate;
+        }
+    }
+
+    const fallbackNum = Math.floor(1000 + Math.random() * 9000);
+    return `${baseFirst}.${baseLast}${fallbackNum}`;
+}
+
+function generateSuggestedTempPassword(fullName) {
+    const { first, last } = extractNameTokensForSuggestion(fullName);
+    const rawPrefix = (last.length >= 3 ? last : first).slice(0, 6);
+    const capPrefix = rawPrefix.charAt(0).toUpperCase() + rawPrefix.slice(1).toLowerCase();
+    const symbols = ["@", "#", "$", "!"];
+    const sym = symbols[Math.floor(Math.random() * symbols.length)];
+    const digits = String(Math.floor(1000 + Math.random() * 9000)); // 4 random digits
+    return `${capPrefix}${sym}${digits}`;
+}
+
+function applySuggestedUsername(fullName) {
+    const uInput = document.getElementById("username");
+    if (!uInput) return;
+    uInput.value = generateSuggestedUsername(fullName);
+    if (typeof validateCreateAccountUsernameLive === "function") {
+        validateCreateAccountUsernameLive();
+    }
+}
+
+function applySuggestedTempPassword(fullName) {
+    const pInput = document.getElementById("password");
+    if (!pInput) return;
+    pInput.value = generateSuggestedTempPassword(fullName);
+    // Dispatch input so password strength meter & live checks update immediately
+    pInput.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+document.getElementById("btnSuggestCredentials")?.addEventListener("click", function () {
+    const empName = currentCreateAccountEmpName || document.getElementById("employee_name")?.value || "";
+    applySuggestedUsername(empName);
+    applySuggestedTempPassword(empName);
+});
+
+document.getElementById("btnSuggestUsername")?.addEventListener("click", function () {
+    const empName = currentCreateAccountEmpName || document.getElementById("employee_name")?.value || "";
+    applySuggestedUsername(empName);
+});
+
+document.getElementById("btnSuggestPassword")?.addEventListener("click", function () {
+    const empName = currentCreateAccountEmpName || document.getElementById("employee_name")?.value || "";
+    applySuggestedTempPassword(empName);
+});
+
+/* =========================================================
    CREATE ACCOUNT — OPEN MODAL
    ========================================================= */
 
@@ -167,13 +267,13 @@ document.getElementById("accountsTableBody")
         const empEmail = button.dataset.email;
         const empType = button.dataset.type;
 
+        currentCreateAccountEmpName = empName || "";
+
         document.getElementById("modal_employee_id").value = empId;
         document.getElementById("employee_number").value = empNumber;
         document.getElementById("employee_name").value = empName;
         document.getElementById("deped_email").value = empEmail;
 
-        document.getElementById("username").value = "";
-        document.getElementById("password").value = "";
         if (typeof resetCreateAccountUsernameValidation === "function") {
             resetCreateAccountUsernameValidation();
         }
@@ -181,6 +281,16 @@ document.getElementById("accountsTableBody")
 
         const roleSelect = document.getElementById("role_id");
         populateRoleSelect(roleSelect, empType);
+        if (roleSelect && empType) {
+            const defaultRoleVal = empType === "Teaching" ? "2" : (empType === "Non-Teaching" ? "3" : "");
+            if (defaultRoleVal && roleSelect.querySelector(`option[value="${defaultRoleVal}"]`)) {
+                roleSelect.value = defaultRoleVal;
+            }
+        }
+
+        // Auto-suggest username & temporary password immediately (admin can edit or regenerate)
+        applySuggestedUsername(empName);
+        applySuggestedTempPassword(empName);
 
         createAccountDialog.showModal();
     });
@@ -291,6 +401,14 @@ masterFileForm.addEventListener('submit', function (event) {
 
 let masterFileExistingNumbers = new Set();
 let masterFileExistingEmails = new Set();
+let masterFileExistingPlantillas = new Set();
+
+const UPPERCASE_PREVIEW_FIELDS = new Set([
+    'last_name',
+    'first_name',
+    'middle_name',
+    'plantilla_item_number'
+]);
 
 function normalizePersonnelTypeClient(value) {
     const cleaned = String(value ?? '').trim().toLowerCase();
@@ -463,6 +581,9 @@ function validateEmployeeFieldValue(field, rawValue, ctx = {}) {
             if (ctx.existingPlantillas && ctx.existingPlantillas.has(norm)) {
                 return { state: 'invalid', message: 'Plantilla item number already exists in the database.' };
             }
+            if (ctx.duplicateInFilePlantillas && ctx.duplicateInFilePlantillas.has(norm)) {
+                return { state: 'invalid', message: 'Duplicate plantilla item number in this Excel file.' };
+            }
             return { state: 'valid', message: '' };
         }
 
@@ -481,21 +602,46 @@ function validateEmployeeFieldValue(field, rawValue, ctx = {}) {
 
         case 'salary_grade': {
             if (!val) return { state: 'invalid', message: 'Salary grade is required.' };
-            if (!/^[1-9]\d*$/.test(val)) {
-                return { state: 'invalid', message: 'Numbers only — enter a positive whole number (1 or higher).' };
+            if (/^-/.test(val)) {
+                return { state: 'invalid', message: 'Negative numbers are not allowed.' };
+            }
+            if (!/^\d+$/.test(val)) {
+                return { state: 'invalid', message: 'Whole numbers only (1 to 20).' };
+            }
+            const sgNum = Number(val);
+            if (sgNum < 1 || sgNum > 20) {
+                return { state: 'invalid', message: 'Salary grade must be between 1 and 20.' };
             }
             return { state: 'valid', message: 'Looks good' };
         }
 
         case 'step_increment': {
             if (!val) return { state: 'invalid', message: 'Step increment is required.' };
-            if (!/^[1-9]\d*$/.test(val)) {
-                return { state: 'invalid', message: 'Numbers only — enter a positive whole number (1 or higher).' };
+            if (/^-/.test(val)) {
+                return { state: 'invalid', message: 'Negative numbers are not allowed.' };
+            }
+            if (!/^\d+$/.test(val)) {
+                return { state: 'invalid', message: 'Whole numbers only (1 to 5).' };
+            }
+            const stepNum = Number(val);
+            if (stepNum < 1 || stepNum > 5) {
+                return { state: 'invalid', message: 'Step increment must be between 1 and 5.' };
             }
             return { state: 'valid', message: 'Looks good' };
         }
 
         case 'date_original_appointment': {
+            const rule = ctx.dateRule || 'appointment';
+            if (window.PERSYSDateValidator) {
+                const dv = window.PERSYSDateValidator.validateValue(val, rule, {
+                    required: true,
+                    label: 'Original appointment date',
+                    badInput: Boolean(ctx.badInput)
+                });
+                return dv.valid
+                    ? { state: 'valid', message: 'Looks good' }
+                    : { state: 'invalid', message: dv.message };
+            }
             if (!val) return { state: 'invalid', message: 'Original appointment date is required.' };
             if (!isValidIsoDateString(val)) {
                 return { state: 'invalid', message: 'Enter a valid date.' };
@@ -504,6 +650,20 @@ function validateEmployeeFieldValue(field, rawValue, ctx = {}) {
         }
 
         case 'date_last_promotion': {
+            const rule = ctx.dateRule || 'appointment';
+            if (window.PERSYSDateValidator) {
+                const dv = window.PERSYSDateValidator.validateValue(val, rule, {
+                    required: false,
+                    label: 'Last promotion date',
+                    badInput: Boolean(ctx.badInput),
+                    afterDate: ctx.dateOriginal || '',
+                    afterLabel: 'original appointment date'
+                });
+                if (!dv.valid) return { state: 'invalid', message: dv.message };
+                return dv.state === 'valid'
+                    ? { state: 'valid', message: 'Looks good' }
+                    : { state: 'neutral', message: '' };
+            }
             if (!val) return { state: 'neutral', message: '' };
             if (!isValidIsoDateString(val)) {
                 return { state: 'invalid', message: 'Enter a valid date.' };
@@ -545,22 +705,28 @@ function validateMasterFilePreviewTable() {
     const tableRows = Array.from(masterFilePreview.querySelectorAll('tbody tr[data-excel-row]'));
     if (tableRows.length === 0) return;
 
-    // Count occurrences of employee numbers & emails within the uploaded table
+    // Count occurrences of employee numbers, emails & plantilla numbers within the uploaded table
     const numCounts = new Map();
     const emailCounts = new Map();
+    const plantillaCounts = new Map();
     tableRows.forEach(function (tr) {
         const empInput = tr.querySelector('[data-field="employee_number"]');
         const emailInput = tr.querySelector('[data-field="deped_email"]');
+        const plantillaInput = tr.querySelector('[data-field="plantilla_item_number"]');
         const numKey = (empInput ? empInput.value.trim().toLowerCase() : '');
         const emailKey = (emailInput ? emailInput.value.trim().toLowerCase() : '');
+        const plantillaKey = (plantillaInput ? plantillaInput.value.trim().toUpperCase() : '');
         if (numKey) numCounts.set(numKey, (numCounts.get(numKey) || 0) + 1);
         if (emailKey) emailCounts.set(emailKey, (emailCounts.get(emailKey) || 0) + 1);
+        if (plantillaKey) plantillaCounts.set(plantillaKey, (plantillaCounts.get(plantillaKey) || 0) + 1);
     });
 
     const dupNumbers = new Set();
     numCounts.forEach((count, key) => { if (count > 1) dupNumbers.add(key); });
     const dupEmails = new Set();
     emailCounts.forEach((count, key) => { if (count > 1) dupEmails.add(key); });
+    const dupPlantillas = new Set();
+    plantillaCounts.forEach((count, key) => { if (count > 1) dupPlantillas.add(key); });
 
     let validCount = 0;
     let invalidCount = 0;
@@ -579,9 +745,13 @@ function validateMasterFilePreviewTable() {
             const res = validateEmployeeFieldValue(field, input.value, {
                 existingNumbers: masterFileExistingNumbers,
                 existingEmails: masterFileExistingEmails,
+                existingPlantillas: masterFileExistingPlantillas,
                 duplicateInFileNumbers: dupNumbers,
                 duplicateInFileEmails: dupEmails,
+                duplicateInFilePlantillas: dupPlantillas,
                 dateOriginal: origDateVal,
+                dateRule: input.dataset.dateRule || 'appointment',
+                badInput: Boolean(input.validity && input.validity.badInput),
                 expectedPlantillaCode: expectedPlantillaCode
             });
 
@@ -666,6 +836,11 @@ function renderMasterFilePreview(data) {
             ? data.existing_emails.map((v) => String(v).trim().toLowerCase())
             : []
     );
+    masterFileExistingPlantillas = new Set(
+        Array.isArray(data.existing_plantillas)
+            ? data.existing_plantillas.map((v) => String(v).trim().toUpperCase())
+            : []
+    );
 
     let html = `
 
@@ -696,18 +871,18 @@ function renderMasterFilePreview(data) {
                     <tr>
                         <th>#</th>
                         <th>Employee Number</th>
+                        <th>Personnel Type</th>
                         <th>Last Name</th>
                         <th>First Name</th>
                         <th>Middle Name</th>
                         <th>Sex</th>
-                        <th>Plantilla Item Number</th>
+                        <th>Plantilla Number</th>
                         <th>Position</th>
                         <th>Salary Grade</th>
                         <th>Step Increment</th>
-                        <th>Original Appointment</th>
-                        <th>Last Promotion</th>
+                        <th>Date of Original Appointment</th>
+                        <th>Date of Last Promotion</th>
                         <th>DepEd Email</th>
-                        <th>Personnel Type</th>
                         <th>Status</th>
                     </tr>
 
@@ -730,6 +905,10 @@ function renderMasterFilePreview(data) {
             ? row.errors.map(escapeHtml).join('<br>')
             : '';
 
+        const upperLastName   = String(row.last_name || '').trim().toUpperCase();
+        const upperFirstName  = String(row.first_name || '').trim().toUpperCase();
+        const upperMiddleName = String(row.middle_name || '').trim().toUpperCase();
+        const upperPlantilla  = String(row.plantilla_item_number || '').trim().toUpperCase();
 
         html += `
 
@@ -754,35 +933,71 @@ function renderMasterFilePreview(data) {
                 </td>
 
 
-                <!-- Last Name -->
+                <!-- Personnel Type -->
+                <td>
+
+                    <select
+                        class="import-input"
+                        data-field="personnel_type"
+                    >
+                        <option
+                            value=""
+                            ${normalizePersonnelTypeClient(row.personnel_type) === '' ? 'selected' : ''}
+                        >
+                            -- Select --
+                        </option>
+
+                        <option
+                            value="Teaching"
+                            ${normalizePersonnelTypeClient(row.personnel_type) === 'Teaching' ? 'selected' : ''}
+                        >
+                            Teaching
+                        </option>
+
+                        <option
+                            value="Non-Teaching"
+                            ${normalizePersonnelTypeClient(row.personnel_type) === 'Non-Teaching' ? 'selected' : ''}
+                        >
+                            Non-Teaching
+                        </option>
+
+                    </select>
+
+                </td>
+
+
+                <!-- Last Name (Always UPPERCASE) -->
                 <td>
                     <input
                         type="text"
                         class="import-input"
                         data-field="last_name"
-                        value="${escapeHtml(row.last_name)}"
+                        style="text-transform:uppercase;"
+                        value="${escapeHtml(upperLastName)}"
                     >
                 </td>
 
 
-                <!-- First Name -->
+                <!-- First Name (Always UPPERCASE) -->
                 <td>
                     <input
                         type="text"
                         class="import-input"
                         data-field="first_name"
-                        value="${escapeHtml(row.first_name)}"
+                        style="text-transform:uppercase;"
+                        value="${escapeHtml(upperFirstName)}"
                     >
                 </td>
 
 
-                <!-- Middle Name -->
+                <!-- Middle Name (Always UPPERCASE) -->
                 <td>
                     <input
                         type="text"
                         class="import-input"
                         data-field="middle_name"
-                        value="${escapeHtml(row.middle_name)}"
+                        style="text-transform:uppercase;"
+                        value="${escapeHtml(upperMiddleName)}"
                     >
                 </td>
 
@@ -797,14 +1012,14 @@ function renderMasterFilePreview(data) {
                 </td>
 
 
-                <!-- Plantilla Item Number -->
+                <!-- Plantilla Number (Always UPPERCASE) -->
                 <td>
                     <input
                         type="text"
                         class="import-input"
                         data-field="plantilla_item_number"
                         style="text-transform:uppercase;"
-                        value="${escapeHtml(row.plantilla_item_number)}"
+                        value="${escapeHtml(upperPlantilla)}"
                     >
                 </td>
 
@@ -847,23 +1062,27 @@ function renderMasterFilePreview(data) {
                 </td>
 
 
-                <!-- Original Appointment -->
+                <!-- Date of Original Appointment -->
                 <td>
                     <input
                         type="date"
                         class="import-input"
                         data-field="date_original_appointment"
+                        data-date-rule="appointment"
+                        data-date-managed="custom"
                         value="${escapeHtml(row.date_original_appointment || '')}"
                     >
                 </td>
 
 
-                <!-- Last Promotion -->
+                <!-- Date of Last Promotion -->
                 <td>
                     <input
                         type="date"
                         class="import-input"
                         data-field="date_last_promotion"
+                        data-date-rule="appointment"
+                        data-date-managed="custom"
                         value="${escapeHtml(row.date_last_promotion || '')}"
                     >
                 </td>
@@ -877,39 +1096,6 @@ function renderMasterFilePreview(data) {
                         data-field="deped_email"
                         value="${escapeHtml(row.deped_email)}"
                     >
-                </td>
-
-
-                <!-- Personnel Type -->
-                <td>
-
-                    <select
-                        class="import-input"
-                        data-field="personnel_type"
-                    >
-                        <option
-                            value=""
-                            ${normalizePersonnelTypeClient(row.personnel_type) === '' ? 'selected' : ''}
-                        >
-                            -- Select --
-                        </option>
-
-                        <option
-                            value="Teaching"
-                            ${normalizePersonnelTypeClient(row.personnel_type) === 'Teaching' ? 'selected' : ''}
-                        >
-                            Teaching
-                        </option>
-
-                        <option
-                            value="Non-Teaching"
-                            ${normalizePersonnelTypeClient(row.personnel_type) === 'Non-Teaching' ? 'selected' : ''}
-                        >
-                            Non-Teaching
-                        </option>
-
-                    </select>
-
                 </td>
 
 
@@ -965,18 +1151,37 @@ function renderMasterFilePreview(data) {
     validateMasterFilePreviewTable();
 }
 
-// Live validation as admin edits any field inside the Master File Preview table
+// Live validation + automatic UPPERCASE enforcement as admin edits any field in Master File Preview
 if (masterFilePreview) {
     masterFilePreview.addEventListener('input', function (event) {
-        if (event.target && event.target.matches('[data-field]')) {
+        const el = event.target;
+        if (el && el.matches('[data-field]')) {
+            if (UPPERCASE_PREVIEW_FIELDS.has(el.dataset.field) && el.value !== el.value.toUpperCase()) {
+                const start = el.selectionStart;
+                const end = el.selectionEnd;
+                el.value = el.value.toUpperCase();
+                if (typeof start === 'number' && typeof end === 'number') {
+                    try { el.setSelectionRange(start, end); } catch (_) {}
+                }
+            }
             validateMasterFilePreviewTable();
         }
     });
     masterFilePreview.addEventListener('change', function (event) {
-        if (event.target && event.target.matches('[data-field]')) {
+        const el = event.target;
+        if (el && el.matches('[data-field]')) {
+            if (UPPERCASE_PREVIEW_FIELDS.has(el.dataset.field)) {
+                el.value = el.value.toUpperCase();
+            }
             validateMasterFilePreviewTable();
         }
     });
+    masterFilePreview.addEventListener('blur', function (event) {
+        const el = event.target;
+        if (el && el.matches('[data-field]')) {
+            validateMasterFilePreviewTable();
+        }
+    }, true);
 }
 
 function collectMasterFileData() {
@@ -1003,8 +1208,11 @@ function collectMasterFileData() {
         inputs.forEach(function (input) {
 
             const field = input.dataset.field;
-
-            row[field] = input.value.trim();
+            let val = input.value.trim();
+            if (UPPERCASE_PREVIEW_FIELDS.has(field)) {
+                val = val.toUpperCase();
+            }
+            row[field] = val;
 
         });
 
@@ -1347,16 +1555,15 @@ async function loadEmployeeRecords() {
 
     const data = result.data;
 
-    renderPersonnelTable(
-      data.teaching,
-      "teachingTableBody",
-      "No teaching employee records found."
-    );
+    const combinedEmployees = [
+      ...(Array.isArray(data.teaching) ? data.teaching : []),
+      ...(Array.isArray(data.non_teaching) ? data.non_teaching : [])
+    ];
 
     renderPersonnelTable(
-      data.non_teaching,
-      "nonTeachingTableBody",
-      "No non-teaching employee records found."
+      combinedEmployees,
+      "employeesTableBody",
+      "No employee records found."
     );
 
     renderAccountsTable(data.accounts);
@@ -1364,8 +1571,7 @@ async function loadEmployeeRecords() {
   } catch (error) {
     console.error("Employee records error:", error);
 
-    showTableMessage("teachingTableBody", 11, "Unable to load records.");
-    showTableMessage("nonTeachingTableBody", 11, "Unable to load records.");
+    showTableMessage("employeesTableBody", 14, "Unable to load records.");
     showTableMessage("accountsTableBody", 6, "Unable to load records.");
   }
 }
@@ -1376,25 +1582,16 @@ async function loadEmployeeRecords() {
    ========================================================= */
 
 const employeeTableState = {
-    teaching: {
+    employees: {
         records: [],
         page: 1,
         perPage: 5,
-        tbodyId: "teachingTableBody",
-        paginationId: "teachingPagination",
-        emptyMessage: "No teaching employee records found.",
+        tbodyId: "employeesTableBody",
+        paginationId: "employeesPagination",
+        emptyMessage: "No employee records found.",
         sortField: null,
-        sortDir: null
-    },
-    nonTeaching: {
-        records: [],
-        page: 1,
-        perPage: 5,
-        tbodyId: "nonTeachingTableBody",
-        paginationId: "nonTeachingPagination",
-        emptyMessage: "No non-teaching employee records found.",
-        sortField: null,
-        sortDir: null
+        sortDir: null,
+        filterPersonnelType: "all"
     },
     accounts: {
         records: [],
@@ -1410,12 +1607,14 @@ const employeeTableState = {
     }
 };
 
-let activeEmployeePanelKey = "teaching";
+let activeEmployeePanelKey = "employees";
 
 // Sortable column definitions per sub-tab
-// Teaching & Non-Teaching exclude: First Name, Middle Name, DepEd Email
 const PERSONNEL_SORT_COLUMNS = [
+    { field: "employee_number",           label: "Employee Number",              kind: "text" },
+    { field: "personnel_type",            label: "Personnel Type",               kind: "text" },
     { field: "last_name",                 label: "Last Name",                    kind: "text" },
+    { field: "sex",                       label: "Sex",                          kind: "text" },
     { field: "plantilla_item_number",     label: "Plantilla Number",             kind: "text" },
     { field: "position",                  label: "Position",                     kind: "text" },
     { field: "salary_grade",              label: "Salary Grade",                 kind: "number" },
@@ -1515,12 +1714,15 @@ function renderSortDropdownMenu() {
 }
 
 window.syncPersonnelFilterToolbarForPanel = function (rawPanelName) {
-    if (rawPanelName === "teaching") {
-        activeEmployeePanelKey = "teaching";
-    } else if (rawPanelName === "non-teaching" || rawPanelName === "nonTeaching") {
-        activeEmployeePanelKey = "nonTeaching";
-    } else if (rawPanelName === "accounts") {
+    if (rawPanelName === "accounts") {
         activeEmployeePanelKey = "accounts";
+    } else {
+        activeEmployeePanelKey = "employees";
+    }
+
+    const empFiltersEl = document.getElementById("employeesExtraFilters");
+    if (empFiltersEl) {
+        empFiltersEl.hidden = activeEmployeePanelKey !== "employees";
     }
 
     const extraFiltersEl = document.getElementById("accountsExtraFilters");
@@ -1541,6 +1743,8 @@ window.syncPersonnelFilterToolbarForPanel = function (rawPanelName) {
 (function wirePersonnelFilterDropdowns() {
     const sortWrap = document.getElementById("empSortFilterWrap");
     const sortBtn  = document.getElementById("btnFilter");
+    const empTypeWrap = document.getElementById("empTypeFilterWrap");
+    const empTypeBtn  = document.getElementById("empTypeFilterBtn");
     const typeWrap = document.getElementById("accTypeFilterWrap");
     const typeBtn  = document.getElementById("accTypeFilterBtn");
     const statWrap = document.getElementById("accStatusFilterWrap");
@@ -1565,6 +1769,11 @@ window.syncPersonnelFilterToolbarForPanel = function (rawPanelName) {
         toggleWrap(sortWrap, sortBtn);
     });
 
+    empTypeBtn?.addEventListener("click", function (e) {
+        e.stopPropagation();
+        toggleWrap(empTypeWrap, empTypeBtn);
+    });
+
     typeBtn?.addEventListener("click", function (e) {
         e.stopPropagation();
         toggleWrap(typeWrap, typeBtn);
@@ -1573,6 +1782,29 @@ window.syncPersonnelFilterToolbarForPanel = function (rawPanelName) {
     statBtn?.addEventListener("click", function (e) {
         e.stopPropagation();
         toggleWrap(statWrap, statBtn);
+    });
+
+    // Wire Unified Employees Personnel Type filter (All / Teaching / Non-Teaching)
+    document.querySelectorAll("#empTypeDropdownPanel [data-emp-type]").forEach(function (btn) {
+        btn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            const val = btn.getAttribute("data-emp-type") || "all";
+            employeeTableState.employees.filterPersonnelType = val;
+            employeeTableState.employees.page = 1;
+
+            document.querySelectorAll("#empTypeDropdownPanel [data-emp-type]").forEach(function (b) {
+                b.classList.toggle("is-active", b === btn);
+            });
+
+            const txtEl = document.getElementById("empTypeFilterText");
+            if (txtEl) {
+                txtEl.textContent = val === "all" ? "Type: All" : `Type: ${val}`;
+            }
+
+            empTypeWrap?.classList.remove("is-open");
+            empTypeBtn?.setAttribute("aria-expanded", "false");
+            renderEmployeePage("employees");
+        });
     });
 
     // Wire Accounts Personnel Type options
@@ -1632,16 +1864,12 @@ window.syncPersonnelFilterToolbarForPanel = function (rawPanelName) {
 })();
 
 function renderPersonnelTable(employees, tableBodyId, emptyMessage) {
-    const type = tableBodyId === "teachingTableBody"
-        ? "teaching"
-        : "nonTeaching";
-
-    const state = employeeTableState[type];
+    const state = employeeTableState.employees;
 
     state.records = Array.isArray(employees) ? employees : [];
     state.emptyMessage = emptyMessage;
 
-    renderEmployeePage(type);
+    renderEmployeePage("employees");
 }
 
 function renderAccountsTable(employees) {
@@ -1667,13 +1895,14 @@ function getFilteredEmployeeRecords(type) {
 
         const accountStatus = getAccountStatusLabel(employee);
 
-        // Accounts-only filters: Personnel Type & Account Status
-        if (type === "accounts") {
-            const pTypeFilter = state.filterPersonnelType || "all";
-            if (pTypeFilter !== "all" && String(employee.personnel_type || "") !== pTypeFilter) {
-                return false;
-            }
+        // Personnel Type filter (applies to both unified Employees and Accounts panels)
+        const pTypeFilter = state.filterPersonnelType || "all";
+        if (pTypeFilter !== "all" && String(employee.personnel_type || "") !== pTypeFilter) {
+            return false;
+        }
 
+        // Accounts-only filter: Account Status
+        if (type === "accounts") {
             const statusFilter = state.filterAccountStatus || "all";
             if (statusFilter !== "all" && accountStatus !== statusFilter) {
                 return false;
@@ -1690,6 +1919,7 @@ function getFilteredEmployeeRecords(type) {
             employee.last_name,
             employee.first_name,
             employee.middle_name,
+            employee.sex,
             employee.plantilla_item_number,
             employee.position,
             employee.salary_grade,
@@ -1810,7 +2040,7 @@ function renderEmployeePage(type) {
 
         showTableMessage(
             state.tbodyId,
-            type === "accounts" ? 6 : 11,
+            type === "accounts" ? 6 : 14,
             searchTerm
                 ? "No matching employee records found."
                 : state.emptyMessage
@@ -1832,10 +2062,32 @@ function renderEmployeePage(type) {
 function appendPersonnelRow(tbody, employee) {
     const tr = document.createElement("tr");
 
-    const values = [
+    // 1. Employee Number
+    const empNumTd = document.createElement("td");
+    empNumTd.textContent = employee.employee_number ?? "";
+    tr.appendChild(empNumTd);
+
+    // 2. Personnel Type pill badge (Teaching / Non-Teaching)
+    const typeTd = document.createElement("td");
+    const typeVal = String(employee.personnel_type || "").trim();
+    const typeBadge = document.createElement("span");
+    typeBadge.className = "emp-type-badge " + (
+        typeVal.toLowerCase() === "non-teaching"
+            ? "emp-type-badge--non-teaching"
+            : "emp-type-badge--teaching"
+    );
+    typeBadge.textContent = typeVal || "—";
+    typeTd.appendChild(typeBadge);
+    tr.appendChild(typeTd);
+
+    // 3–13. Last Name, First Name, Middle Name, Sex, Plantilla Number, Position,
+    //       Salary Grade, Step Increment, Original Appointment, Last Promotion, DepEd Email
+    //       (preserving exact stored casing)
+    const remainingValues = [
         employee.last_name,
         employee.first_name,
         employee.middle_name,
+        employee.sex,
         employee.plantilla_item_number,
         employee.position,
         employee.salary_grade,
@@ -1845,13 +2097,13 @@ function appendPersonnelRow(tbody, employee) {
         employee.deped_email
     ];
 
-    values.forEach(function (value) {
+    remainingValues.forEach(function (value) {
         const td = document.createElement("td");
         td.textContent = value ?? "";
         tr.appendChild(td);
     });
 
-    // Edit Employee action
+    // 14. Edit Employee action
     const actionCell = document.createElement("td");
     const editButton = document.createElement("button");
 
@@ -2154,8 +2406,7 @@ function getExistingEmployeeSets(excludeEmployeeId) {
   const plantillas = new Set();
   const excludeId = excludeEmployeeId ? String(excludeEmployeeId) : '';
   const all = [
-    ...(employeeTableState?.teaching?.records || []),
-    ...(employeeTableState?.nonTeaching?.records || []),
+    ...(employeeTableState?.employees?.records || []),
     ...(employeeTableState?.accounts?.records || [])
   ];
   all.forEach(function (rec) {
@@ -2179,6 +2430,8 @@ function validateEmployeeFormControl(form, el) {
 
   const res = validateEmployeeFieldValue(el.name, el.value, {
     dateOriginal: origInput ? origInput.value.trim() : '',
+    dateRule: el.dataset.dateRule || (form.id === 'editEmployeeForm' ? 'appointment_edit' : 'appointment'),
+    badInput: Boolean(el.validity && el.validity.badInput),
     expectedPlantillaCode: matchedPos ? String(matchedPos.plantilla_code || '') : '',
     existingNumbers: existingSets.numbers,
     existingEmails: existingSets.emails,
@@ -3029,43 +3282,32 @@ function openEditEmployee(employee) {
     editEmployeeDialog.showModal();
 }
 
-// Event delegation supports pagination and search.
-["teachingTableBody", "nonTeachingTableBody"].forEach(
-    function (tableBodyId) {
+// Event delegation supports pagination and search on the unified Employees table.
+document.getElementById("employeesTableBody")
+    ?.addEventListener("click", function (event) {
 
-        document.getElementById(tableBodyId)
-            ?.addEventListener("click", function (event) {
+        const button =
+            event.target.closest(".openEditEmployeeBtn");
 
-                const button =
-                    event.target.closest(".openEditEmployeeBtn");
+        if (!button) return;
 
-                if (!button) return;
+        const employeeId = button.dataset.employeeId;
 
-                const employeeId = button.dataset.employeeId;
+        const employee = (employeeTableState.employees.records || []).find(function (record) {
+            return String(record.employee_id) === String(employeeId);
+        });
 
-                // Find the record from the loaded employee data.
-                const allEmployees = [
-                    ...employeeTableState.teaching.records,
-                    ...employeeTableState.nonTeaching.records
-                ];
+        if (!employee) {
+            showMasterFileNotification(
+                "error",
+                "Employee Not Found",
+                "The selected employee record could not be found."
+            );
+            return;
+        }
 
-                const employee = allEmployees.find(function (record) {
-                    return String(record.employee_id) === String(employeeId);
-                });
-
-                if (!employee) {
-                    showMasterFileNotification(
-                        "error",
-                        "Employee Not Found",
-                        "The selected employee record could not be found."
-                    );
-                    return;
-                }
-
-                openEditEmployee(employee);
-            });
-    }
-);
+        openEditEmployee(employee);
+    });
 
 document.getElementById("closeEditEmployee")
     ?.addEventListener("click", function () {

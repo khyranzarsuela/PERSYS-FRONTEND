@@ -55,6 +55,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         setText("profileLastName", profile.last_name);
         setText("profileFirstName", profile.first_name);
         setText("profileMiddleName", profile.middle_name);
+        setText("profileSex", profile.sex);
 
         // Employee Information
         setText("profilePlantillaItem", profile.plantilla_item_number);
@@ -379,13 +380,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         syncModalMediaPreviews();
     });
 
-    const profilePasswordMeter = window.PERSYSPasswordHelper
-        ? window.PERSYSPasswordHelper.attach({
-              passwordInput: byId("ep_new_password"),
-              confirmInput: byId("ep_confirm_password")
-          })
-        : null;
-
     function showModalNotice(type, message) {
         if (!noticeEl) return;
         noticeEl.textContent = message;
@@ -518,12 +512,40 @@ document.addEventListener("DOMContentLoaded", async () => {
                 }
                 break;
             }
-            case "salary_grade":
-            case "step_increment":
-                if (!val) err = (el.name === "salary_grade" ? "Salary Grade" : "Step Increment") + " is required.";
-                else if (!/^[1-9]\d*$/.test(val)) err = "Enter a positive whole number (1 or higher).";
-                else state = "valid";
+            case "salary_grade": {
+                if (!val) {
+                    err = "Salary Grade is required.";
+                } else if (/^-/.test(val)) {
+                    err = "Negative numbers are not allowed.";
+                } else if (!/^\d+$/.test(val)) {
+                    err = "Whole numbers only (1 to 20).";
+                } else {
+                    const num = Number(val);
+                    if (num < 1 || num > 20) {
+                        err = "Salary Grade must be between 1 and 20.";
+                    } else {
+                        state = "valid";
+                    }
+                }
                 break;
+            }
+            case "step_increment": {
+                if (!val) {
+                    err = "Step Increment is required.";
+                } else if (/^-/.test(val)) {
+                    err = "Negative numbers are not allowed.";
+                } else if (!/^\d+$/.test(val)) {
+                    err = "Whole numbers only (1 to 5).";
+                } else {
+                    const num = Number(val);
+                    if (num < 1 || num > 5) {
+                        err = "Step Increment must be between 1 and 5.";
+                    } else {
+                        state = "valid";
+                    }
+                }
+                break;
+            }
             case "date_original_appointment":
                 if (!val) err = "Date of Original Appointment is required.";
                 else state = "valid";
@@ -669,9 +691,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             "ep_account_status",
             p.is_active === 0 || p.is_active === "0" ? "Inactive" : "Active"
         );
-        setVal("ep_new_password", "");
-        setVal("ep_confirm_password", "");
-        if (profilePasswordMeter) profilePasswordMeter.reset();
 
         // If Principal has PRINCIPAL_PROFILE_MEDIA_ONLY=true, only Profile Picture & Banner uploads are active
         const flags = window.PERSYSAdminGuard?.getPrincipalFeatures?.() || {};
@@ -681,7 +700,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             "ep_employee_number", "ep_personnel_type", "ep_plantilla",
             "ep_position_id", "ep_salary_grade", "ep_step_increment",
             "ep_date_orig", "ep_date_promo",
-            "ep_username", "ep_deped_email", "ep_new_password", "ep_confirm_password"
+            "ep_username", "ep_deped_email"
         ];
         nonMediaIds.forEach((id) => {
             const el = byId(id);
@@ -803,28 +822,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (!validateAllProfileFields()) {
             return;
-        }
-
-        const newPass = byId("ep_new_password")?.value ?? "";
-        const confirmPass = byId("ep_confirm_password")?.value ?? "";
-
-        if (newPass !== "" || confirmPass !== "") {
-            if (newPass.length < 6) {
-                showModalNotice(
-                    "error",
-                    "New Password must be at least 6 characters long."
-                );
-                byId("ep_new_password")?.focus();
-                return;
-            }
-            if (newPass !== confirmPass) {
-                showModalNotice(
-                    "error",
-                    "New Password and Confirm New Password do not match."
-                );
-                byId("ep_confirm_password")?.focus();
-                return;
-            }
         }
 
         const formData = new FormData(editForm);

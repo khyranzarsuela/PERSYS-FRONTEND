@@ -94,15 +94,9 @@
             <!-- Sub-menu -->
             <ul class="employees-submenu" id="employeesSubmenu" role="menu">
               <li role="none">
-                <button type="button" class="submenu-item is-active" id="btnTeaching" role="menuitem"
-                  aria-pressed="true" data-panel="teaching">
-                  Teaching Employees
-                </button>
-              </li>
-              <li role="none">
-                <button type="button" class="submenu-item" id="btnNonTeaching" role="menuitem" aria-pressed="false"
-                  data-panel="non-teaching">
-                  Non-Teaching Employees
+                <button type="button" class="submenu-item is-active" id="btnEmployees" role="menuitem"
+                  aria-pressed="true" data-panel="employees">
+                  Employees
                 </button>
               </li>
               <li role="none">
@@ -297,6 +291,30 @@
             <div class="emp-dropdown-panel" id="empSortDropdownPanel" role="menu" aria-label="Sort columns"></div>
           </div>
 
+          <!-- Employees-only Filter Dropdown (Personnel Type: All / Teaching / Non-Teaching) -->
+          <div class="employees-extra-filters" id="employeesExtraFilters">
+            <div class="emp-filter-wrap" id="empTypeFilterWrap">
+              <button type="button" class="btn-filter btn-filter--sub" id="empTypeFilterBtn" aria-expanded="false" aria-haspopup="true">
+                <span id="empTypeFilterText">Type: All</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+              <div class="emp-dropdown-panel" id="empTypeDropdownPanel" role="menu" aria-label="Filter employees by personnel type">
+                <div class="emp-dropdown-header">Personnel Type</div>
+                <button type="button" class="emp-sort-item is-active" data-emp-type="all" role="menuitem">
+                  <span>All Personnel</span>
+                </button>
+                <button type="button" class="emp-sort-item" data-emp-type="Teaching" role="menuitem">
+                  <span>Teaching</span>
+                </button>
+                <button type="button" class="emp-sort-item" data-emp-type="Non-Teaching" role="menuitem">
+                  <span>Non-Teaching</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
           <!-- Accounts-only Filter Dropdowns (Personnel Type & Account Status) -->
           <div class="accounts-extra-filters" id="accountsExtraFilters" hidden>
             <!-- Personnel Type: All / Teaching / Non-Teaching -->
@@ -455,16 +473,19 @@
         <!-- Records Card -->
         <div class="records-card">
 
-          <!-- Teaching panel (shown by default) -->
-          <div class="emp-panel is-active" id="panel-teaching">
-            <h2 class="records-title">Teaching Employee Records</h2>
+          <!-- Unified Employees panel (Teaching + Non-Teaching combined, shown by default) -->
+          <div class="emp-panel is-active" id="panel-employees">
+            <h2 class="records-title">Employee Records</h2>
             <div class="table-scroll-wrap">
-              <table class="emp-table" aria-label="Teaching employee records">
+              <table class="emp-table" aria-label="Employee records">
                 <thead>
                   <tr>
+                    <th>Employee Number</th>
+                    <th>Personnel Type</th>
                     <th>Last Name</th>
                     <th>First Name</th>
                     <th>Middle Name</th>
+                    <th>Sex</th>
                     <th>Plantilla Number</th>
                     <th>Position</th>
                     <th>Salary Grade</th>
@@ -475,11 +496,14 @@
                     <th>Action</th>
                   </tr>
                 </thead>
-                <tbody id="teachingTableBody">
+                <tbody id="employeesTableBody">
                   <tr class="skel-row" aria-hidden="true">
+                    <td><span class="skel skel-cell" style="width:72%"></span></td>
+                    <td><span class="skel skel-badge" style="width:74px"></span></td>
                     <td><span class="skel skel-cell" style="width:75%"></span></td>
                     <td><span class="skel skel-cell" style="width:75%"></span></td>
                     <td><span class="skel skel-cell" style="width:65%"></span></td>
+                    <td><span class="skel skel-cell" style="width:50%"></span></td>
                     <td><span class="skel skel-cell" style="width:85%"></span></td>
                     <td><span class="skel skel-cell" style="width:70%"></span></td>
                     <td><span class="skel skel-cell" style="width:45%"></span></td>
@@ -491,8 +515,11 @@
                   </tr>
                   <tr class="skel-row" aria-hidden="true">
                     <td><span class="skel skel-cell" style="width:70%"></span></td>
+                    <td><span class="skel skel-badge" style="width:78px"></span></td>
+                    <td><span class="skel skel-cell" style="width:70%"></span></td>
                     <td><span class="skel skel-cell" style="width:80%"></span></td>
                     <td><span class="skel skel-cell" style="width:60%"></span></td>
+                    <td><span class="skel skel-cell" style="width:50%"></span></td>
                     <td><span class="skel skel-cell" style="width:82%"></span></td>
                     <td><span class="skel skel-cell" style="width:76%"></span></td>
                     <td><span class="skel skel-cell" style="width:45%"></span></td>
@@ -503,9 +530,12 @@
                     <td><span class="skel skel-btn" style="width:56px;height:28px"></span></td>
                   </tr>
                   <tr class="skel-row" aria-hidden="true">
+                    <td><span class="skel skel-cell" style="width:74%"></span></td>
+                    <td><span class="skel skel-badge" style="width:74px"></span></td>
                     <td><span class="skel skel-cell" style="width:78%"></span></td>
                     <td><span class="skel skel-cell" style="width:72%"></span></td>
                     <td><span class="skel skel-cell" style="width:68%"></span></td>
+                    <td><span class="skel skel-cell" style="width:50%"></span></td>
                     <td><span class="skel skel-cell" style="width:80%"></span></td>
                     <td><span class="skel skel-cell" style="width:74%"></span></td>
                     <td><span class="skel skel-cell" style="width:45%"></span></td>
@@ -519,61 +549,7 @@
               </table>
             </div>
             <!--Pagination-->
-            <div id="teachingPagination" class="employee-pagination"></div>
-          </div>
-
-          <!-- Non-Teaching panel (hidden by default) -->
-          <div class="emp-panel" id="panel-non-teaching">
-            <h2 class="records-title">Non-Teaching Employee Records</h2>
-            <div class="table-scroll-wrap">
-              <table class="emp-table" aria-label="Non-teaching employee records">
-                <thead>
-                  <tr>
-                    <th>Last Name</th>
-                    <th>First Name</th>
-                    <th>Middle Name</th>
-                    <th>Plantilla Number</th>
-                    <th>Position</th>
-                    <th>Salary Grade</th>
-                    <th>Step Increment</th>
-                    <th>Date of Original Appointment</th>
-                    <th>Date of Last Promotion</th>
-                    <th>DepEd Email</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody id="nonTeachingTableBody">
-                  <tr class="skel-row" aria-hidden="true">
-                    <td><span class="skel skel-cell" style="width:75%"></span></td>
-                    <td><span class="skel skel-cell" style="width:75%"></span></td>
-                    <td><span class="skel skel-cell" style="width:65%"></span></td>
-                    <td><span class="skel skel-cell" style="width:85%"></span></td>
-                    <td><span class="skel skel-cell" style="width:70%"></span></td>
-                    <td><span class="skel skel-cell" style="width:45%"></span></td>
-                    <td><span class="skel skel-cell" style="width:40%"></span></td>
-                    <td><span class="skel skel-cell" style="width:75%"></span></td>
-                    <td><span class="skel skel-cell" style="width:75%"></span></td>
-                    <td><span class="skel skel-cell" style="width:90%"></span></td>
-                    <td><span class="skel skel-btn" style="width:56px;height:28px"></span></td>
-                  </tr>
-                  <tr class="skel-row" aria-hidden="true">
-                    <td><span class="skel skel-cell" style="width:70%"></span></td>
-                    <td><span class="skel skel-cell" style="width:80%"></span></td>
-                    <td><span class="skel skel-cell" style="width:60%"></span></td>
-                    <td><span class="skel skel-cell" style="width:82%"></span></td>
-                    <td><span class="skel skel-cell" style="width:76%"></span></td>
-                    <td><span class="skel skel-cell" style="width:45%"></span></td>
-                    <td><span class="skel skel-cell" style="width:40%"></span></td>
-                    <td><span class="skel skel-cell" style="width:72%"></span></td>
-                    <td><span class="skel skel-cell" style="width:72%"></span></td>
-                    <td><span class="skel skel-cell" style="width:85%"></span></td>
-                    <td><span class="skel skel-btn" style="width:56px;height:28px"></span></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <!--Pagination-->
-            <div id="nonTeachingPagination" class="employee-pagination"></div>
+            <div id="employeesPagination" class="employee-pagination"></div>
           </div>
 
           <div class="emp-panel" id="panel-accounts">
@@ -671,12 +647,18 @@
                     <!-- ACCOUNT CREDENTIALS -->
                     <section class="create-account-section">
 
-                      <h3>Account Credentials</h3>
-
-                      <p class="create-account-section-note">
-                        Choose the account role and provide the
-                        employee's initial login credentials.
-                      </p>
+                      <div class="create-account-section-head">
+                        <div>
+                          <h3>Account Credentials</h3>
+                          <p class="create-account-section-note">
+                            Choose the account role and review or customize the suggested login credentials.
+                          </p>
+                        </div>
+                        <button type="button" id="btnSuggestCredentials" class="btn-suggest-creds"
+                          title="Generate a new suggested username and temporary password">
+                          &#8635; Suggest New
+                        </button>
+                      </div>
 
                       <div class="create-account-grid">
 
@@ -694,18 +676,26 @@
                         </div>
 
                         <div class="create-account-field">
-                          <label for="username">
-                            Username <span aria-hidden="true">*</span>
-                          </label>
+                          <div class="create-account-label-row">
+                            <label for="username">
+                              Username <span aria-hidden="true">*</span>
+                            </label>
+                            <button type="button" id="btnSuggestUsername" class="btn-suggest-inline"
+                              title="Suggest another username">&#8635; Suggest</button>
+                          </div>
 
                           <input type="text" id="username" name="username" placeholder="Enter username"
                             autocomplete="off" required>
                         </div>
 
                         <div class="create-account-field create-account-full">
-                          <label for="password">
-                            Temporary Password <span aria-hidden="true">*</span>
-                          </label>
+                          <div class="create-account-label-row">
+                            <label for="password">
+                              Temporary Password <span aria-hidden="true">*</span>
+                            </label>
+                            <button type="button" id="btnSuggestPassword" class="btn-suggest-inline"
+                              title="Suggest another temporary password">&#8635; Suggest</button>
+                          </div>
 
                           <div class="create-account-password-wrapper">
 
@@ -988,22 +978,22 @@
 
           <div class="add-emp-field">
             <label for="ee_salary_grade">Salary Grade *</label>
-            <input type="text" inputmode="numeric" id="ee_salary_grade" name="salary_grade" placeholder="e.g. 11" required autocomplete="off">
+            <input type="text" inputmode="numeric" id="ee_salary_grade" name="salary_grade" placeholder="1–20" required autocomplete="off">
           </div>
 
           <div class="add-emp-field">
             <label for="ee_step_increment">Step Increment *</label>
-            <input type="text" inputmode="numeric" id="ee_step_increment" name="step_increment" placeholder="e.g. 1" required autocomplete="off">
+            <input type="text" inputmode="numeric" id="ee_step_increment" name="step_increment" placeholder="1–5" required autocomplete="off">
           </div>
 
           <div class="add-emp-field">
             <label for="ee_date_orig">Date of Original Appointment *</label>
-            <input type="date" id="ee_date_orig" name="date_original_appointment" required>
+            <input type="date" id="ee_date_orig" name="date_original_appointment" data-date-rule="appointment_edit" data-date-managed="custom" required>
           </div>
 
           <div class="add-emp-field">
             <label for="ee_date_promo">Date of Last Promotion</label>
-            <input type="date" id="ee_date_promo" name="date_last_promotion">
+            <input type="date" id="ee_date_promo" name="date_last_promotion" data-date-rule="appointment_edit" data-date-after="#ee_date_orig" data-date-managed="custom">
           </div>
 
           <div class="add-emp-field full-width">
@@ -1123,28 +1113,28 @@
                 <label for="ae_salary_grade">
                   Salary Grade *
                 </label>
-                <input type="text" inputmode="numeric" id="ae_salary_grade" name="salary_grade" placeholder="e.g. 11" required autocomplete="off">
+                <input type="text" inputmode="numeric" id="ae_salary_grade" name="salary_grade" placeholder="1–20" required autocomplete="off">
               </div>
 
               <div class="add-emp-field">
                 <label for="ae_step_increment">
                   Step Increment *
                 </label>
-                <input type="text" inputmode="numeric" id="ae_step_increment" name="step_increment" placeholder="e.g. 1" required autocomplete="off">
+                <input type="text" inputmode="numeric" id="ae_step_increment" name="step_increment" placeholder="1–5" required autocomplete="off">
               </div>
 
               <div class="add-emp-field">
                 <label for="ae_date_orig">
                   Date of Original Appointment *
                 </label>
-                <input type="date" id="ae_date_orig" name="date_original_appointment" required>
+                <input type="date" id="ae_date_orig" name="date_original_appointment" data-date-rule="appointment" data-date-managed="custom" required>
               </div>
 
               <div class="add-emp-field">
                 <label for="ae_date_promo">
                   Date of Last Promotion
                 </label>
-                <input type="date" id="ae_date_promo" name="date_last_promotion">
+                <input type="date" id="ae_date_promo" name="date_last_promotion" data-date-rule="appointment" data-date-after="#ae_date_orig" data-date-managed="custom">
               </div>
 
             </div>
@@ -1285,6 +1275,7 @@
   <script src="../../scripts/apiErrorHandler.js"></script>
   <script src="../../scripts/passwordStrength.js"></script>
   <script src="../../scripts/adminEmployees.js"></script>
+  <script src="../../scripts/dateValidator.js"></script>
   <script src="../../scripts/settings.js"></script>
 
   <!-- ============================================================

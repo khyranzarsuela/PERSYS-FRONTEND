@@ -659,6 +659,28 @@
       color: #6b7280;
     }
 
+    .dash-edit-emp-field input.is-field-valid {
+      border-color: #16a34a !important;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
+    }
+
+    .dash-edit-emp-field input.is-field-invalid {
+      border-color: #dc2626 !important;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+    }
+
+    .dash-field-err {
+      display: block;
+      margin-top: 3px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #dc2626;
+    }
+
+    html[data-theme="dark"] .dash-field-err {
+      color: #fca5a5;
+    }
+
     .dash-edit-emp-footer {
       display: flex;
       align-items: center;
@@ -2676,22 +2698,22 @@
 
             <div class="dash-edit-emp-field">
               <label for="dash_ee_salary_grade">Salary Grade *</label>
-              <input type="number" id="dash_ee_salary_grade" name="salary_grade" min="1" step="1" required />
+              <input type="text" inputmode="numeric" id="dash_ee_salary_grade" name="salary_grade" placeholder="1–20" required autocomplete="off" />
             </div>
 
             <div class="dash-edit-emp-field">
               <label for="dash_ee_step_increment">Step Increment *</label>
-              <input type="number" id="dash_ee_step_increment" name="step_increment" min="1" step="1" required />
+              <input type="text" inputmode="numeric" id="dash_ee_step_increment" name="step_increment" placeholder="1–5" required autocomplete="off" />
             </div>
 
             <div class="dash-edit-emp-field">
               <label for="dash_ee_date_orig">Date of Original Appointment *</label>
-              <input type="date" id="dash_ee_date_orig" name="date_original_appointment" required />
+              <input type="date" id="dash_ee_date_orig" name="date_original_appointment" data-date-rule="appointment_edit" required />
             </div>
 
             <div class="dash-edit-emp-field">
               <label for="dash_ee_date_promo">Date of Last Promotion</label>
-              <input type="date" id="dash_ee_date_promo" name="date_last_promotion" />
+              <input type="date" id="dash_ee_date_promo" name="date_last_promotion" data-date-rule="appointment_edit" data-date-after="#dash_ee_date_orig" />
             </div>
 
             <div class="dash-edit-emp-field full-width">
@@ -2742,6 +2764,7 @@
   <script src="../../scripts/apiErrorHandler.js"></script>
   <script src="../../scripts/globalCalendar.js"></script>
   <script src="../../scripts/adminDashboard.js"></script>
+  <script src="../../scripts/dateValidator.js"></script>
   <script src="../../scripts/settings.js"></script>
   <script src="../../scripts/switchAccount.js"></script>
 </body>

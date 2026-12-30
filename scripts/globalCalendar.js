@@ -222,6 +222,8 @@
               type="date"
               class="persys-gcal-date-picker"
               data-gcal-date-picker
+              data-date-rule="filter"
+              data-date-inline="none"
               aria-label="Filter calendar by date"
               title="Select a date to view its full month"
             />

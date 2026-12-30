@@ -1644,14 +1644,14 @@
                     Start Date
                     <span id="pLeaveStartDateOptionalHint" style="display:none;font-weight:500;opacity:0.75;">(Optional)</span>
                   </label>
-                  <input type="date" id="pLeaveStartDate" required />
+                  <input type="date" id="pLeaveStartDate" data-date-rule="leave" required />
                 </div>
                 <div class="p-lr-form-field">
                   <label for="pLeaveEndDate">
                     End Date
                     <span id="pLeaveEndDateOptionalHint" style="display:none;font-weight:500;opacity:0.75;">(Optional)</span>
                   </label>
-                  <input type="date" id="pLeaveEndDate" required />
+                  <input type="date" id="pLeaveEndDate" data-date-rule="leave" data-date-after="#pLeaveStartDate" required />
                 </div>
                 <div class="p-lr-form-field full-span">
                   <label for="pLeaveTotalDays">Total Leave Days (Working Days)</label>
@@ -1917,6 +1917,7 @@
   <script src="../../scripts/liveSync.js"></script>
   <script src="../../scripts/apiErrorHandler.js"></script>
   <script src="../../scripts/adminTransactions.js"></script>
+  <script src="../../scripts/dateValidator.js"></script>
   <script src="../../scripts/settings.js"></script>
   <script src="../../scripts/switchAccount.js"></script>
 </body>

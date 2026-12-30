@@ -217,6 +217,21 @@ async function handleManualExportExcel({
     return;
   }
 
+  if (window.PERSYSDateValidator) {
+    const startRes = window.PERSYSDateValidator.validateInput(startEl, { forceRequired: true });
+    if (!startRes.valid) {
+      await showReportModal(startRes.message, 'Invalid Start Date');
+      startEl.focus();
+      return;
+    }
+    const endRes = window.PERSYSDateValidator.validateInput(endEl, { forceRequired: true });
+    if (!endRes.valid) {
+      await showReportModal(endRes.message, 'Invalid End Date');
+      endEl.focus();
+      return;
+    }
+  }
+
   if (endDate < startDate) {
     await showReportModal('End Date cannot be earlier than Start Date.', 'Invalid Date Range');
     endEl.focus();

@@ -1223,6 +1223,7 @@ async function openDashEditEmployeeModalForRequest(req) {
     setVal("dash_ee_position", matched.position || "");
     setVal("dash_ee_salary_grade", matched.salary_grade ?? "");
     setVal("dash_ee_step_increment", matched.step_increment ?? "");
+    clearDashSgStepValidation();
     setVal("dash_ee_date_orig", normalizeDateForInput(matched.date_original_appointment));
     setVal("dash_ee_date_promo", normalizeDateForInput(matched.date_last_promotion));
     setVal("dash_ee_deped_email", matched.deped_email || "");
@@ -1288,6 +1289,22 @@ async function handleDashEditEmployeeSubmit(event) {
       document.getElementById(fieldId)?.focus();
       return;
     }
+  }
+
+  const sgOk = validateDashSgStepField(document.getElementById("dash_ee_salary_grade"));
+  const stepOk = validateDashSgStepField(document.getElementById("dash_ee_step_increment"));
+  if (!sgOk || !stepOk) {
+    const badEl = !sgOk
+      ? document.getElementById("dash_ee_salary_grade")
+      : document.getElementById("dash_ee_step_increment");
+    showDashEditEmpFeedback(
+      !sgOk
+        ? "Salary grade must be a whole number from 1 to 20 (no negative numbers)."
+        : "Step increment must be a whole number from 1 to 5 (no negative numbers).",
+      true
+    );
+    badEl?.focus();
+    return;
   }
 
   const origText = saveBtn ? saveBtn.textContent : "Save Changes";
@@ -1360,3 +1377,63 @@ async function handleDashEditEmployeeSubmit(event) {
     if (cancelBtn) cancelBtn.disabled = false;
   }
 }
+
+function clearDashSgStepValidation() {
+  ["dash_ee_salary_grade", "dash_ee_step_increment"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove("is-field-valid", "is-field-invalid");
+    const errEl = el.parentElement?.querySelector(".dash-field-err");
+    if (errEl) errEl.remove();
+  });
+}
+
+function validateDashSgStepField(el) {
+  if (!el) return true;
+  const val = String(el.value || "").trim();
+  const isSg = el.id === "dash_ee_salary_grade";
+  const maxVal = isSg ? 20 : 5;
+  const label = isSg ? "Salary Grade" : "Step Increment";
+  let err = "";
+
+  if (!val) {
+    err = `${label} is required.`;
+  } else if (/^-/.test(val)) {
+    err = "Negative numbers are not allowed.";
+  } else if (!/^\d+$/.test(val)) {
+    err = `Whole numbers only (1 to ${maxVal}).`;
+  } else {
+    const num = Number(val);
+    if (num < 1 || num > maxVal) {
+      err = `${label} must be between 1 and ${maxVal}.`;
+    }
+  }
+
+  el.classList.remove("is-field-valid", "is-field-invalid");
+  const container = el.closest(".dash-edit-emp-field") || el.parentElement;
+  let errEl = container?.querySelector(".dash-field-err") || null;
+
+  if (err) {
+    el.classList.add("is-field-invalid");
+    if (!errEl && container) {
+      errEl = document.createElement("span");
+      errEl.className = "dash-field-err";
+      container.appendChild(errEl);
+    }
+    if (errEl) errEl.textContent = "✕ " + err;
+    return false;
+  }
+
+  el.classList.add("is-field-valid");
+  if (errEl) errEl.remove();
+  return true;
+}
+
+["dash_ee_salary_grade", "dash_ee_step_increment"].forEach((id) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const run = () => validateDashSgStepField(el);
+  el.addEventListener("input", run);
+  el.addEventListener("change", run);
+  el.addEventListener("blur", run);
+});

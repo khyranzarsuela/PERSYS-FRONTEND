@@ -875,12 +875,12 @@
 
               <div class="report-field">
                 <label for="availLeaveStartDate">Start Date</label>
-                <input type="date" id="availLeaveStartDate" class="report-date-input" />
+                <input type="date" id="availLeaveStartDate" class="report-date-input" data-date-rule="filter" />
               </div>
 
               <div class="report-field">
                 <label for="availLeaveEndDate">End Date</label>
-                <input type="date" id="availLeaveEndDate" class="report-date-input" />
+                <input type="date" id="availLeaveEndDate" class="report-date-input" data-date-rule="filter" data-date-after="#availLeaveStartDate" />
               </div>
             </div>
 
@@ -932,12 +932,12 @@
 
               <div class="report-field">
                 <label for="leaveReportStartDate">Start Date</label>
-                <input type="date" id="leaveReportStartDate" class="report-date-input" />
+                <input type="date" id="leaveReportStartDate" class="report-date-input" data-date-rule="filter" />
               </div>
 
               <div class="report-field">
                 <label for="leaveReportEndDate">End Date</label>
-                <input type="date" id="leaveReportEndDate" class="report-date-input" />
+                <input type="date" id="leaveReportEndDate" class="report-date-input" data-date-rule="filter" data-date-after="#leaveReportStartDate" />
               </div>
             </div>
 
@@ -981,6 +981,7 @@
   <script src="../../scripts/liveSync.js"></script>
   <script src="../../scripts/apiErrorHandler.js"></script>
   <script src="../../scripts/adminReports.js"></script>
+  <script src="../../scripts/dateValidator.js"></script>
   <script src="../../scripts/settings.js"></script>
   <script src="../../scripts/switchAccount.js"></script>
 </body>

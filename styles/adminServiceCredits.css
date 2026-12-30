@@ -1715,3 +1715,159 @@ html[data-theme="dark"] .sc-field-hint.is-valid {
 html[data-theme="dark"] .sc-field-hint.is-invalid {
     color: #fca5a5;
 }
+
+/* ============================================================
+   SEARCHABLE EMPLOYEE COMBOBOX (Manual Service Credit Upload)
+   ============================================================ */
+.sc-emp-combo-cell {
+    position: relative;
+    min-width: 0;
+}
+
+.sc-emp-combobox {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.sc-emp-combo-input {
+    width: 100%;
+    padding-right: 30px !important;
+}
+
+.sc-emp-combo-toggle {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border: none;
+    background: transparent;
+    color: #5b21b6;
+    font-size: 0.85rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+    transition: background-color 0.15s ease;
+}
+
+.sc-emp-combo-toggle:hover {
+    background: rgba(107, 15, 186, 0.1);
+}
+
+.sc-emp-combo-menu {
+    position: fixed;
+    z-index: 9999;
+    max-height: 240px;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1.5px solid #d5cfe6;
+    border-radius: 10px;
+    box-shadow: 0 12px 30px rgba(45, 0, 87, 0.16);
+    padding: 4px;
+    box-sizing: border-box;
+}
+
+.sc-emp-combo-menu[hidden] {
+    display: none !important;
+}
+
+.sc-emp-combo-option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #1f2937;
+    font: inherit;
+    font-size: 0.83rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.sc-emp-combo-option:hover,
+.sc-emp-combo-option.is-highlighted {
+    background: #f3eeff;
+    color: #2D0057;
+}
+
+.sc-emp-combo-option.is-selected {
+    background: #ede9fe;
+    color: #4c1d95;
+    font-weight: 700;
+}
+
+.sc-emp-combo-opt-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sc-emp-combo-opt-num {
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #6b7280;
+    background: #f3f4f6;
+    padding: 2px 6px;
+    border-radius: 999px;
+}
+
+.sc-emp-combo-empty {
+    padding: 12px 10px;
+    font-size: 0.82rem;
+    color: #6b7280;
+    text-align: center;
+    font-style: italic;
+}
+
+/* Dark Mode Combobox */
+html[data-theme="dark"] .sc-emp-combo-toggle {
+    color: #e9d5ff;
+}
+
+html[data-theme="dark"] .sc-emp-combo-toggle:hover {
+    background: rgba(233, 213, 255, 0.14);
+}
+
+html[data-theme="dark"] .sc-emp-combo-menu {
+    background: #221d2b;
+    border-color: #484052;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .sc-emp-combo-option {
+    color: #f3f0fa;
+}
+
+html[data-theme="dark"] .sc-emp-combo-option:hover,
+html[data-theme="dark"] .sc-emp-combo-option.is-highlighted {
+    background: #36284d;
+    color: #ffffff;
+}
+
+html[data-theme="dark"] .sc-emp-combo-option.is-selected {
+    background: #4b2d7a;
+    color: #F5C518;
+}
+
+html[data-theme="dark"] .sc-emp-combo-opt-num {
+    background: rgba(255, 255, 255, 0.1);
+    color: #d0c9db;
+}
+
+html[data-theme="dark"] .sc-emp-combo-empty {
+    color: #b8aed0;
+}

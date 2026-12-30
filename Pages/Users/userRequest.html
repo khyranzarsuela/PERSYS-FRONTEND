@@ -1220,7 +1220,7 @@
             Start Date
             <span id="leaveStartDateOptionalHint" style="display:none;font-weight:500;opacity:0.75;">(Optional)</span>
           </label>
-          <input type="date" id="leaveStartDate" name="start_date" required />
+          <input type="date" id="leaveStartDate" name="start_date" data-date-rule="leave" required />
         </div>
 
         <div class="u-lr-form-field">
@@ -1228,7 +1228,7 @@
             End Date
             <span id="leaveEndDateOptionalHint" style="display:none;font-weight:500;opacity:0.75;">(Optional)</span>
           </label>
-          <input type="date" id="leaveEndDate" name="end_date" required />
+          <input type="date" id="leaveEndDate" name="end_date" data-date-rule="leave" data-date-after="#leaveStartDate" required />
         </div>
 
         <div class="u-lr-form-field full-span">
@@ -1443,6 +1443,7 @@
   <script src="../../scripts/liveSync.js"></script>
   <script src="../../scripts/apiErrorHandler.js"></script>
   <script src="../../scripts/userRequest.js"></script>
+  <script src="../../scripts/dateValidator.js"></script>
   <script src="../../scripts/settings.js"></script>
   <script>
     (function () {

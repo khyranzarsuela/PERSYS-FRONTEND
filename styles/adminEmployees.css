@@ -3425,3 +3425,135 @@
     html[data-theme="dark"] .import-invalid {
         background-color: rgba(220, 38, 38, 0.12) !important;
     }
+
+    /* ============================================================
+       UNIFIED EMPLOYEES PERSONNEL TYPE BADGE & FILTER +
+       ACCOUNT CREATION CREDENTIAL SUGGESTION CONTROLS
+       ============================================================ */
+    .employees-extra-filters {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .employees-extra-filters[hidden] {
+        display: none !important;
+    }
+
+    .emp-type-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .emp-type-badge--teaching {
+        background: #ede9fe;
+        color: #5b21b6;
+        border: 1px solid #ddd6fe;
+    }
+
+    .emp-type-badge--non-teaching {
+        background: #fef3c7;
+        color: #92400e;
+        border: 1px solid #fde68a;
+    }
+
+    html[data-theme="dark"] .emp-type-badge--teaching {
+        background: rgba(139, 92, 246, 0.2);
+        color: #ddd6fe;
+        border-color: rgba(167, 139, 250, 0.35);
+    }
+
+    html[data-theme="dark"] .emp-type-badge--non-teaching {
+        background: rgba(245, 197, 24, 0.18);
+        color: #fde68a;
+        border-color: rgba(245, 197, 24, 0.35);
+    }
+
+    .create-account-section-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+    }
+
+    .create-account-section-head h3,
+    .create-account-section-head .create-account-section-note {
+        margin-bottom: 4px;
+    }
+
+    .btn-suggest-creds {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 12px;
+        border-radius: 8px;
+        border: 1px solid #d8b4fe;
+        background: #f5f0ff;
+        color: #5b21b6;
+        font: inherit;
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-suggest-creds:hover {
+        background: #6B0FBA;
+        border-color: #6B0FBA;
+        color: #ffffff;
+    }
+
+    .create-account-label-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .btn-suggest-inline {
+        border: none;
+        background: transparent;
+        color: #6B0FBA;
+        font: inherit;
+        font-size: 0.74rem;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-suggest-inline:hover {
+        background: #f3e8ff;
+        color: #4c1d95;
+    }
+
+    html[data-theme="dark"] .btn-suggest-creds {
+        background: #2f2440;
+        border-color: #5b4878;
+        color: #F5C518;
+    }
+
+    html[data-theme="dark"] .btn-suggest-creds:hover {
+        background: #F5C518;
+        border-color: #F5C518;
+        color: #1A1A2E;
+    }
+
+    html[data-theme="dark"] .btn-suggest-inline {
+        color: #F5C518;
+    }
+
+    html[data-theme="dark"] .btn-suggest-inline:hover {
+        background: rgba(245, 197, 24, 0.14);
+        color: #fde68a;
+    }

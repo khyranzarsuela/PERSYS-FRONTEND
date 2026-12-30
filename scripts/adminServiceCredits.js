@@ -124,7 +124,13 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!json?.success || !json.data) return;
 
             if (Array.isArray(json.data.activities)) {
-                availableActivities = json.data.activities;
+                availableActivities = [...json.data.activities].sort((a, b) =>
+                    String(a.activity_name || "").trim().localeCompare(
+                        String(b.activity_name || "").trim(),
+                        undefined,
+                        { sensitivity: "base" }
+                    )
+                );
             }
             if (Array.isArray(json.data.service_credit_types) && json.data.service_credit_types.length > 0) {
                 availableCreditTypes = json.data.service_credit_types;
@@ -132,7 +138,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             renderManualUploadRows();
             if (previewRows.length > 0) {
-                renderPreviewTable();
+                renderPreview();
             }
         } catch (err) {
             console.error("Failed to load service credit lookups:", err);
@@ -143,7 +149,14 @@ document.addEventListener("DOMContentLoaded", () => {
         const selNorm = String(selectedName || "").trim().toLowerCase();
         const opts = ['<option value="">-- Select Activity --</option>'];
         let matched = false;
-        availableActivities.forEach(act => {
+        const sortedActivities = [...availableActivities].sort((a, b) =>
+            String(a.activity_name || "").trim().localeCompare(
+                String(b.activity_name || "").trim(),
+                undefined,
+                { sensitivity: "base" }
+            )
+        );
+        sortedActivities.forEach(act => {
             const name = String(act.activity_name || "").trim();
             if (!name) return;
             const isSel = selNorm !== "" && name.toLowerCase() === selNorm;
@@ -156,13 +169,15 @@ document.addEventListener("DOMContentLoaded", () => {
         return opts.join("");
     }
 
-    function buildCreditTypeOptionsHtml(selectedNature, placeholderText) {
+    function buildCreditTypeOptionsHtml(selectedNature, placeholderText, options = {}) {
+        const excludeWellness = Boolean(options.excludeWellness);
         const selNorm = String(selectedNature || "").trim().toUpperCase();
         const opts = [`<option value="">${escapeHtml(placeholderText || "-- Select --")}</option>`];
         availableCreditTypes.forEach(ct => {
             const label = String(ct.credit_type_name || "").trim();
             const valUpper = label.toUpperCase();
             if (!valUpper) return;
+            if (excludeWellness && valUpper === "WELLNESS") return;
             const isSel = selNorm === valUpper;
             opts.push(`<option value="${escapeHtml(valUpper)}" ${isSel ? "selected" : ""}>${escapeHtml(label)}</option>`);
         });
@@ -177,6 +192,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return {
             employee_number: "",
             employee_name: "",
+            employee_search_text: "",
             name_of_activity: "",
             activity_start_date: "",
             activity_end_date: "",
@@ -329,7 +345,11 @@ document.addEventListener("DOMContentLoaded", () => {
             if (sidebarRole && data.admin) sidebarRole.textContent = data.admin.role_name;
 
             if (Array.isArray(data.employees)) {
-                employeesList = data.employees;
+                employeesList = [...data.employees].sort((a, b) => {
+                    const nameA = String(a.display_name || a.employee_name || a.employee_number || "").trim();
+                    const nameB = String(b.display_name || b.employee_name || b.employee_number || "").trim();
+                    return nameA.localeCompare(nameB, undefined, { sensitivity: "base" });
+                });
                 renderManualUploadRows();
             }
 
@@ -894,28 +914,58 @@ document.addEventListener("DOMContentLoaded", () => {
             fieldResults.name_of_activity = { state: "valid", message: "Valid" };
         }
 
-        // 4. Start Date
-        const startValid = isValidDate(row.activity_start_date);
-        if (!startValid) {
-            const msg = "A valid start date is required.";
-            fieldResults.activity_start_date = { state: "invalid", message: msg };
-            errors.push(msg);
+        // 4. Start Date (server-driven past_event preset)
+        let startValid = false;
+        if (window.PERSYSDateValidator) {
+            const sRes = window.PERSYSDateValidator.validateValue(row.activity_start_date, "past_event", {
+                required: true,
+                label: "Start date"
+            });
+            startValid = sRes.valid;
+            if (!sRes.valid) {
+                fieldResults.activity_start_date = { state: "invalid", message: sRes.message };
+                errors.push(sRes.message);
+            } else {
+                fieldResults.activity_start_date = { state: "valid", message: "Valid" };
+            }
         } else {
-            fieldResults.activity_start_date = { state: "valid", message: "Valid" };
+            startValid = isValidDate(row.activity_start_date);
+            if (!startValid) {
+                const msg = "A valid start date is required.";
+                fieldResults.activity_start_date = { state: "invalid", message: msg };
+                errors.push(msg);
+            } else {
+                fieldResults.activity_start_date = { state: "valid", message: "Valid" };
+            }
         }
 
-        // 5. End Date
-        const endValid = isValidDate(row.activity_end_date);
-        if (!endValid) {
-            const msg = "A valid end date is required.";
-            fieldResults.activity_end_date = { state: "invalid", message: msg };
-            errors.push(msg);
-        } else if (startValid && row.activity_end_date < row.activity_start_date) {
-            const msg = "End date cannot be earlier than start date.";
-            fieldResults.activity_end_date = { state: "invalid", message: msg };
-            errors.push(msg);
+        // 5. End Date (server-driven past_event preset + end >= start)
+        if (window.PERSYSDateValidator) {
+            const eRes = window.PERSYSDateValidator.validateValue(row.activity_end_date, "past_event", {
+                required: true,
+                label: "End date",
+                afterDate: startValid ? row.activity_start_date : "",
+                afterLabel: "start date"
+            });
+            if (!eRes.valid) {
+                fieldResults.activity_end_date = { state: "invalid", message: eRes.message };
+                errors.push(eRes.message);
+            } else {
+                fieldResults.activity_end_date = { state: "valid", message: "Valid" };
+            }
         } else {
-            fieldResults.activity_end_date = { state: "valid", message: "Valid" };
+            const endValid = isValidDate(row.activity_end_date);
+            if (!endValid) {
+                const msg = "A valid end date is required.";
+                fieldResults.activity_end_date = { state: "invalid", message: msg };
+                errors.push(msg);
+            } else if (startValid && row.activity_end_date < row.activity_start_date) {
+                const msg = "End date cannot be earlier than start date.";
+                fieldResults.activity_end_date = { state: "invalid", message: msg };
+                errors.push(msg);
+            } else {
+                fieldResults.activity_end_date = { state: "valid", message: "Valid" };
+            }
         }
 
         // 6. Service Credits (strict positive decimal/number)
@@ -934,11 +984,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // 7. Credit Type / Nature (dynamic from `service_credit_types`)
         const nature = String(row.nature_of_service_credits || "").trim().toUpperCase();
-        const validCreditTypeKeys = availableCreditTypes.map(ct => String(ct.credit_type_name || "").trim().toUpperCase()).filter(Boolean);
+        const validCreditTypeKeys = availableCreditTypes
+            .map(ct => String(ct.credit_type_name || "").trim().toUpperCase())
+            .filter(key => key && !(isManual && key === "WELLNESS"));
         if (!nature || !validCreditTypeKeys.includes(nature)) {
-            const msg = "Select a valid Service Credit Type.";
+            const msg = isManual && nature === "WELLNESS"
+                ? "Wellness is not available in Manual Upload."
+                : "Select a valid Service Credit Type.";
             fieldResults.nature_of_service_credits = { state: "invalid", message: msg };
-            errors.push("Select a valid Service Credit Type from Reference Data.");
+            errors.push(isManual && nature === "WELLNESS" ? msg : "Select a valid Service Credit Type from Reference Data.");
         } else {
             const resolvedPersonnelType = matchedEmp?.personnel_type || row.personnel_type || "";
             if (nature === "NATIONAL" && isNonTeachingPersonnelType(resolvedPersonnelType)) {
@@ -962,7 +1016,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function applyFieldValidationState(el, result, showValidText = false) {
         if (!el) return;
         el.classList.remove("is-field-valid", "is-field-invalid", "is-invalid");
-        const parent = el.parentElement;
+        const parent = el.closest(".sc-emp-combo-cell") || el.parentElement;
         let hint = parent ? parent.querySelector(".sc-field-hint") : null;
 
         if (!result || result.state === "neutral") {
@@ -1105,6 +1159,8 @@ document.addEventListener("DOMContentLoaded", () => {
                             type="date"
                             class="sc-preview-input date"
                             data-field="activity_start_date"
+                            data-date-rule="past_event"
+                            data-date-managed="custom"
                             value="${escapeHtml(row.activity_start_date)}"
                         >
                     </td>
@@ -1113,6 +1169,8 @@ document.addEventListener("DOMContentLoaded", () => {
                             type="date"
                             class="sc-preview-input date"
                             data-field="activity_end_date"
+                            data-date-rule="past_event"
+                            data-date-managed="custom"
                             value="${escapeHtml(row.activity_end_date)}"
                         >
                     </td>
@@ -1466,6 +1524,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         file_name: previewFileName,
+                        upload_source: "excel",
                         rows: previewRows
                     })
                 });
@@ -1507,26 +1566,200 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // --------------------------------------------------
     // 11. MANUAL UPLOAD (1 TO 5 ROWS MAX)
+    //     Searchable + Alphabetical Employee Combobox
     // --------------------------------------------------
 
-    function buildEmployeeOptionsHtml(selectedEmployeeNumber) {
-        const defaultOpt = `<option value="">Select employee</option>`;
-        const options = employeesList.map(emp => {
-            const empNo = String(emp.employee_number || "");
-            const empDbName = String(emp.employee_name || "");
-            const label = String(emp.display_name || emp.employee_name || empNo);
-            const selected = empNo && empNo === String(selectedEmployeeNumber || "") ? "selected" : "";
-            return `<option value="${escapeHtml(empNo)}" data-employee-name="${escapeHtml(empDbName)}" ${selected}>${escapeHtml(label)}</option>`;
-        });
-        return defaultOpt + options.join("");
+    function getEmployeeDisplayLabel(emp) {
+        if (!emp) return "";
+        return String(emp.display_name || emp.employee_name || emp.employee_number || "").trim();
     }
+
+    function getSortedEmployeesList() {
+        return [...employeesList].sort((a, b) =>
+            getEmployeeDisplayLabel(a).localeCompare(getEmployeeDisplayLabel(b), undefined, { sensitivity: "base" })
+        );
+    }
+
+    // Floating portal listbox so the searchable employee dropdown is never clipped by overflow scroll
+    let activeEmpCombo = { idx: -1, inputEl: null, filtered: [], highlightIndex: -1 };
+    let empComboPortal = document.getElementById("scEmpComboPortal");
+    if (!empComboPortal) {
+        empComboPortal = document.createElement("div");
+        empComboPortal.id = "scEmpComboPortal";
+        empComboPortal.className = "sc-emp-combo-menu";
+        empComboPortal.setAttribute("role", "listbox");
+        empComboPortal.hidden = true;
+        document.body.appendChild(empComboPortal);
+    }
+
+    function positionEmpComboPortal(inputEl) {
+        if (!empComboPortal || !inputEl || empComboPortal.hidden) return;
+        const rect = inputEl.getBoundingClientRect();
+        const viewportH = window.innerHeight || document.documentElement.clientHeight;
+        const spaceBelow = viewportH - rect.bottom - 12;
+        const menuHeight = Math.min(240, Math.max(120, empComboPortal.scrollHeight || 220));
+        const openAbove = spaceBelow < 160 && rect.top > menuHeight;
+
+        empComboPortal.style.width = `${Math.max(rect.width, 220)}px`;
+        empComboPortal.style.left = `${Math.max(8, rect.left)}px`;
+        if (openAbove) {
+            empComboPortal.style.top = `${Math.max(8, rect.top - Math.min(240, empComboPortal.offsetHeight || 220) - 4)}px`;
+        } else {
+            empComboPortal.style.top = `${rect.bottom + 4}px`;
+        }
+    }
+
+    function closeEmpComboMenu() {
+        if (activeEmpCombo.inputEl) {
+            activeEmpCombo.inputEl.setAttribute("aria-expanded", "false");
+        }
+        activeEmpCombo = { idx: -1, inputEl: null, filtered: [], highlightIndex: -1 };
+        if (empComboPortal) {
+            empComboPortal.hidden = true;
+            empComboPortal.replaceChildren();
+        }
+    }
+
+    function selectEmployeeForManualRow(idx, emp) {
+        if (!manualRows[idx] || !emp) return;
+        const rowEl = manualRowsContainer?.querySelector(`[data-manual-index="${idx}"]`);
+        const empNo = String(emp.employee_number || "").trim();
+        const empDbName = String(emp.employee_name || "").trim();
+        const label = getEmployeeDisplayLabel(emp);
+
+        manualRows[idx].employee_number = empNo;
+        manualRows[idx].employee_name = empDbName;
+        manualRows[idx].employee_search_text = label;
+
+        if (rowEl) {
+            const inputEl = rowEl.querySelector(`[data-emp-combo-input="${idx}"]`);
+            if (inputEl) inputEl.value = label;
+
+            const badgeEl = rowEl.querySelector(`[data-manual-empno-badge="${idx}"]`);
+            if (badgeEl) {
+                badgeEl.textContent = empNo || "Auto";
+                badgeEl.title = empNo || "Auto";
+                badgeEl.classList.toggle("has-value", Boolean(empNo));
+            }
+            validateManualRowLive(rowEl, idx, "employee_number", false);
+        }
+
+        hideManualBanner();
+        closeEmpComboMenu();
+    }
+
+    function renderEmpComboMenu(idx, inputEl, queryText) {
+        if (!empComboPortal || !inputEl) return;
+
+        const q = String(queryText || "").trim().toLowerCase();
+        const sorted = getSortedEmployeesList();
+        const selectedEmpNo = String(manualRows[idx]?.employee_number || "").trim();
+
+        const filtered = sorted.filter(emp => {
+            if (!q) return true;
+            const label = getEmployeeDisplayLabel(emp).toLowerCase();
+            const empName = String(emp.employee_name || "").toLowerCase();
+            const empNo = String(emp.employee_number || "").toLowerCase();
+            return label.includes(q) || empName.includes(q) || empNo.includes(q);
+        });
+
+        activeEmpCombo.idx = idx;
+        activeEmpCombo.inputEl = inputEl;
+        activeEmpCombo.filtered = filtered;
+        activeEmpCombo.highlightIndex = filtered.length > 0 ? 0 : -1;
+
+        empComboPortal.replaceChildren();
+
+        if (!filtered.length) {
+            const emptyEl = document.createElement("div");
+            emptyEl.className = "sc-emp-combo-empty";
+            emptyEl.textContent = employeesList.length
+                ? "No matching employee found."
+                : "Loading employees...";
+            empComboPortal.appendChild(emptyEl);
+        } else {
+            filtered.forEach((emp, optIdx) => {
+                const empNo = String(emp.employee_number || "").trim();
+                const label = getEmployeeDisplayLabel(emp);
+                const optBtn = document.createElement("button");
+                optBtn.type = "button";
+                optBtn.className = "sc-emp-combo-option";
+                optBtn.setAttribute("role", "option");
+                if (empNo && empNo === selectedEmpNo) {
+                    optBtn.classList.add("is-selected");
+                    optBtn.setAttribute("aria-selected", "true");
+                }
+                if (optIdx === activeEmpCombo.highlightIndex) {
+                    optBtn.classList.add("is-highlighted");
+                }
+
+                const nameSpan = document.createElement("span");
+                nameSpan.className = "sc-emp-combo-opt-name";
+                nameSpan.textContent = label;
+
+                const numSpan = document.createElement("span");
+                numSpan.className = "sc-emp-combo-opt-num";
+                numSpan.textContent = empNo;
+
+                optBtn.append(nameSpan, numSpan);
+                optBtn.addEventListener("mousedown", ev => {
+                    ev.preventDefault();
+                    selectEmployeeForManualRow(idx, emp);
+                });
+                empComboPortal.appendChild(optBtn);
+            });
+        }
+
+        empComboPortal.hidden = false;
+        inputEl.setAttribute("aria-expanded", "true");
+        positionEmpComboPortal(inputEl);
+    }
+
+    function updateEmpComboHighlight(newIdx) {
+        if (!empComboPortal || empComboPortal.hidden || !activeEmpCombo.filtered.length) return;
+        const max = activeEmpCombo.filtered.length - 1;
+        const clamped = Math.max(0, Math.min(max, newIdx));
+        activeEmpCombo.highlightIndex = clamped;
+
+        const opts = empComboPortal.querySelectorAll(".sc-emp-combo-option");
+        opts.forEach((el, i) => {
+            el.classList.toggle("is-highlighted", i === clamped);
+            if (i === clamped) {
+                el.scrollIntoView({ block: "nearest" });
+            }
+        });
+    }
+
+    document.addEventListener("mousedown", event => {
+        if (!empComboPortal || empComboPortal.hidden) return;
+        if (empComboPortal.contains(event.target)) return;
+        if (event.target.closest && event.target.closest(".sc-emp-combobox")) return;
+        closeEmpComboMenu();
+    });
+
+    window.addEventListener("scroll", () => {
+        if (activeEmpCombo.inputEl && !empComboPortal.hidden) {
+            positionEmpComboPortal(activeEmpCombo.inputEl);
+        }
+    }, true);
+
+    window.addEventListener("resize", () => {
+        if (activeEmpCombo.inputEl && !empComboPortal.hidden) {
+            positionEmpComboPortal(activeEmpCombo.inputEl);
+        }
+    });
 
     function renderManualUploadRows() {
         if (!manualRowsContainer) return;
+        closeEmpComboMenu();
 
         manualRowsContainer.innerHTML = manualRows.map((row, idx) => {
             const rowNum = idx + 1;
             const hasEmpNo = Boolean(row.employee_number);
+            const matchedEmp = hasEmpNo ? findEmployeeByNumber(row.employee_number) : null;
+            const displayLabel = matchedEmp
+                ? getEmployeeDisplayLabel(matchedEmp)
+                : String(row.employee_search_text || row.employee_name || "");
             const empBadgeText = hasEmpNo ? row.employee_number : "Auto";
             const empBadgeClass = hasEmpNo
                 ? "sc-manual-empno-badge has-value"
@@ -1545,14 +1778,29 @@ document.addEventListener("DOMContentLoaded", () => {
                         ${escapeHtml(empBadgeText)}
                     </div>
 
-                    <div>
-                        <select
-                            class="sc-manual-select"
-                            data-manual-field="employee_number"
-                            aria-label="Row ${rowNum} Employee Name"
-                        >
-                            ${buildEmployeeOptionsHtml(row.employee_number)}
-                        </select>
+                    <div class="sc-emp-combo-cell">
+                        <div class="sc-emp-combobox">
+                            <input
+                                type="text"
+                                class="sc-manual-input sc-emp-combo-input"
+                                data-manual-field="employee_number"
+                                data-emp-combo-input="${idx}"
+                                placeholder="Search or select employee..."
+                                autocomplete="off"
+                                role="combobox"
+                                aria-autocomplete="list"
+                                aria-expanded="false"
+                                aria-label="Row ${rowNum} Employee Name"
+                                value="${escapeHtml(displayLabel)}"
+                            >
+                            <button
+                                type="button"
+                                class="sc-emp-combo-toggle"
+                                data-emp-combo-toggle="${idx}"
+                                tabindex="-1"
+                                aria-label="Toggle employee dropdown for row ${rowNum}"
+                            >▾</button>
+                        </div>
                     </div>
 
                     <div>
@@ -1570,6 +1818,8 @@ document.addEventListener("DOMContentLoaded", () => {
                             type="date"
                             class="sc-manual-input"
                             data-manual-field="activity_start_date"
+                            data-date-rule="past_event"
+                            data-date-managed="custom"
                             value="${escapeHtml(row.activity_start_date)}"
                             aria-label="Row ${rowNum} Start Date"
                         >
@@ -1580,6 +1830,8 @@ document.addEventListener("DOMContentLoaded", () => {
                             type="date"
                             class="sc-manual-input"
                             data-manual-field="activity_end_date"
+                            data-date-rule="past_event"
+                            data-date-managed="custom"
                             value="${escapeHtml(row.activity_end_date)}"
                             aria-label="Row ${rowNum} End Date"
                         >
@@ -1603,7 +1855,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             data-manual-field="nature_of_service_credits"
                             aria-label="Row ${rowNum} Credit Type"
                         >
-                            ${buildCreditTypeOptionsHtml(nature, "Select type")}
+                            ${buildCreditTypeOptionsHtml(nature, "Select type", { excludeWellness: true })}
                         </select>
                     </div>
 
@@ -1687,6 +1939,48 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (manualRowsContainer) {
+        manualRowsContainer.addEventListener("focusin", event => {
+            const comboInput = event.target.closest("[data-emp-combo-input]");
+            if (!comboInput) return;
+            const idx = Number(comboInput.dataset.empComboInput);
+            if (!manualRows[idx]) return;
+            // Show all alphabetical options when focusing an already-selected employee so switching is effortless
+            const matchedEmp = manualRows[idx].employee_number
+                ? findEmployeeByNumber(manualRows[idx].employee_number)
+                : null;
+            const isExactCurrent = matchedEmp && comboInput.value.trim() === getEmployeeDisplayLabel(matchedEmp);
+            renderEmpComboMenu(idx, comboInput, isExactCurrent ? "" : comboInput.value);
+        });
+
+        manualRowsContainer.addEventListener("keydown", event => {
+            const comboInput = event.target.closest("[data-emp-combo-input]");
+            if (!comboInput) return;
+            const idx = Number(comboInput.dataset.empComboInput);
+            if (!manualRows[idx]) return;
+
+            if (event.key === "ArrowDown") {
+                event.preventDefault();
+                if (empComboPortal.hidden) {
+                    renderEmpComboMenu(idx, comboInput, comboInput.value);
+                } else {
+                    updateEmpComboHighlight(activeEmpCombo.highlightIndex + 1);
+                }
+            } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                if (!empComboPortal.hidden) {
+                    updateEmpComboHighlight(activeEmpCombo.highlightIndex - 1);
+                }
+            } else if (event.key === "Enter") {
+                if (!empComboPortal.hidden && activeEmpCombo.filtered.length > 0) {
+                    event.preventDefault();
+                    const pick = activeEmpCombo.filtered[Math.max(0, activeEmpCombo.highlightIndex)] || activeEmpCombo.filtered[0];
+                    selectEmployeeForManualRow(idx, pick);
+                }
+            } else if (event.key === "Escape") {
+                closeEmpComboMenu();
+            }
+        });
+
         manualRowsContainer.addEventListener("change", event => {
             const fieldEl = event.target.closest("[data-manual-field]");
             if (!fieldEl) return;
@@ -1696,28 +1990,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const idx = Number(rowEl.dataset.manualIndex);
             const field = fieldEl.dataset.manualField;
-            if (!manualRows[idx]) return;
+            if (!manualRows[idx] || field === "employee_number") return;
 
             hideManualBanner();
-
-            if (field === "employee_number") {
-                const selectedEmpNo = fieldEl.value;
-                const selectedOption = fieldEl.options[fieldEl.selectedIndex];
-                const empDbName = selectedOption?.dataset?.employeeName || "";
-
-                manualRows[idx].employee_number = selectedEmpNo;
-                manualRows[idx].employee_name = empDbName;
-
-                const badgeEl = rowEl.querySelector(`[data-manual-empno-badge="${idx}"]`);
-                if (badgeEl) {
-                    badgeEl.textContent = selectedEmpNo || "Auto";
-                    badgeEl.title = selectedEmpNo || "Auto";
-                    badgeEl.classList.toggle("has-value", Boolean(selectedEmpNo));
-                }
-            } else {
-                manualRows[idx][field] = fieldEl.value;
-            }
-
+            manualRows[idx][field] = fieldEl.value;
             validateManualRowLive(rowEl, idx, field, false);
         });
 
@@ -1730,7 +2006,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const idx = Number(rowEl.dataset.manualIndex);
             const field = fieldEl.dataset.manualField;
-            if (!manualRows[idx] || field === "employee_number") return;
+            if (!manualRows[idx]) return;
+
+            if (field === "employee_number") {
+                const typed = fieldEl.value;
+                manualRows[idx].employee_search_text = typed;
+
+                const normTyped = typed.trim().toLowerCase();
+                const exactMatch = normTyped
+                    ? employeesList.find(emp =>
+                        getEmployeeDisplayLabel(emp).toLowerCase() === normTyped ||
+                        String(emp.employee_number || "").trim().toLowerCase() === normTyped
+                    )
+                    : null;
+
+                if (exactMatch) {
+                    manualRows[idx].employee_number = String(exactMatch.employee_number || "").trim();
+                    manualRows[idx].employee_name = String(exactMatch.employee_name || "").trim();
+                } else {
+                    manualRows[idx].employee_number = "";
+                    manualRows[idx].employee_name = "";
+                }
+
+                const badgeEl = rowEl.querySelector(`[data-manual-empno-badge="${idx}"]`);
+                if (badgeEl) {
+                    const badgeVal = manualRows[idx].employee_number || "Auto";
+                    badgeEl.textContent = badgeVal;
+                    badgeEl.title = badgeVal;
+                    badgeEl.classList.toggle("has-value", Boolean(manualRows[idx].employee_number));
+                }
+
+                renderEmpComboMenu(idx, fieldEl, typed);
+                validateManualRowLive(rowEl, idx, "employee_number", false);
+                return;
+            }
 
             manualRows[idx][field] = fieldEl.value;
             validateManualRowLive(rowEl, idx, field, false);
@@ -1747,10 +2056,34 @@ document.addEventListener("DOMContentLoaded", () => {
             const field = fieldEl.dataset.manualField;
             if (!manualRows[idx]) return;
 
+            if (field === "employee_number") {
+                setTimeout(() => {
+                    if (activeEmpCombo.idx === idx && document.activeElement !== fieldEl) {
+                        closeEmpComboMenu();
+                    }
+                }, 140);
+            }
+
             validateManualRowLive(rowEl, idx, field, false);
         }, true);
 
         manualRowsContainer.addEventListener("click", event => {
+            const toggleBtn = event.target.closest("[data-emp-combo-toggle]");
+            if (toggleBtn) {
+                const idx = Number(toggleBtn.dataset.empComboToggle);
+                const rowEl = toggleBtn.closest("[data-manual-index]");
+                const inputEl = rowEl?.querySelector(`[data-emp-combo-input="${idx}"]`);
+                if (inputEl) {
+                    if (!empComboPortal.hidden && activeEmpCombo.idx === idx) {
+                        closeEmpComboMenu();
+                    } else {
+                        inputEl.focus();
+                        renderEmpComboMenu(idx, inputEl, "");
+                    }
+                }
+                return;
+            }
+
             const removeBtn = event.target.closest('[data-manual-action="remove"]');
             if (!removeBtn) return;
 
@@ -1828,6 +2161,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         file_name: "Manual Upload",
+                        upload_source: "manual",
                         rows: manualRows
                     })
                 });

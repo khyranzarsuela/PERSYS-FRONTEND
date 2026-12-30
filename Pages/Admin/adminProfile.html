@@ -356,6 +356,10 @@
                 <dt>Middle Name</dt>
                 <dd id="profileMiddleName"><span class="skel skel-profile-val" style="width:50%"></span></dd>
               </div>
+              <div class="profile-field">
+                <dt>Sex</dt>
+                <dd id="profileSex"><span class="skel skel-profile-val" style="width:42%"></span></dd>
+              </div>
             </dl>
           </section>
 
@@ -558,22 +562,22 @@
 
               <div class="profile-modal-field">
                 <label for="ep_salary_grade">Salary Grade *</label>
-                <input type="number" id="ep_salary_grade" name="salary_grade" min="1" step="1" required />
+                <input type="text" inputmode="numeric" id="ep_salary_grade" name="salary_grade" placeholder="1–20" required />
               </div>
 
               <div class="profile-modal-field">
                 <label for="ep_step_increment">Step Increment *</label>
-                <input type="number" id="ep_step_increment" name="step_increment" min="1" step="1" required />
+                <input type="text" inputmode="numeric" id="ep_step_increment" name="step_increment" placeholder="1–5" required />
               </div>
 
               <div class="profile-modal-field">
                 <label for="ep_date_orig">Date of Original Appointment *</label>
-                <input type="date" id="ep_date_orig" name="date_original_appointment" required />
+                <input type="date" id="ep_date_orig" name="date_original_appointment" data-date-rule="appointment_edit" required />
               </div>
 
               <div class="profile-modal-field">
                 <label for="ep_date_promo">Date of Last Promotion</label>
-                <input type="date" id="ep_date_promo" name="date_last_promotion" />
+                <input type="date" id="ep_date_promo" name="date_last_promotion" data-date-rule="appointment_edit" data-date-after="#ep_date_orig" />
               </div>
             </div>
           </section>
@@ -600,18 +604,6 @@
               <div class="profile-modal-field">
                 <label for="ep_account_status">Account Status</label>
                 <input type="text" id="ep_account_status" readonly disabled />
-              </div>
-
-              <div class="profile-modal-field">
-                <label for="ep_new_password">New Password (Optional)</label>
-                <input type="password" id="ep_new_password" name="new_password"
-                  placeholder="At least 6 characters (leave blank to keep current)" autocomplete="new-password" />
-              </div>
-
-              <div class="profile-modal-field">
-                <label for="ep_confirm_password">Confirm New Password</label>
-                <input type="password" id="ep_confirm_password" name="confirm_password"
-                  placeholder="Re-enter new password" autocomplete="new-password" />
               </div>
             </div>
           </section>
@@ -650,6 +642,7 @@
   <script src="../../scripts/apiErrorHandler.js"></script>
   <script src="../../scripts/passwordStrength.js"></script>
   <script src="../../scripts/adminProfile.js"></script>
+  <script src="../../scripts/dateValidator.js"></script>
   <script src="../../scripts/settings.js"></script>
   <script src="../../scripts/switchAccount.js"></script>
 </body>
